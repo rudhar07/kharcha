@@ -1365,6 +1365,7 @@
       case 'home-date': { const i = $('#kh-home-date'); try { i.showPicker(); } catch (e) { i.focus(); i.click(); } break; }
       case 'settings': openSettings(); break;
       case 'back': history.state && history.state.kh === 'settings' ? history.back() : goTab(ui.prevTab); break;
+      case 'jump-lastweek': ui.statsMode = 'week'; ui.statsOffset = -1; ui.drillFrom = null; goTab('stats'); break;
       case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; goTab('stats'); break;
       case 'collect': sheet = { type: 'collect' }; showSheet(); break;
       case 'search': { sheet = { type: 'search', q: '' }; showSheet(); const i = $('#kh-search'); if (i) i.focus(); break; }
