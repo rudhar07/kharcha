@@ -566,6 +566,7 @@
         ${chart}
         ${mode === 'month' && n && window.KharchaRecap ? `<button class="btn full small" data-act="recap">📤 Share ${MONTH[p.start.getMonth()]} recap</button>` : ''}
       </div>
+      ${mode === 'month' ? yearTrend(off) : ''}
       ${insights}
       ${catHtml}
       ${listHtml}`;
