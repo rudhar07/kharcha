@@ -148,6 +148,8 @@ body.settings #tabs { display: none; }
 .cmp.down { color: var(--good); }
 .cmp.flat { color: var(--muted); }
 .chart { display: flex; align-items: flex-end; gap: 3px; height: 150px; margin-top: 14px; }
+.chart.month { gap: 1px; }
+.back-chip { margin-top: 12px; height: 36px; font-size: 14px; }
 .chart .b { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 0; }
 .chart .b span { width: 100%; max-width: 30px; border-radius: 5px 5px 2px 2px; background: var(--ink); opacity: .85; min-height: 3px; }
 .chart .b.zero span { background: var(--line); opacity: 1; }

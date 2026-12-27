@@ -298,7 +298,7 @@
       }).join('');
       chart = `<div class="card">
         <div class="chart-top"><span>Each day · tap a bar</span><span class="num">${max ? `Peak ${money(max)}` : ''}</span></div>
-        <div class="chart">${bars}</div>
+        <div class="chart ${mode}">${bars}</div>
       </div>`;
     }
 
@@ -330,6 +330,7 @@
       <div class="seg" role="tablist">
         ${['day', 'week', 'month'].map((m) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
       </div>
+      ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
       <div class="pnav">
         <button class="icon-btn" data-act="sprev" aria-label="Previous">${ICON.left}</button>
         <b>${p.label}</b>
@@ -747,7 +748,7 @@
       case 'add': openAdd(); break;
       case 'settings': openSettings(); break;
       case 'back': history.state && history.state.kh === 'settings' ? history.back() : goTab(ui.prevTab); break;
-      case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; goTab('stats'); break;
+      case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; goTab('stats'); break;
       case 'collect': sheet = { type: 'collect' }; showSheet(); break;
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
@@ -795,10 +796,11 @@
         $('#toast').hidden = true;
         if (lastDraft && !sheet) { sheet = { type: 'add', d: lastDraft }; lastDraft = null; showSheet(); }
         break;
-      case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; render(); break;
+      case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; render(); break;
+      case 'undrill': if (ui.drillFrom) { ui.statsMode = ui.drillFrom.mode; ui.statsOffset = ui.drillFrom.offset; ui.drillFrom = null; render(); } break;
       case 'sprev': ui.statsOffset--; render(); break;
       case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
-      case 'drill': ui.statsMode = 'day'; ui.statsOffset = dayDiff(parseYmd(b.dataset.date), today0()); render(); window.scrollTo(0, 0); break;
+      case 'drill': ui.drillFrom = { mode: ui.statsMode, offset: ui.statsOffset }; ui.statsMode = 'day'; ui.statsOffset = dayDiff(parseYmd(b.dataset.date), today0()); render(); window.scrollTo(0, 0); break;
       case 'theme': dropUndo(); S.settings.theme = b.dataset.theme; save(); applyTheme(); render(); break;
       case 'cat-add': {
         dropUndo();
