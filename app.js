@@ -312,7 +312,7 @@
           <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}</div>
           <div class="row2">
             <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num" data-count="week" data-v="${week}">${money(week)}</div></button>
-            <button class="card" data-act="jump" data-mode="month" style="text-align:left;background:var(--bg)"><div class="label">${MONTH[t.getMonth()]}</div><div class="mid num">${money(month)}</div></button>
+            <button class="card" data-act="jump" data-mode="month" style="text-align:left;background:var(--bg)"><div class="label">${MONTH[t.getMonth()]}</div><div class="mid num" data-count="month" data-v="${month}">${money(month)}</div></button>
           </div>
         </div>
         ${budget}
