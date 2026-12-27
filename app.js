@@ -582,6 +582,26 @@
       </div>`;
   }
 
+  // totals roll up to their new value instead of jumping
+  const lastCounts = {};
+  function runCounts() {
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const k = el.dataset.count, to = Number(el.dataset.v) || 0;
+      const from = k in lastCounts ? lastCounts[k] : 0;
+      lastCounts[k] = to;
+      if (still || from === to) return;
+      const t0 = performance.now(), dur = 600;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? money(Math.round(from + (to - from) * e)) : money(to);
+        if (p < 1 && el.isConnected) requestAnimationFrame(step);
+      };
+      el.textContent = money(Math.round(from));
+      requestAnimationFrame(step);
+    });
+  }
+
   function render() {
     document.body.classList.toggle('settings', ui.tab === 'settings');
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
