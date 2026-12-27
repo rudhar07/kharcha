@@ -971,6 +971,7 @@
         <div class="sec-label">Description <span class="opt">optional</span></div>
         <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" maxlength="140" autocomplete="off" enterkeyhint="done">
         <div id="cat-hint">${catHintHtml(d)}</div>
+        ${(() => { const on = d.fav === undefined ? isFav(d) : d.fav; return `<button class="chip fav-toggle ${on ? 'on' : ''}" data-act="fav-toggle" aria-pressed="${on}">${on ? '⭐ Favourite' : '☆ Save as favourite'}</button>`; })()}
         ${(() => {
           const recent = recentNotes(d.catId).filter((n) => n !== d.note.trim());
           return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
@@ -1259,6 +1260,7 @@
     if (d.tripId && tripOf(d.tripId)) entry.tripId = d.tripId;
     if (orig && orig.recurringId) entry.recurringId = orig.recurringId;
     const snap = JSON.stringify(S);
+    if (d.fav !== undefined) saveFav(entry, d.fav);
     sheet.done = true;
     if (!d.id && d.repeat) {
       const day = Math.min(28, parseYmd(entry.date).getDate());
@@ -1682,6 +1684,8 @@
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
+      case 'fav-add': addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
       case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
