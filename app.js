@@ -962,7 +962,9 @@
     const src = S.entries.find((x) => x.id === id);
     if (!src) return;
     const snap = JSON.stringify(S);
-    S.entries.push({ ...src, id: uid(), ts: Date.now(), date: ymd(today0()), settled: false });
+    const copy = { ...src, id: uid(), ts: Date.now(), date: ymd(today0()), settled: false };
+    delete copy.recurringId;
+    S.entries.push(copy);
     commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name} for today`);
   }
 
