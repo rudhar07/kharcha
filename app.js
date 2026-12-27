@@ -1160,6 +1160,32 @@
       <div style="height:24px"></div></div>`;
   }
 
+  /* ----- one category: its trend and its entries ----- */
+  function sheetCat() {
+    const c = catOf(sheet.catId), p = sheet.p;
+    const t = today0(), months = [];
+    for (let i = 5; i >= 0; i--) {
+      const s = new Date(t.getFullYear(), t.getMonth() - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
+      months.push({ label: MON[s.getMonth()], v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === c.id).reduce((a, x) => a + x.share, 0)) });
+    }
+    const mx = Math.max(...months.map((m) => m.v), 1);
+    const used = months.filter((m) => m.v);
+    const avg = used.length ? used.reduce((a, m) => a + m.v, 0) / used.length : 0;
+    const es = sorted(inRange(p.from, p.to).filter((x) => x.catId === c.id));
+    const tot = r2(es.reduce((a, x) => a + x.share, 0));
+    const first = months[0].v, last = months[5].v;
+    const trend = first && last ? Math.round(((last - first) / first) * 100) : null;
+    return `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><span style="width:44px"></span></div>
+      <div class="sh-body">
+        <div class="card hero"><div class="label">${esc(p.label)}</div><div class="big num">${money(tot)}</div>
+          <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${money(Math.round(avg))} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
+          ${trend !== null ? `<div class="cmp ${trend > 0 ? 'up' : trend < 0 ? 'down' : 'flat'}">${trend > 0 ? '↑' : trend < 0 ? '↓' : '='} ${Math.abs(trend)}% vs ${months[0].label}</div>` : ''}</div>
+        <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">Peak ${money(Math.round(mx))}</span></div>
+          <div class="chart year">${months.map((m, i) => `<div class="b ${m.v ? '' : 'zero'} ${i === 5 ? 'today' : ''}" aria-label="${m.label}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / mx) * 100)}%;--i:${i}"></span><i>${m.label}</i></div>`).join('')}</div></div>
+        ${es.length ? `<h3>Entries · ${esc(p.label)}</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
+        <div style="height:24px"></div></div>`;
+  }
+
   /* ----- year in review ----- */
   function reviewTiles(R) {
     const t = [];
@@ -1257,7 +1283,7 @@
     const el = $('#sheet');
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
-    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheetCollect();
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheetCollect();
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     const st = sheet.d ? sheet.d.step : 0;
@@ -1782,6 +1808,10 @@
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
+      case 'cat-open': {
+        const p = ui.statsMode === 'trips' ? period('month', 0) : period(ui.statsMode, ui.statsOffset);
+        dropUndo(); sheet = { type: 'cat', catId: b.dataset.id, p: { from: p.from, to: p.to, label: p.label } }; showSheet(); break;
+      }
       case 'review-open': dropUndo(); sheet = { type: 'review', year: Number(b.dataset.y) || today0().getFullYear() }; showSheet(); break;
       case 'rev-year': sheet.year = Math.min(today0().getFullYear(), sheet.year + Number(b.dataset.d)); renderSheet(); break;
       case 'rev-share': shareReview(); break;
