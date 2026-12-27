@@ -184,6 +184,7 @@
   function itemRow(e) {
     const c = catOf(e.catId);
     const meta = [];
+    if (e.recurringId) meta.push('🔁 monthly');
     if (e.custom) meta.push(`${money(e.total)} · custom split`);
     else if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
     meta.push(MODES[e.mode] || 'UPI');
