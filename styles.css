@@ -412,6 +412,20 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+/* ---------- year in review ---------- */
+.yr-nav { display: flex; align-items: center; gap: 2px; }
+.yr-nav h2 { min-width: 130px; text-align: center; }
+.rev-hero { background: linear-gradient(135deg, var(--accent-soft), var(--card) 75%); }
+.review .card + .card { margin-top: 10px; }
+.rev-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rev-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-width: 0; animation: popIn .4s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.rev-tile .rt-i { font-size: 22px; margin-bottom: 2px; }
+.rev-tile b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rev-tile small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rev-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-top: 10px; background: linear-gradient(120deg, color-mix(in srgb, #F2C14E 28%, var(--card)), var(--accent-soft) 60%, var(--card)); }
+.rev-card .grow { flex: 1; min-width: 0; }
+.rev-e { font-size: 30px; }
+
 /* ---------- heatmap zoom ---------- */
 .heat-zoom { touch-action: pan-y; }
 .heat-seg { width: 120px; padding: 2px; border-radius: 9px; }
