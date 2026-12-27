@@ -1151,6 +1151,67 @@
       <div style="height:24px"></div></div>`;
   }
 
+  /* ----- year in review ----- */
+  function reviewTiles(R) {
+    const t = [];
+    const sd = (s) => shortDate(parseYmd(s));
+    if (R.biggestDay) t.push({ i: '📅', l: 'Biggest day', v: money(Math.round(R.biggestDay.amount)), s: sd(R.biggestDay.date) });
+    if (R.longestStreak && R.longestStreak.days > 1) t.push({ i: '🔥', l: 'Longest streak', v: `${R.longestStreak.days} days`, s: `${sd(R.longestStreak.from)} – ${sd(R.longestStreak.to)}` });
+    if (R.topFriend) t.push({ i: '🤝', l: 'Top split buddy', v: R.topFriend.name, s: `${R.topFriend.count} splits` });
+    if (R.topPlace) t.push({ i: '📍', l: 'Most repeated', v: R.topPlace.note, s: `${R.topPlace.count} times · ${money(Math.round(R.topPlace.amount))}` });
+    if (R.bestMonth) t.push({ i: '📈', l: 'Biggest month', v: MONTH[R.bestMonth.index], s: money(Math.round(R.bestMonth.amount)) });
+    if (R.quietestMonth && R.bestMonth && R.quietestMonth.index !== R.bestMonth.index) t.push({ i: '🌿', l: 'Quietest month', v: MONTH[R.quietestMonth.index], s: money(Math.round(R.quietestMonth.amount)) });
+    if (R.busiestWeekday) t.push({ i: '🗓️', l: 'Spendiest weekday', v: R.busiestWeekday.label, s: money(Math.round(R.busiestWeekday.amount)) });
+    if (R.biggestEntry) t.push({ i: '💸', l: 'Biggest single spend', v: money(Math.round(R.biggestEntry.share)), s: R.biggestEntry.note || catOf(R.biggestEntry.catId).name });
+    if (R.noSpendDays > 0) t.push({ i: '🧘', l: 'No-spend days', v: String(R.noSpendDays), s: 'days with nothing logged' });
+    if (R.goalsSaved > 0) t.push({ i: '🎯', l: 'Saved in goals', v: money(Math.round(R.goalsSaved)), s: R.goalsReached ? `${R.goalsReached} goal${R.goalsReached > 1 ? 's' : ''} reached` : 'and counting' });
+    return t;
+  }
+  function sheetReview() {
+    const yr = sheet.year, cur = today0().getFullYear();
+    const R = window.KharchaReview ? window.KharchaReview.compute({ entries: S.entries, categories: S.categories, goals: S.goals || [], year: yr }) : null;
+    const top = `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
+      <div class="yr-nav"><button class="icon-btn" data-act="rev-year" data-d="-1" aria-label="Previous year">${ICON.left}</button><h2>${yr} in review</h2><button class="icon-btn" data-act="rev-year" data-d="1" aria-label="Next year" ${yr >= cur ? 'disabled' : ''}>${ICON.right}</button></div>
+      <span style="width:44px"></span></div>`;
+    if (!R) return top + `<div class="sh-body"><div class="empty"><div class="e">🗓️</div><b>Nothing in ${yr}</b>No entries were logged that year.</div></div>`;
+    const mx = Math.max(...R.months, 1);
+    const tiles = reviewTiles(R);
+    return top + `<div class="sh-body review">
+      <div class="card hero rev-hero">
+        <div class="label">You spent in ${yr}${yr === cur ? ' so far' : ''}</div>
+        <div class="big num">${money(Math.round(R.total))}</div>
+        <div class="sub">${R.entries} entries · ${R.days} days logged · ${money(Math.round(R.avgPerDay))} a day</div>
+      </div>
+      <div class="card"><div class="chart-top"><span>Month by month</span></div>
+        <div class="chart year">${R.months.map((v, i) => `<button class="b ${v ? '' : 'zero'} ${R.bestMonth && R.bestMonth.index === i ? 'today' : ''}" data-act="rev-month" data-y="${yr}" data-m="${i}" aria-label="${MONTH[i]}: ${money(v)}"><span style="height:${Math.max(2, (v / mx) * 100)}%;--i:${i}"></span><i>${MON[i][0]}</i></button>`).join('')}</div></div>
+      ${R.topCats.length ? `<h3>Where it went</h3><div class="card" style="padding:8px 16px">${R.topCats.map((c) => { const cat = S.categories.find((x) => x.id === c.catId); return `<div class="cat-row"><span class="em" style="--c:${cat ? catColor(cat) : '#888'}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${Math.round(c.pct)}%</span></div><div class="track"><i style="width:${(c.amount / R.topCats[0].amount) * 100}%"></i></div></div><span class="v num">${money(Math.round(c.amount))}</span></div>`; }).join('')}</div>` : ''}
+      ${tiles.length ? `<h3>Highlights</h3><div class="rev-tiles">${tiles.map((x, i) => `<div class="card rev-tile" style="--i:${i}"><span class="rt-i">${x.i}</span><span class="label">${x.l}</span><b>${esc(x.v)}</b><small>${esc(x.s)}</small></div>`).join('')}</div>` : ''}
+      ${window.KharchaReview.image ? `<button class="btn full accent" data-act="rev-share" style="margin-top:16px"><span aria-hidden="true">📤</span>Share my ${yr}</button>` : ''}
+      <div style="height:24px"></div></div>`;
+  }
+  async function shareReview() {
+    const yr = sheet && sheet.year;
+    const R = yr && window.KharchaReview.compute({ entries: S.entries, categories: S.categories, goals: S.goals || [], year: yr });
+    if (!R) return;
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    toast('Making your year image…');
+    try {
+      const blob = await window.KharchaReview.image({
+        year: yr, total: money(Math.round(R.total)), months: R.months, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange,
+        lines: reviewTiles(R).slice(0, 6).map((x) => ({ label: x.l, value: x.v })),
+        cats: R.topCats.slice(0, 4).map((c) => ({ emoji: c.emoji, name: c.name, amount: money(Math.round(c.amount)), pct: Math.round(c.pct) })),
+      });
+      const name = `kharcha-${yr}-in-review.png`;
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: `My ${yr} in kharcha` }); $('#toast').hidden = true; return; }
+        catch (err) { if (err && err.name === 'AbortError') { $('#toast').hidden = true; return; } }
+      }
+      download(name, blob, 'image/png');
+      toast('Year image downloaded');
+    } catch (e) { toast('Could not make the year image'); }
+  }
+
   /* ----- search ----- */
   function searchResults(q) {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1187,7 +1248,7 @@
     const el = $('#sheet');
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
-    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheetCollect();
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheetCollect();
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     const st = sheet.d ? sheet.d.step : 0;
