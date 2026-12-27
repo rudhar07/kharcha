@@ -371,6 +371,16 @@ body.empty-app #fab { animation: pulse 1.8s ease-out infinite; }
 .card, .chip, .btn, .seg button, .splits button, .cat-grid button, .icon-btn, .spark { transition: transform .12s ease, background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
 button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active, .splits button:active, .spark:active { transform: scale(.97); }
 
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.spark { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; padding: 2px; border-radius: 12px; }
+.spark span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.spark-area { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.spark-dot { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+.spark-now { fill: var(--accent); }
+.spark .spark-line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw .9s .1s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
