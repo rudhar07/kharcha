@@ -412,6 +412,9 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+.rep-prompt { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.rep-prompt .grow { flex: 1; min-width: 0; }
+.rp-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
 /* ---------- custom range ---------- */
 .stats-seg button { font-size: 14px; padding: 0 2px; }
