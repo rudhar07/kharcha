@@ -142,6 +142,28 @@
     const t = today0(), ms = ymd(monthStart(t)), me = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 1));
     return r2(S.entries.reduce((a, e) => (e.catId === catId && e.date >= ms && e.date < me ? a + e.share : a), 0));
   }
+  const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
+  // add every monthly repeat that has come due (catches up after the app wasn't opened for a while)
+  function runRecurring() {
+    const td = ymd(today0());
+    let n = 0;
+    (S.recurring || []).forEach((r) => {
+      let guard = 0;
+      while (r.next <= td && guard++ < 24) {
+        const e = {
+          id: uid(), ts: Date.now() + n, date: r.next, total: r.total, split: r.split, share: r.share, catId: r.catId, mode: r.mode,
+          note: r.note, paidAll: r.paidAll, iOwe: r.iOwe, owedBy: r.owedBy,
+          owedAmt: r.paidAll ? r2(r.total - r.share) : r.iOwe ? r.share : 0, settled: false, recurringId: r.id,
+        };
+        if (r.custom) e.custom = r.custom;
+        S.entries.push(e); n++;
+        r.next = nextMonthly(r.next, r.day);
+      }
+    });
+    if (n) save();
+    return n;
+  }
   const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || '?';
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
