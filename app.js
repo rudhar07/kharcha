@@ -644,7 +644,7 @@
       if (shown < n) listHtml += `<p class="hint" style="text-align:center">Showing the latest ${shown}. Pick fewer days to see the rest.</p>`;
     } else if (mode === 'day') listHtml = `<button class="btn full small" data-act="add" data-date="${p.from}" style="margin-top:12px">+ Add for ${p.label === 'Today' ? 'today' : p.label === 'Yesterday' ? 'yesterday' : p.label}</button>`;
     if (mode === 'day' && n) listHtml += `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
-    else if (n > 1) listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
+    else if (n > 1 && mode !== 'range') listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
 
     return `
       <div class="top">
