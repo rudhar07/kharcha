@@ -718,7 +718,7 @@
         </div>
         <div class="sh-body">
           <div class="ask"><div class="num">${money(amountValue(d.amountStr))}</div><p>What was it for?</p></div>
-          <div class="cat-grid">${catOrder().map((c) => `<button class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+          <div class="cat-grid">${catOrder().map((c, i) => `<button style="--i:${i}" class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
         </div>`;
     }
     // step 3
