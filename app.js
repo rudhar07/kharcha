@@ -140,6 +140,8 @@
         upi: str(st.upi, 60).trim(),
         accent: ['orange', 'green', 'blue', 'purple', 'pink'].includes(st.accent) ? st.accent : 'orange',
         swipeHinted: !!st.swipeHinted,
+        lastBackup: num(st.lastBackup) && st.lastBackup > 0 ? st.lastBackup : 0,
+        lastBackupCount: Number.isInteger(st.lastBackupCount) && st.lastBackupCount >= 0 ? st.lastBackupCount : 0,
         cel: Array.isArray(st.cel) ? st.cel.filter((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)).slice(-60) : [],
         remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',
       },
@@ -751,7 +753,7 @@
         </div>
         <label class="btn full">Restore from backup<input type="file" accept="application/json,.json" data-act-file="restore" hidden></label>
         <button class="btn full danger ${eraseArmed ? 'armed' : ''}" data-act="erase">${eraseArmed ? 'Tap again to erase everything' : 'Erase all data'}</button>
-        <p class="hint">${S.entries.length} entries saved on this phone. Everything stays on this device — no account, no server — so download a backup now and then.</p>
+        <p class="hint">${S.entries.length} entries saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = Math.floor((Date.now() - S.settings.lastBackup) / 864e5); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
       </div>
 
       <h3>Install on your phone</h3>
@@ -801,7 +803,7 @@
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
     runCounts();
-    if (ui.tab === 'home') { maybeSwipeHint(); setTimeout(checkMilestones, 600); }
+    if (ui.tab === 'home') { maybeSwipeHint(); setTimeout(checkMilestones, 600); setTimeout(maybeBackupNudge, 1800); }
     if (ui.enter) { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); ui.enter = false; }
   }
 
@@ -1560,6 +1562,36 @@
   }
 
   /* ================= data ================= */
+  // backups go through the share sheet when the phone has one, so they can land in Drive, Files or WhatsApp
+  async function backupNow() {
+    const name = `kharcha-backup-${ymd(today0())}.json`;
+    const text = JSON.stringify(S, null, 1);
+    const done = (msg) => {
+      S.settings.lastBackup = Date.now(); S.settings.lastBackupCount = S.entries.length; save();
+      if (ui.tab === 'settings') render();
+      toast(msg);
+    };
+    const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Kharcha backup' }); done('Backup saved'); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    download(name, text, 'application/json');
+    done('Backup downloaded');
+  }
+  // every couple of weeks, if there are new entries, offer a one-tap backup
+  let backupNudged = false;
+  function maybeBackupNudge() {
+    if (backupNudged || sheet || ui.tab !== 'home' || $('#party')) return;
+    const st = S.settings, n = S.entries.length, since = n - (st.lastBackupCount || 0);
+    if (n < 10 || since <= 0) return;
+    if (st.lastBackup && Date.now() - st.lastBackup < 14 * 864e5) return;
+    const t = $('#toast');
+    if (t && !t.hidden) return;
+    backupNudged = true;
+    toast(st.lastBackup ? `Last backup ${Math.floor((Date.now() - st.lastBackup) / 864e5)} days ago · ${since} new ${since === 1 ? 'entry' : 'entries'}` : `Your ${n} entries live only on this phone`, null, { label: 'Back up', act: 'backup' });
+  }
+
   function download(name, text, type) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -1802,7 +1834,7 @@
       case 'csv':
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
         exportCsv(); break;
-      case 'backup': download(`kharcha-backup-${ymd(today0())}.json`, JSON.stringify(S, null, 1), 'application/json'); break;
+      case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
         { const snap = JSON.stringify(S); const theme = S.settings.theme; S = fresh(); S.settings.theme = theme; eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
