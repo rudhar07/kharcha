@@ -1247,6 +1247,41 @@
     commit(snap, msg);
   }
 
+  /* ================= saving goal actions ================= */
+  function saveGoal() {
+    const g = sheet.g;
+    const target = Math.round(Number(g.targetStr) || 0);
+    if (!(target > 0) || target >= 1e8) { toast('Type a target amount'); const i = $('[data-gfield="targetStr"]'); if (i) i.focus(); return; }
+    const name = (g.name || '').trim().slice(0, 30) || 'My goal';
+    const emoji = firstGrapheme((g.emoji || '').trim()) || '🎯';
+    const by = /^\d{4}-\d{2}-\d{2}$/.test(g.by || '') ? g.by : '';
+    const snap = JSON.stringify(S);
+    let goal = g.id && S.goals.find((x) => x.id === g.id);
+    if (goal) Object.assign(goal, { name, emoji, target });
+    else { goal = { id: uid(), emoji, name, target, ts: Date.now(), log: [] }; S.goals.push(goal); }
+    if (by) goal.by = by; else delete goal.by;
+    if (goalSaved(goal) >= goal.target) { if (!goal.done) goal.done = Date.now(); } else delete goal.done;
+    sheet.g = { id: goal.id, addStr: '' };
+    commit(snap, g.id ? 'Goal updated' : `Goal created: ${emoji} ${name}`);
+  }
+  function goalMove(sign) {
+    const g = sheet.g, goal = S.goals.find((x) => x.id === g.id);
+    if (!goal) return;
+    const amt = r2(Number(g.addStr) || 0), saved = goalSaved(goal);
+    if (!(amt > 0) || amt >= 1e8) { toast('Type an amount first'); const i = $('#kh-goal-amt'); if (i) i.focus(); return; }
+    if (sign < 0 && amt > saved) { toast(saved > 0 ? `Only ${money(saved)} is in this goal` : 'Nothing to take out yet'); return; }
+    const snap = JSON.stringify(S);
+    goal.log.push({ ts: Date.now(), date: ymd(today0()), amt: r2(sign * amt) });
+    const after = r2(saved + sign * amt);
+    const reached = !goal.done && saved < goal.target && after >= goal.target;
+    if (reached) goal.done = Date.now();
+    if (after < goal.target) delete goal.done;
+    g.addStr = '';
+    buzz(15);
+    commit(snap, sign > 0 ? `Added ${money(amt)} to ${goal.name}` : `Took ${money(amt)} out of ${goal.name}`);
+    if (reached) celebrate(goal.emoji, `${goal.name}: goal reached!`, `You saved ${money(goal.target)}. Well done 🙌`);
+  }
+
   /* ================= celebration ================= */
   function celebrate(emoji, title, sub) {
     if ($('#party')) $('#party').remove();
@@ -1577,6 +1612,34 @@
         break;
       }
       case 'recap': shareRecap(); break;
+      case 'goal-new':
+        dropUndo();
+        sheet = { type: 'goal', g: { edit: true, emoji: '🎯', name: '', targetStr: '', by: '' } };
+        showSheet(); { const i = $('#kh-goal-name'); if (i) i.focus(); }
+        break;
+      case 'goal-open': dropUndo(); sheet = { type: 'goal', g: { id: b.dataset.id, addStr: '' } }; showSheet(); break;
+      case 'goal-idea': sheet.g.emoji = b.dataset.e; sheet.g.name = b.dataset.n; sheet.keepScroll = true; renderSheet(); break;
+      case 'goal-edit': {
+        const goal = S.goals.find((x) => x.id === sheet.g.id);
+        if (goal) { sheet.g = { id: goal.id, edit: true, emoji: goal.emoji, name: goal.name, targetStr: String(goal.target), by: goal.by || '' }; renderSheet(); }
+        break;
+      }
+      case 'goal-save': saveGoal(); break;
+      case 'goal-chip': sheet.g.addStr = String(r2((Number(sheet.g.addStr) || 0) + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
+      case 'goal-add': goalMove(1); break;
+      case 'goal-take': goalMove(-1); break;
+      case 'goal-del': {
+        const g = sheet.g;
+        if (!g.armed) {
+          g.armed = true; sheet.keepScroll = true; renderSheet();
+          setTimeout(() => { if (sheet && sheet.g === g && g.armed) { g.armed = false; sheet.keepScroll = true; renderSheet(); } }, 4000);
+          break;
+        }
+        const snap = JSON.stringify(S);
+        const goal = S.goals.find((x) => x.id === g.id);
+        S.goals = S.goals.filter((x) => x.id !== g.id);
+        closeSheet(); commit(snap, `Deleted goal ${goal ? goal.name : ''}`); break;
+      }
       case 'reminder':
         download('kharcha-daily-reminder.ics', reminderIcs(), 'text/calendar;charset=utf-8');
         toast('Open the file and tap Add to put it in your calendar');
@@ -1635,6 +1698,7 @@
       $('#sr-results').innerHTML = searchResults(sheet.q) + '<div style="height:20px"></div>';
       return;
     }
+    if (sheet && sheet.g && t.dataset.gfield) { sheet.g[t.dataset.gfield] = t.value; return; }
     if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') {
       sheet.d[t.dataset.field] = t.value;
       if (t.dataset.field === 'exactStr' || t.dataset.field === 'owedBy') updateShareUI();
