@@ -179,7 +179,8 @@
     let n = 0;
     (S.recurring || []).forEach((r) => {
       let guard = 0;
-      while (r.next <= td && guard++ < 24) {
+      const max = r.freq === 'weekly' ? 110 : 24;
+      while (r.next <= td && guard++ < max) {
         const e = {
           id: uid(), ts: Date.now() + n, date: r.next, total: r.total, split: r.split, share: r.share, catId: r.catId, mode: r.mode,
           note: r.note, paidAll: r.paidAll, iOwe: r.iOwe, owedBy: r.owedBy,
@@ -188,7 +189,7 @@
         if (r.custom) e.custom = r.custom;
         if (r.parts) e.parts = r.parts.slice();
         S.entries.push(e); n++;
-        r.next = nextMonthly(r.next, r.day);
+        r.next = r.freq === 'weekly' ? ymd(addDays(parseYmd(r.next), 7)) : nextMonthly(r.next, r.day);
       }
     });
     if (n) save();
