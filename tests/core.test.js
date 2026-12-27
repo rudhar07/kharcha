@@ -32,7 +32,7 @@ function sample() {
       { id: 'f1', name: 'Paradise Biryani', catId: 'cat1', total: 450, split: 3, share: 150, mode: 'upi' },
       { id: 'f2', name: 'Office auto', catId: 'cat1', total: 400, split: 5, share: 80, mode: 'cash', custom: 'shares', parts: [1, 4] },
     ],
-    settings: { budget: 15000, theme: 'dark', lastMode: 'card', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30' },
+    settings: { budget: 15000, theme: 'dark', lastMode: 'card', currency: 'INR', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30' },
   };
 }
 const minimal = (over = {}) => ({ v: 1, entries: [], categories: [{ id: 'c', name: 'X' }], settings: {}, ...over });
@@ -223,7 +223,7 @@ test('clean: clamps settings enums and values', () => {
   assert.equal(s.cel[59], 'c69');
   assert.ok(s.cel.every((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)));
   assert.equal(s.remindAt, '22:00');
-  assert.deepEqual(Object.keys(s).sort(), ['accent', 'budget', 'cel', 'lastBackup', 'lastBackupCount', 'lastMode', 'remindAt', 'swipeHinted', 'theme', 'upi']);
+  assert.deepEqual(Object.keys(s).sort(), ['accent', 'budget', 'cel', 'currency', 'lastBackup', 'lastBackupCount', 'lastMode', 'remindAt', 'swipeHinted', 'theme', 'upi']);
 });
 test('clean: keeps valid settings', () => {
   const s = clean(minimal({ settings: { budget: 15000.6, theme: 'light', lastMode: 'cash', accent: 'purple', remindAt: '07:05', junk: 1 } })).settings;
@@ -339,5 +339,11 @@ test('clean: favourites keep their usual amount and drop broken ones', () => {
   ] });
   assert.deepEqual(out.favs.map((f) => f.id), ['ok']);
   assert.equal(out.favs[0].mode, 'cash');
+});
+
+test('clean: currency falls back to INR unless it is one Kharcha knows', () => {
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: 'USD' } }).settings.currency, 'USD');
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: 'XYZ' } }).settings.currency, 'INR');
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: '<b>' } }).settings.currency, 'INR');
 });
 
