@@ -1348,6 +1348,7 @@
 
   // physical keyboard on the amount step (handy on desktop, harmless on phones)
   document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && ev.target.id === 'kh-trip-name') { ev.preventDefault(); const b = $('[data-act="trip-create"]'); if (b) b.click(); return; }
     if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.set || ev.target.dataset.catBudget)) { ev.target.blur(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
