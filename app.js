@@ -823,7 +823,7 @@
       case 'backup': download(`kharcha-backup-${ymd(today0())}.json`, JSON.stringify(S, null, 1), 'application/json'); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
-        { const snap = JSON.stringify(S); S = fresh(); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
+        { const snap = JSON.stringify(S); const theme = S.settings.theme; S = fresh(); S.settings.theme = theme; eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
         break;
     }
   });
@@ -876,6 +876,7 @@
 
   // physical keyboard on the amount step (handy on desktop, harmless on phones)
   document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.set === 'budget') { ev.target.blur(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
     if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
