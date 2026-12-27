@@ -414,6 +414,7 @@
       ${new Date().getHours() >= 20 && !todayCount && S.entries.length ? `<button class="card nudge" data-act="add"><span class="em">🌙</span><span class="grow"><b>Nothing logged today</b><span class="sub" style="display:block;margin:0">Any auto, chai or food to add before bed?</span></span><span class="nudge-plus">+</span></button>` : ''}
       ${weekly}
       ${repeatPromptCard()}
+      ${(() => { const f = favList(); return f.length ? `<h3>Favourites · one tap adds</h3><div class="chips quick">${f.map(favChip).join('')}</div>` : ''; })()}
       ${goalsHome()}
       ${quick}
       ${list}`;
@@ -891,7 +892,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body" style="display:flex;flex-direction:column">
-          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<button class="paste-btn" data-act="paste">📋 Paste from SMS</button></div>
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<button class="paste-btn" data-act="paste">📋 Paste from SMS</button>${d.id ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
         </div>
         <div class="sh-foot">
           <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
