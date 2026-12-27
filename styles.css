@@ -355,6 +355,9 @@ body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 #view.enter > *:nth-child(5) { animation-delay: .12s; }
 #view.enter > *:nth-child(n+6) { animation-delay: .15s; }
 
+.sh-body.fwd { animation: slideL .26s cubic-bezier(.2,.8,.2,1); }
+.sh-body.back { animation: slideR .26s cubic-bezier(.2,.8,.2,1); }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
