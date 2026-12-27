@@ -4,7 +4,7 @@
 
 A phone-first expense tracker that runs as an installable web app (PWA). No account, no server: everything stays on your phone and works offline.
 
-**Live:** https://kharcha-roz.vercel.app
+**Live:** https://kharcha-hua.vercel.app
 
 ## What it does
 
