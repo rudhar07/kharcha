@@ -714,6 +714,27 @@
     const lab = (k, i) => (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : `${DOW[parseYmd(k).getDay()]} ${parseYmd(k).getDate()}`);
     return `<div class="chips date-row">${opts.map((k, i) => `<button class="chip ${d.date === k ? 'on' : ''}" data-act="set-date" data-date="${k}">${lab(k, i)}</button>`).join('')}<button class="chip ${custom ? 'on' : ''}" data-act="pick-date">📅 ${custom ? dayLabel(d.date) : 'Other date'}</button></div>`;
   }
+  // pull the amount (and shop name) out of a copied bank / UPI SMS
+  function parseSms(t) {
+    if (!t) return null;
+    const m = t.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/\b(\d[\d,]*\.\d{2})\b/);
+    if (!m) return null;
+    const amount = r2(parseFloat(m[1].replace(/,/g, '')));
+    if (!(amount > 0) || amount >= 1e8) return null;
+    const mm = t.match(/(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|upi|using|from|for|a\/c)\b|[.,]|$)/i);
+    return { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+  }
+  async function pasteAmount() {
+    let txt = '';
+    try { txt = await navigator.clipboard.readText(); } catch (e) { toast('Copy the bank or UPI SMS first, then allow paste'); return; }
+    const r = parseSms(txt);
+    if (!r) { toast('No amount found in what you copied'); return; }
+    if (!sheet || !sheet.d) return;
+    sheet.d.amountStr = String(r.amount);
+    if (r.note && !sheet.d.note) sheet.d.note = r.note;
+    renderSheet();
+    toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from the message`);
+  }
   function pickDate() {
     const i = $('#kh-date');
     if (!i) return;
