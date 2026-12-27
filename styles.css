@@ -270,7 +270,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 }
 #toast[hidden] { display: none; }
 #toast button { color: var(--accent); font-weight: 800; padding: 0 14px; height: 38px; border-radius: 10px; }
-body.settings #toast { bottom: calc(var(--safe-b) + 16px); }
+body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 @media (max-width: 350px) {
