@@ -215,7 +215,7 @@
         ? `<span class="owe done">Paid back</span>`
         : `<span class="owe neg">you owe ${money(e.owedAmt)}</span>`;
     }
-    return `<button class="item" data-act="edit" data-id="${e.id}" data-swipe="1">
+    return `<button class="item ${e.id === ui.flashId ? 'flash' : ''}" data-act="edit" data-id="${e.id}" data-swipe="1">
       <span class="em">${esc(c.emoji)}</span>
       <span class="grow"><span class="t">${esc(c.name)}</span>${e.note ? `<span class="desc">${esc(e.note)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></span>
       <span class="amt num">${money(e.share)}${owe}</span>
