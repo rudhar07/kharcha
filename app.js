@@ -621,6 +621,7 @@
 
   function render() {
     document.body.classList.toggle('settings', ui.tab === 'settings');
+    document.body.classList.toggle('empty-app', !S.entries.length);
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
     runCounts();
