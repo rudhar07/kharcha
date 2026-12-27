@@ -19,6 +19,15 @@
     return Array.from(s)[0];
   };
   const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
+  // symbol and number format for each currency Kharcha can show
+  const CURRENCIES = {
+    INR: { sym: '₹', loc: 'en-IN', name: 'Indian rupee' }, USD: { sym: '$', loc: 'en-US', name: 'US dollar' },
+    EUR: { sym: '€', loc: 'en-IE', name: 'Euro' }, GBP: { sym: '£', loc: 'en-GB', name: 'British pound' },
+    AED: { sym: 'AED ', loc: 'en-AE', name: 'UAE dirham' }, SGD: { sym: 'S$', loc: 'en-SG', name: 'Singapore dollar' },
+    CAD: { sym: 'C$', loc: 'en-CA', name: 'Canadian dollar' }, AUD: { sym: 'A$', loc: 'en-AU', name: 'Australian dollar' },
+    NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee' }, LKR: { sym: 'Rs ', loc: 'en-IN', name: 'Sri Lankan rupee' },
+    BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka' }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen' },
+  };
 
   const DEFAULT_CATS = [
     ['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
@@ -115,6 +124,7 @@
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
         lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
+        currency: CURRENCIES[st.currency] ? st.currency : 'INR',
         upi: str(st.upi, 60).trim(),
         accent: ['orange', 'green', 'blue', 'purple', 'pink'].includes(st.accent) ? st.accent : 'orange',
         swipeHinted: !!st.swipeHinted,
@@ -157,7 +167,7 @@
   }
 
   const api = {
-    r2, uid, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
+    r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
