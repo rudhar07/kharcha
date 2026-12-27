@@ -1173,12 +1173,19 @@
     sheet.keepScroll = false;
   }
 
+  let sheetOpener = null;
+  // while a sheet is open the page behind it can't be reached by Tab or a screen reader
+  const setBehind = (off) => ['#view', '#tabs'].forEach((s) => { const n = $(s); if (n) n.inert = off; });
   function showSheet() {
     const el = $('#sheet');
     const already = el.classList.contains('open') && history.state && history.state.kh === 'sheet';
     renderSheet();
     if (already) { el.scrollTop = 0; return; } // swapping one sheet for another: no new history step
+    sheetOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     el.hidden = false;
+    el.tabIndex = -1;
+    setBehind(true);
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     document.body.classList.add('locked');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
     history.pushState({ kh: 'sheet' }, '');
@@ -1195,6 +1202,9 @@
     const el = $('#sheet');
     el.classList.remove('open');
     document.body.classList.remove('locked');
+    setBehind(false);
+    if (sheetOpener && sheetOpener.isConnected) { try { sheetOpener.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+    sheetOpener = null;
     setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
   }
   let ignorePop = false;
