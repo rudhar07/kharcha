@@ -129,7 +129,6 @@
   function itemRow(e) {
     const c = catOf(e.catId);
     const meta = [];
-    if (e.note) meta.push(esc(e.note));
     if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
     meta.push(MODES[e.mode] || 'UPI');
     let owe = '';
@@ -140,7 +139,7 @@
     }
     return `<button class="item" data-act="edit" data-id="${e.id}">
       <span class="em">${esc(c.emoji)}</span>
-      <span class="grow"><span class="t">${esc(c.name)}</span><span class="m">${meta.join(' · ')}</span></span>
+      <span class="grow"><span class="t">${esc(c.name)}</span>${e.note ? `<span class="desc">${esc(e.note)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></span>
       <span class="amt num">${money(e.share)}${owe}</span>
     </button>`;
   }
@@ -727,7 +726,7 @@
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   function exportCsv() {
-    const head = ['Date', 'Category', 'Full bill', 'Split', 'Your share', 'Paid by', 'Note', 'Owed by', 'Owed to you', 'Collected'];
+    const head = ['Date', 'Category', 'Full bill', 'Split', 'Your share', 'Paid by', 'Description', 'Owed by', 'Owed to you', 'Collected'];
     const rows = sorted(S.entries).reverse().map((e) => [
       e.date, catOf(e.catId).name, e.total, e.split, e.share, MODES[e.mode] || '', e.note,
       e.paidAll ? e.owedBy : '', e.paidAll ? e.owedAmt : '', e.paidAll ? (e.settled ? 'Yes' : 'No') : '',
