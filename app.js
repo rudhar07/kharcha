@@ -454,6 +454,14 @@
       </div>
       ${new Date().getHours() >= 20 && !todayCount && S.entries.length ? `<button class="card nudge" data-act="add"><span class="em">🌙</span><span class="grow"><b>Nothing logged today</b><span class="sub" style="display:block;margin:0">Any auto, chai or food to add before bed?</span></span><span class="nudge-plus">+</span></button>` : ''}
       ${weekly}
+      ${(() => {
+        // late December to mid January: your year in review
+        const m = t.getMonth(), dd = t.getDate();
+        if (!((m === 11 && dd >= 15) || (m === 0 && dd <= 15))) return '';
+        const yr = m === 11 ? t.getFullYear() : t.getFullYear() - 1;
+        if (!S.entries.some((e) => e.date.startsWith(`${yr}-`))) return '';
+        return `<button class="card rev-card" data-act="review-open" data-y="${yr}"><span class="rev-e">🎉</span><span class="grow"><b>Your ${yr} in review</b><span class="sub" style="display:block;margin:0">Total, top categories, longest streak, top split buddy…</span></span>${ICON.chev}</button>`;
+      })()}
       ${repeatPromptCard()}
       ${(() => { const f = favList(); return f.length ? `<h3>Favourites · one tap adds</h3><div class="chips quick">${f.map(favChip).join('')}</div>` : ''; })()}
       ${goalsHome()}
@@ -709,6 +717,7 @@
         </div>
         ${chart}
         ${mode === 'month' && n && window.KharchaRecap ? `<button class="btn full small" data-act="recap"><span aria-hidden="true">📤</span>Share ${MONTH[p.start.getMonth()]} recap</button>` : ''}
+        ${mode === 'month' && window.KharchaReview && S.entries.some((e) => e.date.startsWith(`${p.start.getFullYear()}-`)) ? `<button class="btn full small" data-act="review-open" data-y="${p.start.getFullYear()}"><span aria-hidden="true">🎉</span>${p.start.getFullYear()} in review</button>` : ''}
       </div>
       ${mode === 'month' ? yearTrend(off) : ''}
       ${insights}
