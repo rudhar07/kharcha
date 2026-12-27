@@ -895,7 +895,8 @@
           const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(displayName(personKey(e), 'they'))} paid ${money(e.total)}`;
           return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
             <span class="em">${esc(c.emoji)}</span>
-            <span class="grow"><span class="t">${esc(e.note || c.name)} · <span class="num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span></span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
+            <span class="grow"><span class="t">${esc(e.note || c.name)}</span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
+            <span class="amt num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span>
             <button class="settle" data-act="settle" data-id="${e.id}">Settled</button>
           </div>`;
         }).join('')}</div>
