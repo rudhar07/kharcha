@@ -535,10 +535,11 @@
         <span class="rp-arrow" aria-hidden="true">→</span>
         <label class="rp"><span class="label">To</span><input type="date" data-range="to" value="${r.to}" max="${td}" aria-label="To date"></label>
       </div>
-      <div class="chips rp-quick">${[['7', 'Last 7 days'], ['30', 'Last 30 days'], ['year', 'This year'], ['all', 'All time']].map(([k, l]) => {
-        const q = rangeQuick(k);
-        return `<button class="chip ${q.from === r.from && q.to === r.to ? 'on' : ''}" data-act="range-quick" data-k="${k}">${l}</button>`;
-      }).join('')}</div>
+      <div class="chips rp-quick">${(() => { let lit = false; return [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['year', 'This year'], ['all', 'All time']].map(([k, l]) => {
+        const q = rangeQuick(k), on = !lit && q.from === r.from && q.to === r.to;
+        if (on) lit = true;
+        return `<button class="chip ${on ? 'on' : ''}" data-act="range-quick" data-k="${k}">${l}</button>`;
+      }).join(''); })()}</div>
       <p class="rp-days">${n === 1 ? '1 day' : `${n} days`} · tap a date to change it</p>`;
   }
 
