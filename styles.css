@@ -200,6 +200,8 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .nudge .grow { flex: 1; }
 .nudge-plus { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 600; }
 
+.person .item .amt { flex: none; font-weight: 700; margin-right: 4px; }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
