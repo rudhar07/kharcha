@@ -1239,6 +1239,17 @@
         }
         d.newTrip = false; sheet.keepScroll = true; renderSheet(); break;
       }
+      case 'trip-open': ui.tripId = b.dataset.id; render(); window.scrollTo(0, 0); break;
+      case 'trip-back': ui.tripId = null; render(); window.scrollTo(0, 0); break;
+      case 'trip-close': { const t = tripOf(b.dataset.id); if (t) { const snap = JSON.stringify(S); if (t.closed) delete t.closed; else t.closed = true; commit(snap, t.closed ? `Closed ${t.name}` : `Reopened ${t.name}`); } break; }
+      case 'trip-del': {
+        const t = tripOf(b.dataset.id); if (!t) break;
+        const snap = JSON.stringify(S);
+        S.trips = S.trips.filter((x) => x.id !== t.id);
+        S.entries.forEach((e) => { if (e.tripId === t.id) delete e.tripId; });
+        ui.tripId = null;
+        commit(snap, `Deleted ${t.name}`); break;
+      }
       case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
