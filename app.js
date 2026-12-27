@@ -250,6 +250,16 @@
       </svg><span>Last 7 days</span></button>`;
   }
 
+  // days in a row with at least one entry, up to today (or yesterday if today is still empty)
+  function logStreak() {
+    const days = new Set(S.entries.map((e) => e.date));
+    let d = today0();
+    if (!days.has(ymd(d))) d = addDays(d, -1);
+    let n = 0;
+    while (days.has(ymd(d)) && n < 999) { n++; d = addDays(d, -1); }
+    return n;
+  }
+
   /* ================= home ================= */
   function homeView() {
     const t = today0(), td = ymd(t);
