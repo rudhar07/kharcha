@@ -634,7 +634,15 @@
       try {
         const values = {};
         entries.forEach((e) => { values[e.date] = (values[e.date] || 0) + e.share; });
-        chart = `<div class="card"><div class="chart-top" style="margin-bottom:10px"><span>Each day · tap a day</span></div>${window.KharchaHeatmap.html({ year: p.start.getFullYear(), month: p.start.getMonth(), values, today: ymd(today0()), money })}</div>`;
+        const yr = p.start.getFullYear();
+        const zoom = `<div class="seg heat-seg">${[['m', 'Month'], ['y', 'Year']].map(([k, l]) => `<button class="${(ui.heatYear ? 'y' : 'm') === k ? 'on' : ''}" data-act="heat-view" data-v="${k}">${l}</button>`).join('')}</div>`;
+        if (ui.heatYear && window.KharchaHeatmap.yearHtml) {
+          const yv = {};
+          inRange(`${yr}-01-01`, `${yr + 1}-01-01`).forEach((e) => { yv[e.date] = (yv[e.date] || 0) + e.share; });
+          chart = `<div class="card heat-zoom"><div class="chart-top" style="margin-bottom:10px;align-items:center"><span>${yr} · tap a month · pinch out to zoom in</span>${zoom}</div>${window.KharchaHeatmap.yearHtml({ year: yr, values: yv, today: ymd(today0()), money, current: p.start.getMonth() })}</div>`;
+        } else {
+          chart = `<div class="card heat-zoom"><div class="chart-top" style="margin-bottom:10px;align-items:center"><span>Each day · pinch for the year</span>${zoom}</div><div class="hm-anim">${window.KharchaHeatmap.html({ year: yr, month: p.start.getMonth(), values, today: ymd(today0()), money })}</div></div>`;
+        }
       } catch (e) { /* keep the bars */ }
     }
     let insights = '';
