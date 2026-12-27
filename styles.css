@@ -47,6 +47,7 @@ svg { display: block; }
 
 /* ---------- layout ---------- */
 #view {
+  overflow-x: clip;
   max-width: 520px;
   margin: 0 auto;
   padding: calc(var(--safe-t) + 14px) 18px calc(var(--tabs-h) + var(--safe-b) + 28px);
@@ -86,21 +87,21 @@ body.settings #tabs { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
 .hero { padding: 22px 18px 18px; }
 .label { font-size: 13px; font-weight: 600; color: var(--muted); }
-.big { font-size: 46px; font-weight: 750; line-height: 1.1; margin-top: 4px; }
+.big { font-size: clamp(32px, 11vw, 46px); overflow-wrap: anywhere; font-weight: 750; line-height: 1.1; margin-top: 4px; }
 .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.mid { font-size: 24px; font-weight: 700; margin-top: 2px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.mid { font-size: clamp(17px, 6vw, 24px); font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stack > * + * { margin-top: 10px; }
 
 .budget .bar { height: 8px; border-radius: 99px; background: var(--press); overflow: hidden; margin: 10px 0 8px; }
 .budget .bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
 .budget.over .bar i { background: var(--bad); }
-.budget .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.budget .line { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .budget b { font-size: 17px; }
 
 .collect { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--accent-soft); border-color: transparent; }
 .collect .em { background: var(--card); }
-.collect .grow { flex: 1; }
+.collect .grow { flex: 1; min-width: 0; }
 .chev { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- entries ---------- */
