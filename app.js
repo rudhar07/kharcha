@@ -935,7 +935,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body" style="display:flex;flex-direction:column">
-          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<button class="paste-btn" data-act="paste">📋 Paste from SMS</button>${d.id ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<span class="amt-tools"><button class="paste-btn" data-act="paste">📋 Paste from SMS</button><button class="paste-btn" data-act="voice">🎤 Say it</button></span>${d.id ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
         </div>
         <div class="sh-foot">
           <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
@@ -1703,6 +1703,7 @@
       case 'tab': goTab(b.dataset.tab); break;
       case 'add': openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
+      case 'voice': startVoice(); break;
       case 'paste': pasteAmount(); break;
       case 'set-date': d.date = b.dataset.date; sheet.keepScroll = true; renderSheet(); break;
       case 'home-date': { const i = $('#kh-home-date'); try { i.showPicker(); } catch (e) { i.focus(); i.click(); } break; }
