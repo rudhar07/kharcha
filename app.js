@@ -1024,7 +1024,7 @@
     closeSheet();
     buzz();
     let msg = i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`;
-    if (cat && cat.budget > 0) {
+    if (cat && cat.budget > 0 && entry.date >= ymd(monthStart(today0()))) {
       const spent = monthCatSpend(cat.id), pct = Math.round((spent / cat.budget) * 100);
       if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
       else if (pct >= 80) msg = `Heads up: ${cat.name} is at ${pct}% of its ${money(cat.budget)} budget`;
