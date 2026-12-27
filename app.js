@@ -194,6 +194,14 @@
     return null;
   }
 
+  // while you type a description, offer the category it looks like
+  function catHintHtml(d) {
+    const g = d.note && d.note.trim().length >= 3 ? guessCat(d.note) : null;
+    if (!g || g === d.catId) return '';
+    const c = catOf(g);
+    return `<button class="chip cat-hint" data-act="cat-switch" data-id="${g}">Looks like ${esc(c.emoji)} ${esc(c.name)} · switch</button>`;
+  }
+
   /* ----- saving goals ----- */
   const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
   function goalPace(g, saved) {
@@ -913,6 +921,7 @@
 
         <div class="sec-label">Description <span class="opt">optional</span></div>
         <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" maxlength="140" autocomplete="off" enterkeyhint="done">
+        <div id="cat-hint">${catHintHtml(d)}</div>
         ${(() => {
           const recent = recentNotes(d.catId).filter((n) => n !== d.note.trim());
           return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
@@ -1624,6 +1633,7 @@
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
@@ -1815,6 +1825,7 @@
     if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') {
       sheet.d[t.dataset.field] = t.value;
       if (t.dataset.field === 'exactStr' || t.dataset.field === 'owedBy') updateShareUI();
+      if (t.dataset.field === 'note') { const h = $('#cat-hint'); if (h) h.innerHTML = catHintHtml(sheet.d); }
     }
   });
 
