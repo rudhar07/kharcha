@@ -669,11 +669,11 @@
     const catHtml = cats.length
       ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => {
         const c = catOf(id);
-        return `<div class="cat-row">
+        return `<button class="cat-row" data-act="cat-open" data-id="${id}" aria-label="${esc(c.name)}: ${money(v)}, open its trend">
           <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
           <div><div class="nm">${esc(c.name)} <span>${Math.round((v / total) * 100)}%${mode === 'month' && c.budget ? ` · budget ${money(c.budget)}` : ''}</span></div><div class="track"><i style="width:${(v / catMax) * 100}%"></i></div></div>
           <span class="v num">${money(v)}</span>
-        </div>`;
+        </button>`;
       }).join('')}</div>`
       : `<div class="empty"><div class="e">🌿</div><b>Nothing spent</b>${p.current ? 'Nothing logged yet in this period.' : 'No entries in this period.'}</div>`;
 
