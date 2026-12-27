@@ -353,7 +353,7 @@
           <div class="hero-top"><div style="min-width:0">
           <div class="label">Spent today</div>
           <div class="big num" data-count="today" data-v="${todayTot}">${money(todayTot)}</div>
-          <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}</div>
+          <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}${(() => { const s = logStreak(); return s >= 2 ? ` <span class="streak">🔥 ${s}-day streak</span>` : ''; })()}</div>
           </div>${S.entries.length ? spark7() : ''}</div>
           <div class="row2">
             <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num" data-count="week" data-v="${tile(week)}">${money(tile(week))}</div></button>
