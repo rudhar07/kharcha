@@ -581,8 +581,8 @@
 
       <h3>Daily reminder</h3>
       <div class="card">
-        <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:130px"></label>
-        <button class="btn full dark" data-act="reminder" style="margin-top:10px">⏰ Add daily reminder to my calendar</button>
+        <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:150px"></label>
+        <button class="btn full dark" data-act="reminder" style="margin-top:10px">⏰ Add to my calendar</button>
         <p class="hint">Adds a repeating alarm "Log today's kharcha" to your phone's calendar that opens Kharcha. Remove it from your calendar any time.</p>
       </div>
 
