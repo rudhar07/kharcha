@@ -1,0 +1,156 @@
+/* Kharcha pure logic: no DOM, no app state. window.KharchaCore in the browser, module.exports in Node (tests). */
+(() => {
+  'use strict';
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const r2 = (n) => Math.round(n * 100) / 100;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const weekStart = (d) => addDays(d, -((d.getDay() + 6) % 7)); // Monday
+  const monthStart = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const dayDiff = (a, b) => Math.round((a - b) / 864e5);
+  const firstGrapheme = (s) => {
+    s = (s || '').trim();
+    if (!s) return '';
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) return new Intl.Segmenter().segment(s)[Symbol.iterator]().next().value.segment;
+    return Array.from(s)[0];
+  };
+  const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
+
+  const DEFAULT_CATS = [
+    ['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
+    ['🛍️', 'Shopping'], ['🎬', 'Fun'], ['💡', 'Bills'], ['💊', 'Health'], ['📦', 'Other'],
+  ];
+  const fresh = () => ({
+    v: 1,
+    entries: [],
+    categories: DEFAULT_CATS.map(([emoji, name]) => ({ id: uid(), emoji, name, lastSplit: 1 })),
+    recurring: [],
+    trips: [],
+    goals: [],
+    settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
+  });
+  // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
+  function clean(d) {
+    if (!d || d.v !== 1 || !Array.isArray(d.entries) || !Array.isArray(d.categories) || !d.settings || typeof d.settings !== 'object') return null;
+    const idOk = (x) => typeof x === 'string' && /^[\w-]{1,40}$/.test(x);
+    const num = (x) => typeof x === 'number' && Number.isFinite(x);
+    const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+    const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
+    const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
+      const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
+      if (num(c.budget) && c.budget > 0) out.budget = Math.round(c.budget);
+      if (c.archived) out.archived = true;
+      return out;
+    });
+    if (!categories.some((c) => !c.archived)) return null;
+    const entries = d.entries
+      .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && e.total > 0 && e.total < 1e8 && splitOk(e.split))
+      .map((e) => {
+        const total = r2(e.total);
+        const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
+        const share = custom && num(e.share) && e.share > 0 && e.share <= total ? r2(e.share) : r2(total / e.split);
+        const shared = custom ? share < total : e.split > 1;
+        const paidAll = !!e.paidAll && shared, iOwe = !paidAll && !!e.iOwe && shared;
+        const out = {
+          id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: e.catId,
+          mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 140),
+          paidAll, iOwe, owedBy: paidAll || iOwe ? str(e.owedBy, 40) : '',
+          owedAmt: paidAll ? r2(total - share) : iOwe ? share : 0, settled: (paidAll || iOwe) && !!e.settled,
+        };
+        if (idOk(e.recurringId)) out.recurringId = e.recurringId;
+        if (idOk(e.tripId)) out.tripId = e.tripId;
+        if (custom) {
+          out.custom = custom;
+          if (custom === 'shares' && Array.isArray(e.parts) && splitOk(e.parts[0]) && splitOk(e.parts[1])) out.parts = [e.parts[0], e.parts[1]];
+        }
+        return out;
+      });
+    const recurring = (Array.isArray(d.recurring) ? d.recurring : [])
+      .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r.total > 0 && r.total < 1e8 && splitOk(r.split)
+        && num(r.share) && r.share > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
+        && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
+      .map((r) => {
+        const out = {
+          id: r.id, catId: r.catId, total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
+          note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
+        };
+        if (r.freq === 'weekly') out.freq = 'weekly';
+        if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
+        if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
+        return out;
+      });
+    const trips = (Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
+      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; });
+    const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    const goals = (Array.isArray(d.goals) ? d.goals : [])
+      .filter((g) => g && idOk(g.id) && num(g.target) && g.target > 0 && g.target < 1e8).slice(0, 30)
+      .map((g) => {
+        const out = {
+          id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
+          target: Math.round(g.target), ts: num(g.ts) ? g.ts : 0,
+          log: (Array.isArray(g.log) ? g.log : []).filter((l) => l && num(l.amt) && l.amt !== 0 && Math.abs(l.amt) < 1e8 && dateOk(l.date))
+            .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
+        };
+        if (dateOk(g.by)) out.by = g.by;
+        if (num(g.done)) out.done = g.done;
+        return out;
+      });
+    const st = d.settings;
+    return {
+      v: 1, entries, categories, recurring, trips, goals,
+      settings: {
+        budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
+        theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
+        lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
+        upi: str(st.upi, 60).trim(),
+        accent: ['orange', 'green', 'blue', 'purple', 'pink'].includes(st.accent) ? st.accent : 'orange',
+        swipeHinted: !!st.swipeHinted,
+        lastBackup: num(st.lastBackup) && st.lastBackup > 0 ? st.lastBackup : 0,
+        lastBackupCount: Number.isInteger(st.lastBackupCount) && st.lastBackupCount >= 0 ? st.lastBackupCount : 0,
+        cel: Array.isArray(st.cel) ? st.cel.filter((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)).slice(-60) : [],
+        remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',
+      },
+    };
+  }
+
+  const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
+
+  // the keypad string may be a sum like "120+77-10"
+  const amountValue = (s) => {
+    let tot = 0, sign = 1;
+    for (const tok of String(s || '').split(/([+-])/)) {
+      if (tok === '+') sign = 1; else if (tok === '-') sign = -1; else if (tok) tot += sign * (parseFloat(tok) || 0);
+    }
+    return r2(tot);
+  };
+  const isExpr = (s) => /[+-]/.test(String(s || ''));
+
+  // pull the amount (and shop name) out of a copied bank / UPI SMS
+  function parseSms(t) {
+    if (!t) return null;
+    const m = t.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/\b(\d[\d,]*\.\d{2})\b/);
+    if (!m) return null;
+    const amount = r2(parseFloat(m[1].replace(/,/g, '')));
+    if (!(amount > 0) || amount >= 1e8) return null;
+    const mm = t.match(/(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|upi|using|from|for|a\/c)\b|[.,]|$)/i);
+    return { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+  }
+
+  // ----- split maths shared by the sheet and saving
+  function shareOf(d, total) {
+    if (d.custom === 'exact') return r2(Math.max(0, parseFloat(d.exactStr) || 0));
+    if (d.custom === 'shares') return r2((total * d.partsMe) / (d.partsMe + d.partsOthers));
+    return r2(total / d.split);
+  }
+
+  const api = {
+    r2, uid, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
+    MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf,
+  };
+  if (typeof window !== 'undefined') window.KharchaCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
