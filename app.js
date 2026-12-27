@@ -543,6 +543,13 @@
         return `<div class="rec-row"><span class="em">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>Every month on the ${ordinal(r.day)} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
       }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
+      <h3>Daily reminder</h3>
+      <div class="card">
+        <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:130px"></label>
+        <button class="btn full dark" data-act="reminder" style="margin-top:10px">⏰ Add daily reminder to my calendar</button>
+        <p class="hint">Adds a repeating alarm "Log today's kharcha" to your phone's calendar that opens Kharcha. Remove it from your calendar any time.</p>
+      </div>
+
       <h3>Your UPI ID</h3>
       <div class="card">
         <label class="field"><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. yourname@okaxis" data-set="upi" maxlength="60" value="${esc(S.settings.upi || '')}"></label>
