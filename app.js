@@ -96,9 +96,21 @@
         }
         return out;
       });
+    const recurring = (Array.isArray(d.recurring) ? d.recurring : [])
+      .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r.total > 0 && r.total < 1e8 && splitOk(r.split)
+        && num(r.share) && r.share > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
+        && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
+      .map((r) => {
+        const out = {
+          id: r.id, catId: r.catId, total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
+          note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
+        };
+        if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
+        return out;
+      });
     const st = d.settings;
     return {
-      v: 1, entries, categories,
+      v: 1, entries, categories, recurring,
       settings: {
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
