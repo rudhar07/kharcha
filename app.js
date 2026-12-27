@@ -110,9 +110,11 @@
         if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
         return out;
       });
+    const trips = (Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
+      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; });
     const st = d.settings;
     return {
-      v: 1, entries, categories, recurring,
+      v: 1, entries, categories, recurring, trips,
       settings: {
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
