@@ -319,6 +319,23 @@
       </button>`;
     }
 
+    // Monday and Tuesday: how last week went
+    let weekly = '';
+    if (t.getDay() === 1 || t.getDay() === 2) {
+      const lw = addDays(ws, -7), pw = addDays(ws, -14);
+      const last = sumRange(ymd(lw), ymd(ws)), prev = sumRange(ymd(pw), ymd(lw));
+      if (last > 0) {
+        const byCat = new Map();
+        inRange(ymd(lw), ymd(ws)).forEach((e) => byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share));
+        const [topId, topV] = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+        const pct = prev ? Math.round(((last - prev) / prev) * 100) : null;
+        weekly = `<button class="card weekly" data-act="jump-lastweek">
+          <span class="label">Last week</span>
+          <span class="mid num" style="display:block">${money(Math.round(last))}</span>
+          <span class="sub" style="display:block;margin:0">${pct === null ? 'Your first full week' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${money(Math.round(topV))}</span>
+        </button>`;
+      }
+    }
     const rep = repeats();
     const quick = rep.length ? `<h3>Add again · one tap</h3><div class="chips quick">${rep.map((e) => {
       const c = catOf(e.catId);
