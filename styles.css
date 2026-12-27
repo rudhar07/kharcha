@@ -411,6 +411,7 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .keypad button { height: 56px; }
 }
 #sheet:focus { outline: none; }
+.rep-freq { margin: 0 12px 12px; }
 
 /* ---------- custom range ---------- */
 .stats-seg button { font-size: 14px; padding: 0 2px; }
