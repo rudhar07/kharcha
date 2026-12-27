@@ -1302,7 +1302,7 @@
   // re-render when coming back to the app (e.g. after midnight)
   let lastDay = ymd(today0());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); render(); }
+    if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); runRecurring(); render(); }
   });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
