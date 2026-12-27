@@ -1514,14 +1514,15 @@
       if (e.date < from || e.recurringId) return;
       const k = `${e.catId}|${e.total}`;
       if (ruled.has(k)) return;
-      const x = m.get(k) || { months: new Set(), last: e };
-      x.months.add(e.date.slice(0, 7));
+      const x = m.get(k) || { months: new Set(), last: e, n: 0 };
+      x.months.add(e.date.slice(0, 7)); x.n++;
       if (e.date > x.last.date) x.last = e;
       m.set(k, x);
     });
     for (const x of m.values()) {
       const key = `rp:${x.last.catId}:${Math.round(x.last.total * 100)}`;
-      if (x.months.size >= 3 && !cel.includes(key) && !catOf(x.last.catId).archived) return { e: x.last, key };
+      // a monthly bill shows up about once a month, not every other day
+      if (x.months.size >= 3 && x.n <= x.months.size + 1 && !cel.includes(key) && !catOf(x.last.catId).archived) return { e: x.last, key };
     }
     return null;
   }
