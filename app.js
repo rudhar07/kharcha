@@ -607,6 +607,7 @@
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
     runCounts();
+    if (ui.enter) { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); ui.enter = false; }
   }
 
   /* ================= add / edit sheet ================= */
