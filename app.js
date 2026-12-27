@@ -1004,6 +1004,7 @@
         paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day, next: nextMonthly(entry.date, day),
       };
       if (entry.custom) rule.custom = entry.custom;
+      if (entry.parts) rule.parts = entry.parts.slice();
       entry.recurringId = rule.id;
       S.recurring = S.recurring || [];
       S.recurring.push(rule);
