@@ -362,6 +362,12 @@ body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 .chart .b span { transform-origin: bottom; animation: growY .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 .hm-day { animation: popIn .3s cubic-bezier(.2,.8,.2,1) both; }
 
+.cat-grid button { animation: popIn .28s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 18ms); }
+.splits button.on { animation: bump .22s ease-out; }
+#amt .amount:not(.ph) { animation: bump .14s ease-out; }
+.item.flash { animation: flash 1.5s ease-out; }
+body.empty-app #fab { animation: pulse 1.8s ease-out infinite; }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
