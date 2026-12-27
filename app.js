@@ -1080,6 +1080,7 @@
     delete copy.recurringId;
     if (copy.tripId && copy.tripId !== activeTripId()) delete copy.tripId;
     S.entries.push(copy);
+    flash(copy.id);
     commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name} for today`);
   }
 
