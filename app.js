@@ -1553,6 +1553,7 @@
   applyTheme();
   const repeatsAdded = runRecurring();
   render();
+  if (launch.has('add')) openAdd();
   if (repeatsAdded) toast(`Added ${repeatsAdded} monthly repeat${repeatsAdded > 1 ? 's' : ''}`);
   if (window.KharchaGestures) {
     window.KharchaGestures.attach($('#view'), {
