@@ -28,6 +28,10 @@ function sample() {
     goals: [
       { id: 'g1', emoji: '✈️', name: 'Trip', target: 20000, ts: 5, by: '2027-06-01', done: 7, log: [{ ts: 6, date: '2026-12-10', amt: 500 }, { ts: 7, date: '2026-12-11', amt: -100.5 }] },
     ],
+    favs: [
+      { id: 'f1', name: 'Paradise Biryani', catId: 'cat1', total: 450, split: 3, share: 150, mode: 'upi' },
+      { id: 'f2', name: 'Office auto', catId: 'cat1', total: 400, split: 5, share: 80, mode: 'cash', custom: 'shares', parts: [1, 4] },
+    ],
     settings: { budget: 15000, theme: 'dark', lastMode: 'card', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30' },
   };
 }
@@ -325,3 +329,15 @@ test('r2 rounds to paise', () => {
   assert.equal(r2(33.333), 33.33);
   assert.equal(r2(0.1 + 0.2), 0.3);
 });
+
+test('clean: favourites keep their usual amount and drop broken ones', () => {
+  const out = clean({ ...sample(), favs: [
+    { id: 'ok', name: 'Chai tapri', catId: 'cat1', total: 20, split: 1, share: 20, mode: 'cash' },
+    { id: 'bad1', name: 'x', catId: 'cat1', total: -5, split: 1, share: 1 },
+    { id: 'bad2', name: 'x', catId: 'cat1', total: 100, split: 2, share: 200 },
+    { name: 'no id', catId: 'cat1', total: 10, split: 1, share: 10 },
+  ] });
+  assert.deepEqual(out.favs.map((f) => f.id), ['ok']);
+  assert.equal(out.favs[0].mode, 'cash');
+});
+
