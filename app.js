@@ -460,7 +460,7 @@
 
   function tripsView() {
     const tabs = `<div class="top"><h1>Stats</h1><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></div>
-      <div class="seg" role="tablist">${['day', 'week', 'month', 'trips'].map((m) => `<button class="${m === 'trips' ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>`;
+      <div class="seg stats-seg" role="tablist">${STATS_TABS.map(([m, l]) => `<button class="${m === 'trips' ? 'on' : ''}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}</div>`;
     const trips = (S.trips || []).slice().sort((a, b) => b.ts - a.ts);
     const t = ui.tripId && tripOf(ui.tripId);
     if (!t) {
@@ -615,8 +615,8 @@
         <h1>Stats</h1>
         <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
       </div>
-      <div class="seg" role="tablist">
-        ${['day', 'week', 'month', 'trips'].map((m) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
+      <div class="seg stats-seg" role="tablist">
+        ${STATS_TABS.map(([m, l]) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}
       </div>
       ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
       <div class="pnav">
