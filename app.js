@@ -1440,6 +1440,7 @@
       case 'sprev': ui.statsOffset--; render(); break;
       case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
       case 'drill': ui.drillFrom = { mode: ui.statsMode, offset: ui.statsOffset }; ui.statsMode = 'day'; ui.statsOffset = dayDiff(parseYmd(b.dataset.date), today0()); render(); window.scrollTo(0, 0); break;
+      case 'accent': dropUndo(); S.settings.accent = b.dataset.accent; save(); applyTheme(); render(); break;
       case 'theme': dropUndo(); S.settings.theme = b.dataset.theme; save(); applyTheme(); render(); break;
       case 'cat-add': {
         dropUndo();
