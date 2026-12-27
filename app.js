@@ -473,11 +473,13 @@
         ${dateChip(d)}
       </div>
       <div class="sh-body">
-        <div class="card" style="padding:0">
-          <button class="summary" data-act="step" data-step="1">
+        <div class="card summary-row" style="padding:0">
+          <button class="summary" data-act="step" data-step="2" aria-label="Change category">
             <span class="em">${esc(c.emoji)}</span>
-            <span class="grow"><b>${esc(c.name)}</b><span class="sub" style="display:block;margin:0">Full bill <span class="num">${money(total)}</span></span></span>
-            <span class="edit">Change</span>
+            <span class="grow"><b>${esc(c.name)}</b><span class="edit" style="display:block">Change</span></span>
+          </button>
+          <button class="summary" data-act="step" data-step="1" aria-label="Change amount">
+            <span class="grow"><span class="sub" style="display:block;margin:0">Full bill</span><b class="num">${money(total)}</b><span class="edit" style="display:block">Change</span></span>
           </button>
         </div>
 
@@ -492,7 +494,7 @@
           ${[1, 2, 3, 4, 5].map(splitBtn).join('')}
           <button class="${more ? 'on' : ''}" data-act="split" data-n="${more ? d.split : 6}"><b>${more ? `÷ ${d.split}` : '6+'}</b><small>${more ? money(share) : 'More'}</small></button>
         </div>
-        ${more ? `<div class="stepper"><button data-act="split" data-n="${Math.max(6, d.split - 1)}" aria-label="Fewer people">−</button><b class="num">${d.split} people</b><button data-act="split" data-n="${Math.min(50, d.split + 1)}" aria-label="More people">+</button></div>` : ''}
+        ${more ? `<div class="stepper"><button data-act="split" data-n="${d.split - 1}" aria-label="Fewer people">−</button><b class="num">${d.split} people</b><button data-act="split" data-n="${Math.min(50, d.split + 1)}" aria-label="More people">+</button></div>` : ''}
 
         <div class="sec-label">Paid by</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>

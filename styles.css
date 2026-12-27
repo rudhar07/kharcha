@@ -226,7 +226,10 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .cat-grid button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .summary { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; }
-.summary .grow { flex: 1; }
+.summary .grow { flex: 1; min-width: 0; }
+.summary-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.summary-row .summary + .summary { border-left: 1px solid var(--line); }
+.summary b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .summary .edit { font-size: 13px; color: var(--accent); font-weight: 700; }
 .share-box { text-align: center; padding: 18px 0 8px; }
 .share-box .big { font-size: 52px; }
