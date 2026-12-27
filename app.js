@@ -1369,6 +1369,36 @@
     }
   }
 
+  /* ================= "make it a repeat?" ================= */
+  // the same bill in 3 different months, with no repeat set up for it yet
+  function repeatCandidate() {
+    const t = today0(), from = ymd(new Date(t.getFullYear(), t.getMonth() - 3, 1));
+    const cel = S.settings.cel || [];
+    const ruled = new Set((S.recurring || []).map((r) => `${r.catId}|${r.total}`));
+    const m = new Map();
+    S.entries.forEach((e) => {
+      if (e.date < from || e.recurringId) return;
+      const k = `${e.catId}|${e.total}`;
+      if (ruled.has(k)) return;
+      const x = m.get(k) || { months: new Set(), last: e };
+      x.months.add(e.date.slice(0, 7));
+      if (e.date > x.last.date) x.last = e;
+      m.set(k, x);
+    });
+    for (const x of m.values()) {
+      const key = `rp:${x.last.catId}:${Math.round(x.last.total * 100)}`;
+      if (x.months.size >= 3 && !cel.includes(key) && !catOf(x.last.catId).archived) return { e: x.last, key };
+    }
+    return null;
+  }
+  function repeatPromptCard() {
+    const c = repeatCandidate();
+    if (!c) return '';
+    const cat = catOf(c.e.catId), what = c.e.note || cat.name;
+    return `<div class="card rep-prompt"><span class="em" style="--c:${catColor(cat)}">🔁</span><span class="grow"><b>${esc(what)} · <span class="num">${money(c.e.total)}</span> every month?</b><span class="sub" style="display:block;margin:0">It's shown up in 3 different months. Make it a monthly repeat so it adds itself.</span>
+      <span class="rp-btns"><button class="btn small accent" data-act="rep-yes" data-id="${c.e.id}" data-k="${c.key}">Make it repeat</button><button class="btn small" data-act="rep-no" data-k="${c.key}">No thanks</button></span></span></div>`;
+  }
+
   /* ================= saving goal actions ================= */
   function saveGoal() {
     const g = sheet.g;
