@@ -434,7 +434,7 @@
         <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
       </div>
       <div class="seg" role="tablist">
-        ${['day', 'week', 'month'].map((m) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
+        ${['day', 'week', 'month', 'trips'].map((m) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
       </div>
       ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
       <div class="pnav">
