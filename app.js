@@ -434,6 +434,7 @@
       </div>
       ${new Date().getHours() >= 20 && !todayCount && S.entries.length ? `<button class="card nudge" data-act="add"><span class="em">🌙</span><span class="grow"><b>Nothing logged today</b><span class="sub" style="display:block;margin:0">Any auto, chai or food to add before bed?</span></span><span class="nudge-plus">+</span></button>` : ''}
       ${weekly}
+      ${repeatPromptCard()}
       ${goalsHome()}
       ${quick}
       ${list}`;
@@ -1752,6 +1753,24 @@
         commit(snap, `Deleted ${t.name}`); break; // keep ui.tripId so Undo lands back on the trip page
       }
       case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
+      case 'rep-yes': {
+        const e = S.entries.find((x) => x.id === b.dataset.id);
+        if (!e) break;
+        const snap = JSON.stringify(S);
+        const day = Math.min(28, parseYmd(e.date).getDate());
+        const rule = { id: uid(), catId: e.catId, total: e.total, split: e.split, share: e.share, mode: e.mode, note: e.note, paidAll: e.paidAll, iOwe: e.iOwe, owedBy: e.owedBy, day, next: nextMonthly(e.date, day) };
+        if (e.custom) rule.custom = e.custom;
+        if (e.parts) rule.parts = e.parts.slice();
+        e.recurringId = rule.id;
+        S.recurring = (S.recurring || []).concat(rule);
+        S.settings.cel = (S.settings.cel || []).concat(b.dataset.k).slice(-60);
+        commit(snap, `${e.note || catOf(e.catId).name} now repeats on the ${ordinal(day)} of every month`); break;
+      }
+      case 'rep-no': {
+        const snap = JSON.stringify(S);
+        S.settings.cel = (S.settings.cel || []).concat(b.dataset.k).slice(-60);
+        commit(snap, "Okay, won't ask about that one again"); break;
+      }
       case 'repeat-freq': d.repeatFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
