@@ -1701,7 +1701,7 @@
     if (b.closest('#sheet') && !sheet) return;
     switch (act) {
       case 'tab': goTab(b.dataset.tab); break;
-      case 'add': openAdd(null, b.dataset.date); break;
+      case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
       case 'paste': pasteAmount(); break;
@@ -2025,6 +2025,17 @@
     if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); runRecurring(); render(); }
   });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  // hold the + button to add by voice
+  let fabHeld = false, fabTimer = null;
+  (() => {
+    const fab = $('#fab');
+    if (!fab) return;
+    const cancel = () => clearTimeout(fabTimer);
+    fab.addEventListener('pointerdown', () => { fabHeld = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; startVoice(); }, 450); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => fab.addEventListener(t, cancel));
+    fab.addEventListener('contextmenu', (e) => e.preventDefault());
+  })();
 
   /* ================= boot ================= */
   if (history.state && history.state.kh) history.replaceState(null, '');
