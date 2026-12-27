@@ -412,6 +412,19 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+/* ---------- category drill-down + donut ---------- */
+button.cat-row { width: 100%; text-align: left; border-radius: 10px; }
+button.cat-row:active { background: var(--press); }
+.donut-wrap { display: flex; align-items: center; gap: 14px; padding: 8px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.donut { flex: none; }
+.donut circle { animation: fadeIn .5s ease both; animation-delay: calc(var(--i, 0) * 80ms); }
+.donut .d-l { font-size: 10px; fill: var(--muted); }
+.donut .d-v { font-size: 14px; font-weight: 800; fill: var(--ink); }
+.d-legend { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
+.d-legend span { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.d-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.d-legend b { margin-left: auto; padding-left: 6px; }
+
 /* ---------- year in review ---------- */
 .yr-nav { display: flex; align-items: center; gap: 2px; }
 .yr-nav h2 { min-width: 130px; text-align: center; }
