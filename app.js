@@ -606,6 +606,7 @@
     document.body.classList.toggle('settings', ui.tab === 'settings');
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
+    runCounts();
   }
 
   /* ================= add / edit sheet ================= */
