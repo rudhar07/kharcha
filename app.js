@@ -1324,6 +1324,7 @@
       case 'tab': goTab(b.dataset.tab); break;
       case 'add': openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
+      case 'paste': pasteAmount(); break;
       case 'set-date': d.date = b.dataset.date; sheet.keepScroll = true; renderSheet(); break;
       case 'home-date': { const i = $('#kh-home-date'); try { i.showPicker(); } catch (e) { i.focus(); i.click(); } break; }
       case 'settings': openSettings(); break;
