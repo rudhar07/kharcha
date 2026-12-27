@@ -1,8 +1,7 @@
-// Kharcha offline cache. Bump VERSION whenever app files change.
-const VERSION = 'kharcha-v1';
+// Kharcha offline cache. Bump VERSION when files are renamed or removed.
+const VERSION = 'kharcha-v2';
 const ASSETS = [
   './',
-  './index.html',
   './styles.css',
   './app.js',
   './manifest.webmanifest',
@@ -25,18 +24,31 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Serve from cache instantly, refresh the cache in the background.
+const fromNet = (req, key, cache) => fetch(req).then((res) => {
+  if (res && res.ok && !res.redirected) cache.put(key, res.clone());
+  return res;
+});
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// App files: network first (3s cap) so a new deploy shows at once, cache when offline.
+// Icons: cache first, refreshed in the background.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    caches.open(VERSION).then(async (cache) => {
-      const key = req.mode === 'navigate' ? './index.html' : req;
-      const cached = await cache.match(key, { ignoreSearch: true });
-      const network = fetch(req)
-        .then((res) => { if (res && res.ok) cache.put(key, res.clone()); return res; })
-        .catch(() => cached);
-      return cached || network;
-    })
-  );
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const nav = req.mode === 'navigate';
+  const isShell = nav || /\.(js|css|webmanifest)$/.test(url.pathname);
+  const key = nav ? './' : req;
+  e.respondWith(caches.open(VERSION).then(async (cache) => {
+    const cached = await cache.match(key, { ignoreSearch: true });
+    const net = fromNet(req, key, cache).catch(() => null);
+    e.waitUntil(net);
+    if (isShell) {
+      const res = await Promise.race([net, wait(3000).then(() => null)]);
+      if (res) return res;
+      if (cached) return cached;
+      return (await net) || Response.error();
+    }
+    return cached || (await net) || Response.error();
+  }));
 });
