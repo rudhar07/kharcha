@@ -1021,7 +1021,8 @@
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
-        ${d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat every month</b><small>${d.repeat ? `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month` : 'For rent, subscriptions, gym, SIPs'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button></div>`}
+        ${d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DOW[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
+          ${d.repeat ? `<div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${(d.repeatFreq || 'monthly') === k ? 'on' : ''}" data-act="repeat-freq" data-f="${k}">${l}</button>`).join('')}</div>` : ''}</div>`}
         ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
@@ -1721,6 +1722,7 @@
         commit(snap, `Deleted ${t.name}`); break; // keep ui.tripId so Undo lands back on the trip page
       }
       case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
+      case 'repeat-freq': d.repeatFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
       case 'cmode': d.custom = b.dataset.mode;
