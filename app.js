@@ -160,6 +160,40 @@
       </svg><span>Last 7 days</span></button>`;
   }
 
+  /* ----- smart category: guess from a description or a shop name ----- */
+  const CAT_HINTS = {
+    food: ['swiggy', 'zomato', 'biryani', 'pizza', 'lunch', 'dinner', 'breakfast', 'restaurant', 'dominos', 'kfc', 'mcdonalds', 'burger', 'thali', 'dosa'],
+    cab: ['uber', 'ola', 'rapido', 'taxi', 'cab', 'blusmart'],
+    auto: ['auto', 'rickshaw'],
+    metro: ['metro', 'dmrc', 'train', 'irctc', 'local'],
+    chai: ['chai', 'tea', 'coffee', 'starbucks', 'chaayos'],
+    groceries: ['blinkit', 'zepto', 'instamart', 'bigbasket', 'dmart', 'grocery', 'groceries', 'vegetables', 'sabzi', 'milk', 'kirana'],
+    shopping: ['amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'decathlon'],
+    fun: ['netflix', 'pvr', 'inox', 'bookmyshow', 'movie', 'spotify', 'hotstar', 'prime'],
+    bills: ['electricity', 'recharge', 'jio', 'airtel', 'wifi', 'broadband', 'bill', 'rent', 'gas', 'water'],
+    health: ['pharmacy', 'medicine', 'medicines', 'apollo', 'doctor', 'hospital', '1mg', 'pharmeasy', 'clinic'],
+  };
+  const NOT_HINTS = new Set(['the', 'and', 'with', 'for', 'from', 'paid', 'sent', 'upi', 'txn', 'ref', 'bank', 'acct', 'account', 'debited', 'credited', 'rs', 'inr']);
+  const hintWords = (s) => (String(s || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((w) => !NOT_HINTS.has(w));
+  function guessCat(text) {
+    const words = hintWords(text);
+    if (!words.length) return null;
+    const live = S.categories.filter((c) => !c.archived), liveIds = new Set(live.map((c) => c.id));
+    // your own history first: past descriptions that share a word
+    const score = new Map();
+    S.entries.forEach((e) => {
+      if (!e.note || !liveIds.has(e.catId)) return;
+      if (hintWords(e.note).some((w) => words.includes(w))) score.set(e.catId, (score.get(e.catId) || 0) + 1);
+    });
+    if (score.size) return [...score.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    for (const c of live) { const n = c.name.toLowerCase(); if (words.some((w) => w === n || w === `${n}s`)) return c.id; }
+    for (const [name, keys] of Object.entries(CAT_HINTS)) {
+      const c = live.find((x) => x.name.toLowerCase() === name);
+      if (c && keys.some((k) => words.includes(k))) return c.id;
+    }
+    return null;
+  }
+
   /* ----- saving goals ----- */
   const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
   function goalPace(g, saved) {
