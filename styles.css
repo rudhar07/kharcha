@@ -211,8 +211,6 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 
 .em[style*="--c"] { background: color-mix(in srgb, var(--c) 16%, var(--card)); }
 .cat-grid .e[style*="--c"] { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 15%, var(--card)); }
-.cat-row:has(.em[style*="--c"]) .track i { background: var(--c); }
-.cat-row:has(.em[style*="--c"]) { --c: inherit; }
 
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
