@@ -2040,6 +2040,21 @@
   });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
+  // pinch the heatmap: in for the year, out for the month
+  let pinch = null;
+  const touchDist = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+  document.addEventListener('touchstart', (e) => {
+    const z = e.target.closest && e.target.closest('.heat-zoom');
+    pinch = z && e.touches.length === 2 ? { d: touchDist(e.touches) || 1, done: false } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!pinch || pinch.done || e.touches.length !== 2) return;
+    const r = touchDist(e.touches) / pinch.d;
+    if (r < 0.8 && !ui.heatYear) { ui.heatYear = true; pinch.done = true; buzz(10); render(); }
+    else if (r > 1.25 && ui.heatYear) { ui.heatYear = false; pinch.done = true; buzz(10); render(); }
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+
   // hold the + button to add by voice
   let fabHeld = false, fabTimer = null;
   (() => {
