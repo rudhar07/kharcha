@@ -358,6 +358,10 @@ body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 .sh-body.fwd { animation: slideL .26s cubic-bezier(.2,.8,.2,1); }
 .sh-body.back { animation: slideR .26s cubic-bezier(.2,.8,.2,1); }
 
+.track i, .budget .bar i, .cb-row .track i { transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
+.chart .b span { transform-origin: bottom; animation: growY .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.hm-day { animation: popIn .3s cubic-bezier(.2,.8,.2,1) both; }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
