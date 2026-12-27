@@ -11,6 +11,11 @@
   "orientation": "portrait",
   "background_color": "#F6F4EF",
   "theme_color": "#F6F4EF",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "shortcuts": [
     { "name": "Add kharcha", "short_name": "Add", "url": "./?add=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Stats", "short_name": "Stats", "url": "./?tab=stats", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
