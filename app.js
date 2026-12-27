@@ -426,7 +426,16 @@
       .map((x) => x.c);
   }
 
-  const amountValue = (s) => r2(parseFloat(s) || 0);
+  // the keypad string may be a sum like "120+77-10"
+  const amountValue = (s) => {
+    let tot = 0, sign = 1;
+    for (const tok of String(s || '').split(/([+-])/)) {
+      if (tok === '+') sign = 1; else if (tok === '-') sign = -1; else if (tok) tot += sign * (parseFloat(tok) || 0);
+    }
+    return r2(tot);
+  };
+  const isExpr = (s) => /[+-]/.test(String(s || ''));
+  const fmtTerm = (t) => { const [i, f] = t.split('.'); return (i === '' && f === undefined) ? '' : Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : ''); };
   // example text that fits the category, so it's obvious what to write
   function notePlaceholder(name) {
     const n = name.toLowerCase();
@@ -452,6 +461,12 @@
   }
   function amountHtml(s) {
     if (!s) return `<div class="amount num ph"><span class="rs">₹</span>0</div>`;
+    if (isExpr(s)) {
+      const expr = s.split(/([+-])/).map((t) => (t === '+' ? ' + ' : t === '-' ? ' − ' : fmtTerm(t))).join('');
+      const v = amountValue(s);
+      const shown = money(Math.max(0, v)).slice(1);
+      return `<div class="expr num">${expr}</div><div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''} ${v > 0 ? '' : 'ph'}"><span class="rs">=₹</span>${shown}</div>`;
+    }
     const [i, f] = s.split('.');
     const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
     return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
@@ -480,7 +495,9 @@
     const d = sheet.d;
     const title = d.id ? 'Edit kharcha' : 'New kharcha';
     if (d.step === 1) {
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+      const keys = ['1', '2', '3', 'del', '4', '5', '6', '+', '7', '8', '9', '-', 'C', '.', '0', '='];
+      const keyLabel = { del: ICON.del, '-': '−', C: 'C' };
+      const keyAria = { del: 'Delete', '+': 'Plus', '-': 'Minus', C: 'Clear', '=': 'Equals' };
       return `
         <div class="sh-top">
           <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
@@ -491,7 +508,7 @@
           <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}</div>
         </div>
         <div class="sh-foot">
-          <div class="keypad">${keys.map((k) => `<button data-act="key" data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k}">${k === 'del' ? ICON.del : k}</button>`).join('')}</div>
+          <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
           <button class="btn full dark" id="next" data-act="next" style="margin-top:10px" ${amountValue(d.amountStr) > 0 ? '' : 'disabled'}>Next</button>
         </div>`;
     }
@@ -664,12 +681,21 @@
   function pressKey(k) {
     const d = sheet.d;
     let s = d.amountStr;
+    const term = s.split(/[+-]/).pop();
     if (k === 'del') s = s.slice(0, -1);
-    else if (k === '.') { if (!s.includes('.')) s = (s || '0') + '.'; }
+    else if (k === 'C') s = '';
+    else if (k === '=') { if (isExpr(s)) { const v = amountValue(s); s = v > 0 ? String(v) : ''; } }
+    else if (k === '+' || k === '-') {
+      if (!s) return;
+      if (/[+-.]$/.test(s)) s = s.slice(0, -1);
+      if ((s.match(/[+-]/g) || []).length >= 12) return;
+      s += k;
+    }
+    else if (k === '.') { if (term.includes('.')) return; s += term === '' ? '0.' : '.'; }
     else {
-      if (s.includes('.')) { if (s.split('.')[1].length >= 2) return; }
-      else if (s.replace(/^0+/, '').length >= 7) return;
-      s = s === '0' ? k : s + k;
+      if (term.includes('.')) { if (term.split('.')[1].length >= 2) return; }
+      else if (term.replace(/^0+/, '').length >= 7) return;
+      s = term === '0' ? s.slice(0, -1) + k : s + k;
     }
     d.amountStr = s;
     $('#amt').innerHTML = amountHtml(s);
@@ -679,6 +705,7 @@
   function goNext() {
     const d = sheet.d;
     if (!(amountValue(d.amountStr) > 0)) return;
+    if (isExpr(d.amountStr)) d.amountStr = String(amountValue(d.amountStr)); // keep the result, not the sum
     d.step = d.id && d.catId ? 3 : 2;
     renderSheet();
   }
@@ -974,7 +1001,8 @@
     if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
     const d = sheet.d;
     if (d.step === 1) {
-      if (/^[0-9.]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
+      if (/^[0-9.+-]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
+      else if (ev.key === '=') { pressKey('='); ev.preventDefault(); }
       else if (ev.key === 'Backspace') { pressKey('del'); ev.preventDefault(); }
       else if (ev.key === 'Enter') { goNext(); ev.preventDefault(); }
     } else if (d.step === 3 && ev.key === 'Enter') { saveDraft(); ev.preventDefault(); }
