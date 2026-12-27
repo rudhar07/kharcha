@@ -1,0 +1,813 @@
+'use strict';
+(() => {
+  /* ================= helpers ================= */
+  const KEY = 'kharcha.v1';
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const money = (n) => {
+    n = r2(n);
+    const frac = Math.round(Math.abs(n) * 100) % 100 !== 0;
+    return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
+  };
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const weekStart = (d) => addDays(d, -((d.getDay() + 6) % 7)); // Monday
+  const monthStart = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const dayDiff = (a, b) => Math.round((a - b) / 864e5);
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const shortDate = (d) => `${d.getDate()} ${MON[d.getMonth()]}`;
+  const dayLabel = (s) => {
+    const d = parseYmd(s), t = today0(), diff = dayDiff(t, d);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return `${DOW[d.getDay()]}, ${shortDate(d)}` + (d.getFullYear() !== t.getFullYear() ? ` ${d.getFullYear()}` : '');
+  };
+  const firstGrapheme = (s) => {
+    s = (s || '').trim();
+    if (!s) return '';
+    if (window.Intl && Intl.Segmenter) return new Intl.Segmenter().segment(s)[Symbol.iterator]().next().value.segment;
+    return Array.from(s)[0];
+  };
+  const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
+
+  const ICON = {
+    gear: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6z"/><path d="M13 10l4 4M17 10l-4 4"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  };
+
+  /* ================= state ================= */
+  const DEFAULT_CATS = [
+    ['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
+    ['🛍️', 'Shopping'], ['🎬', 'Fun'], ['💡', 'Bills'], ['💊', 'Health'], ['📦', 'Other'],
+  ];
+  const fresh = () => ({
+    v: 1,
+    entries: [],
+    categories: DEFAULT_CATS.map(([emoji, name]) => ({ id: uid(), emoji, name, lastSplit: 1 })),
+    settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
+  });
+  const valid = (d) => d && d.v === 1 && Array.isArray(d.entries) && Array.isArray(d.categories) && d.settings;
+  let S = (() => {
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) return d; } catch (e) { /* fall through */ }
+    return fresh();
+  })();
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { toast('Could not save — phone storage may be full'); }
+  };
+
+  const ui = { tab: 'home', prevTab: 'home', statsMode: 'week', statsOffset: 0 };
+  let sheet = null;      // { type: 'add', d } | { type: 'collect' }
+  let eraseArmed = false;
+
+  const catOf = (id) => S.categories.find((c) => c.id === id) || { emoji: '📦', name: 'Other' };
+  const sumRange = (from, to) => r2(S.entries.reduce((a, e) => (e.date >= from && e.date < to ? a + e.share : a), 0));
+  const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
+  const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
+  const pending = () => S.entries.filter((e) => e.paidAll && !e.settled && e.owedAmt > 0);
+
+  /* ================= rendering: shared bits ================= */
+  function itemRow(e) {
+    const c = catOf(e.catId);
+    const meta = [];
+    if (e.note) meta.push(esc(e.note));
+    if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
+    meta.push(MODES[e.mode] || 'UPI');
+    let owe = '';
+    if (e.paidAll && e.owedAmt > 0) {
+      owe = e.settled
+        ? `<span class="owe done">Collected</span>`
+        : `<span class="owe">+${money(e.owedAmt)} to collect</span>`;
+    }
+    return `<button class="item" data-act="edit" data-id="${e.id}">
+      <span class="em">${esc(c.emoji)}</span>
+      <span class="grow"><span class="t">${esc(c.name)}</span><span class="m">${meta.join(' · ')}</span></span>
+      <span class="amt num">${money(e.share)}${owe}</span>
+    </button>`;
+  }
+
+  /* ================= home ================= */
+  function homeView() {
+    const t = today0(), td = ymd(t);
+    const todayTot = sumRange(td, ymd(addDays(t, 1)));
+    const todayCount = S.entries.filter((e) => e.date === td).length;
+    const ws = weekStart(t), ms = monthStart(t), me = new Date(t.getFullYear(), t.getMonth() + 1, 1);
+    const week = sumRange(ymd(ws), ymd(addDays(ws, 7)));
+    const month = sumRange(ymd(ms), ymd(me));
+
+    let budget = '';
+    const B = Number(S.settings.budget) || 0;
+    if (B > 0) {
+      const pct = Math.min(100, (month / B) * 100);
+      const left = r2(B - month);
+      const daysLeft = dayDiff(me, t);
+      const note = left >= 0
+        ? `${money(left)} left · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft === 1 ? 'today' : `the next ${daysLeft} days`}`
+        : `Over budget by ${money(-left)}`;
+      budget = `<div class="card budget ${left < 0 ? 'over' : ''}">
+        <div class="line"><span class="label">${MONTH[t.getMonth()]} budget</span><span class="num"><b>${money(month)}</b> <span class="label">of ${money(B)}</span></span></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="sub">${note}</div>
+      </div>`;
+    }
+
+    let collect = '';
+    const p = pending();
+    if (p.length) {
+      const amt = r2(p.reduce((a, e) => a + e.owedAmt, 0));
+      const people = new Set(p.map((e) => (e.owedBy || '').trim().toLowerCase() || '?')).size;
+      collect = `<button class="card collect" data-act="collect">
+        <span class="em">🤝</span>
+        <span class="grow"><span class="label">To collect</span><span class="mid num" style="display:block">${money(amt)}</span></span>
+        <span class="label">${people === 1 ? '1 person' : `${people} people`}</span>${ICON.chev}
+      </button>`;
+    }
+
+    // last 14 days, grouped by day
+    const from = ymd(addDays(t, -13));
+    const recent = sorted(S.entries.filter((e) => e.date >= from));
+    let list = '';
+    if (!S.entries.length) {
+      list = `<div class="empty"><div class="e">🪙</div><b>No kharcha yet</b>Tap the orange + to add your first expense.</div>`;
+    } else if (!recent.length) {
+      list = `<div class="empty"><b>Quiet two weeks</b>Older entries are in Stats.</div>`;
+    } else {
+      const groups = new Map();
+      recent.forEach((e) => { if (!groups.has(e.date)) groups.set(e.date, []); groups.get(e.date).push(e); });
+      for (const [date, es] of groups) {
+        const tot = r2(es.reduce((a, e) => a + e.share, 0));
+        list += `<div class="day-head"><h2>${dayLabel(date)}</h2><span class="num">${money(tot)}</span></div>
+          <div class="list">${es.map(itemRow).join('')}</div>`;
+      }
+    }
+
+    return `
+      <div class="top">
+        <h1>Kharcha<small>${DOW[t.getDay()]}, ${shortDate(t)}</small></h1>
+        <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
+      </div>
+      <div class="stack">
+        <div class="card hero">
+          <div class="label">Spent today</div>
+          <div class="big num">${money(todayTot)}</div>
+          <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}</div>
+          <div class="row2">
+            <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num">${money(week)}</div></button>
+            <button class="card" data-act="jump" data-mode="month" style="text-align:left;background:var(--bg)"><div class="label">${MONTH[t.getMonth()]}</div><div class="mid num">${money(month)}</div></button>
+          </div>
+        </div>
+        ${budget}
+        ${collect}
+      </div>
+      ${list}`;
+  }
+
+  /* ================= stats ================= */
+  function period(mode, offset) {
+    const t = today0();
+    let start, end, label;
+    if (mode === 'day') {
+      start = addDays(t, offset); end = addDays(start, 1);
+      label = offset === 0 ? 'Today' : offset === -1 ? 'Yesterday' : dayLabel(ymd(start));
+    } else if (mode === 'week') {
+      start = addDays(weekStart(t), offset * 7); end = addDays(start, 7);
+      label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(start)} – ${shortDate(addDays(end, -1))}`;
+    } else {
+      start = new Date(t.getFullYear(), t.getMonth() + offset, 1); end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      label = `${MONTH[start.getMonth()]} ${start.getFullYear()}`;
+    }
+    const days = dayDiff(end, start);
+    const current = t >= start && t < end;
+    const elapsed = current ? dayDiff(t, start) + 1 : days;
+    return { start, end, from: ymd(start), to: ymd(end), label, days, current, elapsed };
+  }
+
+  function statsView() {
+    const mode = ui.statsMode, off = ui.statsOffset;
+    const p = period(mode, off);
+    const entries = inRange(p.from, p.to);
+    const total = r2(entries.reduce((a, e) => a + e.share, 0));
+
+    // comparison
+    const prev = period(mode, off - 1);
+    let prevTo = prev.to;
+    const unit = mode === 'day' ? 'day' : mode === 'week' ? 'week' : 'month';
+    let cmpText = mode === 'day' ? (off === 0 ? 'yesterday' : 'the day before') : `the ${unit} before`;
+    if (p.current && mode !== 'day') {
+      prevTo = ymd(addDays(prev.start, Math.min(p.elapsed, prev.days)));
+      cmpText = `by this point last ${unit}`;
+    }
+    const prevTot = sumRange(prev.from, prevTo);
+    let cmp = '';
+    if (total || prevTot) {
+      if (!prevTot) cmp = `<div class="cmp flat">Nothing spent ${cmpText}</div>`;
+      else {
+        const pct = Math.round(((total - prevTot) / prevTot) * 100);
+        const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+        const arrow = pct > 0 ? '↑' : pct < 0 ? '↓' : '=';
+        cmp = `<div class="cmp ${cls}">${arrow} ${Math.abs(pct)}% vs ${money(prevTot)} ${cmpText}</div>`;
+      }
+    }
+
+    const n = entries.length;
+    const sub = mode === 'day'
+      ? `${n} ${n === 1 ? 'entry' : 'entries'}`
+      : `${money(p.elapsed ? total / p.elapsed : 0)} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
+
+    // daily bars
+    let chart = '';
+    if (mode !== 'day') {
+      const td = ymd(today0());
+      const vals = [];
+      for (let i = 0; i < p.days; i++) {
+        const d = addDays(p.start, i), k = ymd(d);
+        vals.push({ k, d, v: sumRange(k, ymd(addDays(d, 1))) });
+      }
+      const max = Math.max(...vals.map((x) => x.v), 0);
+      const bars = vals.map((x, i) => {
+        const h = max ? Math.max(2, (x.v / max) * 100) : 2;
+        const lab = mode === 'week' ? 'MTWTFSS'[i] : (i === 0 || (i + 1) % 5 === 0 ? x.d.getDate() : '');
+        const future = x.k > td;
+        return `<button class="b ${x.v ? '' : 'zero'} ${x.k === td ? 'today' : ''}" data-act="drill" data-date="${x.k}" ${future ? 'disabled' : ''} aria-label="${dayLabel(x.k)}: ${money(x.v)}"><span style="height:${h}%"></span><i>${lab}</i></button>`;
+      }).join('');
+      chart = `<div class="card">
+        <div class="chart-top"><span>Each day · tap a bar</span><span class="num">${max ? `Peak ${money(max)}` : ''}</span></div>
+        <div class="chart">${bars}</div>
+      </div>`;
+    }
+
+    // categories
+    const byCat = new Map();
+    entries.forEach((e) => byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share));
+    const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+    const catMax = cats.length ? cats[0][1] : 0;
+    const catHtml = cats.length
+      ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => {
+        const c = catOf(id);
+        return `<div class="cat-row">
+          <span class="em">${esc(c.emoji)}</span>
+          <div><div class="nm">${esc(c.name)} <span>${Math.round((v / total) * 100)}%</span></div><div class="track"><i style="width:${(v / catMax) * 100}%"></i></div></div>
+          <span class="v num">${money(v)}</span>
+        </div>`;
+      }).join('')}</div>`
+      : `<div class="empty"><div class="e">🌿</div><b>Nothing spent</b>${p.current ? 'Nothing logged yet in this period.' : 'No entries in this period.'}</div>`;
+
+    let listHtml = '';
+    if (mode === 'day' && n) listHtml = `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
+    else if (n > 1) listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
+
+    return `
+      <div class="top">
+        <h1>Stats</h1>
+        <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
+      </div>
+      <div class="seg" role="tablist">
+        ${['day', 'week', 'month'].map((m) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
+      </div>
+      <div class="pnav">
+        <button class="icon-btn" data-act="sprev" aria-label="Previous">${ICON.left}</button>
+        <b>${p.label}</b>
+        <button class="icon-btn" data-act="snext" aria-label="Next" ${off >= 0 ? 'disabled' : ''}>${ICON.right}</button>
+      </div>
+      <div class="stack">
+        <div class="card hero">
+          <div class="label">Spent</div>
+          <div class="big num">${money(total)}</div>
+          <div class="sub">${sub}</div>
+          ${cmp}
+        </div>
+        ${chart}
+      </div>
+      ${catHtml}
+      ${listHtml}`;
+  }
+
+  /* ================= settings ================= */
+  function settingsView() {
+    const cats = S.categories.filter((c) => !c.archived);
+    return `
+      <div class="top">
+        <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
+        <h1 style="flex:1;margin-left:4px">Settings</h1>
+      </div>
+
+      <h3>Monthly budget</h3>
+      <div class="card">
+        <label class="field"><span class="prefix">₹</span>
+          <input type="number" inputmode="numeric" min="0" step="1" placeholder="No budget" data-set="budget" value="${S.settings.budget || ''}">
+        </label>
+        <p class="hint">Shows how much is left this month on Home. Leave empty for no budget.</p>
+      </div>
+
+      <h3>Categories</h3>
+      <div class="card" style="padding:10px 12px">
+        ${cats.map((c) => `<div class="cat-edit">
+          <input class="txt emo" value="${esc(c.emoji)}" data-cat-emoji="${c.id}" aria-label="Emoji for ${esc(c.name)}">
+          <input class="txt" value="${esc(c.name)}" data-cat-name="${c.id}" maxlength="24" aria-label="Name">
+          <button class="x" data-act="cat-del" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">×</button>
+        </div>`).join('')}
+        <button class="btn full small" data-act="cat-add" style="margin-top:8px">+ Add category</button>
+        <p class="hint">Tap an emoji to change it. Removing a category keeps your past entries.</p>
+      </div>
+
+      <h3>Look</h3>
+      <div class="seg">
+        ${['auto', 'light', 'dark'].map((t) => `<button class="${S.settings.theme === t ? 'on' : ''}" data-act="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
+      </div>
+
+      <h3>Your data</h3>
+      <div class="card stack">
+        <div class="btn-grid">
+          <button class="btn" data-act="csv">Export CSV</button>
+          <button class="btn" data-act="backup">Backup file</button>
+        </div>
+        <label class="btn full">Restore from backup<input type="file" accept="application/json,.json" data-act-file="restore" hidden></label>
+        <button class="btn full danger ${eraseArmed ? 'armed' : ''}" data-act="erase">${eraseArmed ? 'Tap again to erase everything' : 'Erase all data'}</button>
+        <p class="hint">${S.entries.length} entries saved on this phone. Everything stays on this device — no account, no server — so download a backup now and then.</p>
+      </div>
+
+      <h3>Install on your phone</h3>
+      <div class="card">
+        <p class="sub" style="margin:0">iPhone (Safari): tap <b>Share</b> → <b>Add to Home Screen</b>.<br>Android (Chrome): tap <b>⋮</b> → <b>Add to Home screen</b>.<br>It then opens full screen and works offline.</p>
+      </div>`;
+  }
+
+  function render() {
+    document.body.classList.toggle('settings', ui.tab === 'settings');
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
+    $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
+  }
+
+  /* ================= add / edit sheet ================= */
+  function catOrder() {
+    // most used in the last 60 days first, then your own order
+    const from = ymd(addDays(today0(), -60));
+    const uses = new Map();
+    S.entries.forEach((e) => { if (e.date >= from) uses.set(e.catId, (uses.get(e.catId) || 0) + 1); });
+    return S.categories
+      .map((c, i) => ({ c, i, u: uses.get(c.id) || 0 }))
+      .filter((x) => !x.c.archived)
+      .sort((a, b) => b.u - a.u || a.i - b.i)
+      .map((x) => x.c);
+  }
+
+  const amountValue = (s) => r2(parseFloat(s) || 0);
+  function amountHtml(s) {
+    if (!s) return `<div class="amount num ph"><span class="rs">₹</span>0</div>`;
+    const [i, f] = s.split('.');
+    const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
+    return `<div class="amount num ${shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
+  }
+
+  function dateChip(d) {
+    return `<label class="date-chip">📅 ${dayLabel(d.date)}<input type="date" data-field="date" value="${d.date}" max="${ymd(today0())}" aria-label="Date"></label>`;
+  }
+
+  function sheetAdd() {
+    const d = sheet.d;
+    const title = d.id ? 'Edit kharcha' : 'New kharcha';
+    if (d.step === 1) {
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+      return `
+        <div class="sh-top">
+          <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
+          <h2>${title}</h2>
+          ${dateChip(d)}
+        </div>
+        <div class="sh-body" style="display:flex;flex-direction:column">
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p></div>
+        </div>
+        <div class="sh-foot">
+          <div class="keypad">${keys.map((k) => `<button data-act="key" data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k}">${k === 'del' ? ICON.del : k}</button>`).join('')}</div>
+          <button class="btn full dark" id="next" data-act="next" style="margin-top:10px" ${amountValue(d.amountStr) > 0 ? '' : 'disabled'}>Next</button>
+        </div>`;
+    }
+    if (d.step === 2) {
+      return `
+        <div class="sh-top">
+          <button class="icon-btn" data-act="step" data-step="1" aria-label="Back">${ICON.back}</button>
+          <h2>${title}</h2>
+          ${dateChip(d)}
+        </div>
+        <div class="sh-body">
+          <div class="ask"><div class="num">${money(amountValue(d.amountStr))}</div><p>What was it for?</p></div>
+          <div class="cat-grid">${catOrder().map((c) => `<button class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+        </div>`;
+    }
+    // step 3
+    const total = amountValue(d.amountStr), share = r2(total / d.split), c = catOf(d.catId);
+    const splitBtn = (n) => `<button class="${d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(r2(total / n))}</small></button>`;
+    const more = d.split >= 6;
+    const others = r2(total - share);
+    const names = [...new Set(S.entries.map((e) => (e.owedBy || '').trim()).filter(Boolean))];
+    return `
+      <div class="sh-top">
+        <button class="icon-btn" data-act="${d.id ? 'close' : 'step'}" data-step="2" aria-label="${d.id ? 'Close' : 'Back'}">${d.id ? ICON.close : ICON.back}</button>
+        <h2>${title}</h2>
+        ${dateChip(d)}
+      </div>
+      <div class="sh-body">
+        <div class="card" style="padding:0">
+          <button class="summary" data-act="step" data-step="1">
+            <span class="em">${esc(c.emoji)}</span>
+            <span class="grow"><b>${esc(c.name)}</b><span class="sub" style="display:block;margin:0">Full bill <span class="num">${money(total)}</span></span></span>
+            <span class="edit">Change</span>
+          </button>
+        </div>
+
+        <div class="share-box">
+          <div class="label">${d.split === 1 ? 'Your expense' : 'Your share'}</div>
+          <div class="big num">${money(share)}</div>
+          <div class="sub num">${d.split === 1 ? 'Not split' : `${money(total)} ÷ ${d.split} people`}</div>
+        </div>
+
+        <div class="sec-label">Split between</div>
+        <div class="splits">
+          ${[1, 2, 3, 4, 5].map(splitBtn).join('')}
+          <button class="${more ? 'on' : ''}" data-act="split" data-n="${more ? d.split : 6}"><b>${more ? `÷ ${d.split}` : '6+'}</b><small>${more ? money(share) : 'More'}</small></button>
+        </div>
+        ${more ? `<div class="stepper"><button data-act="split" data-n="${Math.max(6, d.split - 1)}" aria-label="Fewer people">−</button><b class="num">${d.split} people</b><button data-act="split" data-n="${Math.min(50, d.split + 1)}" aria-label="More people">+</button></div>` : ''}
+
+        <div class="sec-label">Paid by</div>
+        <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
+
+        ${d.split > 1 ? `
+        <div class="card" style="padding:0;margin-top:14px">
+          <button class="toggle" data-act="paidall">
+            <span class="grow"><b>I paid the full bill</b><small>Keep track of what the others owe you</small></span>
+            <span class="sw ${d.paidAll ? 'on' : ''}"></span>
+          </button>
+          ${d.paidAll ? `<div class="owe-box">
+            <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="Who owes you? (optional)" list="kh-names" maxlength="40" autocomplete="off">
+            <datalist id="kh-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+            <p>${d.split === 2 ? `They owe you <b class="num">${money(others)}</b>` : `Each owes <b class="num">${money(share)}</b> · <b class="num">${money(others)}</b> in total`}</p>
+          </div>` : ''}
+        </div>` : ''}
+
+        <div class="sec-label">Note</div>
+        <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="Optional — e.g. office to home" maxlength="80" autocomplete="off">
+
+        ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
+      </div>
+      <div class="sh-foot">
+        <button class="btn full accent" data-act="save">${d.id ? 'Save changes' : `Add ${money(share)}`}</button>
+      </div>`;
+  }
+
+  function sheetCollect() {
+    const p = pending();
+    const groups = new Map();
+    sorted(p).forEach((e) => {
+      const name = (e.owedBy || '').trim();
+      const k = name.toLowerCase() || '?';
+      if (!groups.has(k)) groups.set(k, { name: name || 'Not named', items: [] });
+      groups.get(k).items.push(e);
+    });
+    let body = '';
+    if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All clear</b>Nobody owes you anything.</div>`;
+    for (const [k, g] of groups) {
+      const tot = r2(g.items.reduce((a, e) => a + e.owedAmt, 0));
+      body += `<div class="person">
+        <div class="person-head"><b>${esc(g.name)} · <span class="num">${money(tot)}</span></b>${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">All paid</button>` : ''}</div>
+        <div class="list">${g.items.map((e) => {
+          const c = catOf(e.catId);
+          return `<div class="item">
+            <span class="em">${esc(c.emoji)}</span>
+            <span class="grow"><span class="t">${esc(c.name)} · <span class="num">${money(e.owedAmt)}</span></span><span class="m">${dayLabel(e.date)} · bill ${money(e.total)} ÷ ${e.split}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
+            <button class="settle" data-act="settle" data-id="${e.id}">Paid</button>
+          </div>`;
+        }).join('')}</div>
+      </div>`;
+    }
+    return `
+      <div class="sh-top">
+        <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
+        <h2>To collect</h2>
+        <span style="width:44px"></span>
+      </div>
+      <div class="sh-body">${body}<div style="height:20px"></div></div>`;
+  }
+
+  function renderSheet() {
+    if (!sheet) return;
+    const el = $('#sheet');
+    const body = $('.sh-body', el);
+    const keep = body ? body.scrollTop : 0;
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheetCollect();
+    const nb = $('.sh-body', el);
+    if (nb && sheet.keepScroll) nb.scrollTop = keep;
+    sheet.keepScroll = false;
+  }
+
+  function showSheet() {
+    const el = $('#sheet');
+    renderSheet();
+    el.hidden = false;
+    document.body.classList.add('locked');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
+    history.pushState({ kh: 'sheet' }, '');
+  }
+  function hideSheet() {
+    sheet = null;
+    const el = $('#sheet');
+    el.classList.remove('open');
+    document.body.classList.remove('locked');
+    setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
+  }
+  function closeSheet() {
+    if (history.state && history.state.kh === 'sheet') history.back();
+    else hideSheet();
+  }
+
+  function openAdd(entry) {
+    sheet = {
+      type: 'add',
+      d: entry
+        ? { id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date, paidAll: !!entry.paidAll, owedBy: entry.owedBy || '', settled: !!entry.settled, step: 3 }
+        : { amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: ymd(today0()), paidAll: false, owedBy: '', step: 1 },
+    };
+    showSheet();
+  }
+
+  function pressKey(k) {
+    const d = sheet.d;
+    let s = d.amountStr;
+    if (k === 'del') s = s.slice(0, -1);
+    else if (k === '.') { if (!s.includes('.')) s = (s || '0') + '.'; }
+    else {
+      if (s.includes('.')) { if (s.split('.')[1].length >= 2) return; }
+      else if (s.replace(/^0+/, '').length >= 7) return;
+      s = s === '0' ? k : s + k;
+    }
+    d.amountStr = s;
+    $('#amt').innerHTML = amountHtml(s);
+    $('#next').disabled = !(amountValue(s) > 0);
+  }
+
+  function goNext() {
+    const d = sheet.d;
+    if (!(amountValue(d.amountStr) > 0)) return;
+    d.step = d.id && d.catId ? 3 : 2;
+    renderSheet();
+  }
+
+  function saveDraft() {
+    const d = sheet.d;
+    const total = amountValue(d.amountStr);
+    if (!(total > 0) || !d.catId) return;
+    const share = r2(total / d.split);
+    const paidAll = d.split > 1 && d.paidAll;
+    const entry = {
+      id: d.id || uid(), ts: d.ts || Date.now(), date: d.date, total, split: d.split, share,
+      catId: d.catId, mode: d.mode, note: d.note.trim(),
+      paidAll, owedBy: paidAll ? d.owedBy.trim() : '', owedAmt: paidAll ? r2(total - share) : 0,
+      settled: paidAll ? !!d.settled : false,
+    };
+    const snap = JSON.stringify(S);
+    const i = S.entries.findIndex((e) => e.id === entry.id);
+    if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
+    const cat = S.categories.find((c) => c.id === d.catId);
+    if (cat) cat.lastSplit = d.split;
+    S.settings.lastMode = d.mode;
+    closeSheet();
+    commit(snap, i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`);
+  }
+
+  /* ================= toast + undo ================= */
+  let toastTimer = null;
+  function toast(msg, undoSnap) {
+    const el = $('#toast');
+    el.innerHTML = `<span>${esc(msg)}</span>${undoSnap ? '<button data-act="undo">Undo</button>' : ''}`;
+    el._undo = undoSnap || null;
+    el.hidden = false;
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; }, undoSnap ? 5000 : 2600);
+  }
+  function commit(snap, msg) {
+    save(); render(); renderSheetKeep(); toast(msg, snap);
+  }
+  function renderSheetKeep() { if (sheet) { sheet.keepScroll = true; renderSheet(); } }
+  function undo() {
+    const el = $('#toast');
+    if (!el._undo) return;
+    S = JSON.parse(el._undo);
+    save(); applyTheme(); render(); renderSheetKeep();
+    el.hidden = true; el._undo = null;
+  }
+
+  /* ================= data ================= */
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function csvCell(v) {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function exportCsv() {
+    const head = ['Date', 'Category', 'Full bill', 'Split', 'Your share', 'Paid by', 'Note', 'Owed by', 'Owed to you', 'Collected'];
+    const rows = sorted(S.entries).reverse().map((e) => [
+      e.date, catOf(e.catId).name, e.total, e.split, e.share, MODES[e.mode] || '', e.note,
+      e.paidAll ? e.owedBy : '', e.paidAll ? e.owedAmt : '', e.paidAll ? (e.settled ? 'Yes' : 'No') : '',
+    ]);
+    const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+    download(`kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
+  }
+
+  /* ================= theme ================= */
+  function applyTheme() {
+    const t = S.settings.theme || 'auto';
+    if (t === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    $('meta[name="theme-color"]').setAttribute('content', bg);
+  }
+
+  /* ================= navigation ================= */
+  function goTab(tab) {
+    if (ui.tab === 'settings' && history.state && history.state.kh === 'settings') history.replaceState(null, '');
+    ui.tab = tab; eraseArmed = false;
+    render(); window.scrollTo(0, 0);
+  }
+  function openSettings() {
+    ui.prevTab = ui.tab; ui.tab = 'settings'; eraseArmed = false;
+    history.pushState({ kh: 'settings' }, '');
+    render(); window.scrollTo(0, 0);
+  }
+  window.addEventListener('popstate', () => {
+    if (sheet) { hideSheet(); return; }
+    if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); }
+  });
+
+  /* ================= events ================= */
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    const d = sheet && sheet.d;
+    switch (act) {
+      case 'tab': goTab(b.dataset.tab); break;
+      case 'add': openAdd(); break;
+      case 'settings': openSettings(); break;
+      case 'back': history.state && history.state.kh === 'settings' ? history.back() : goTab(ui.prevTab); break;
+      case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; goTab('stats'); break;
+      case 'collect': sheet = { type: 'collect' }; showSheet(); break;
+      case 'edit': {
+        const e = S.entries.find((x) => x.id === b.dataset.id);
+        if (e) { if (sheet) { sheet = null; $('#sheet').hidden = true; } openAdd(e); }
+        break;
+      }
+      case 'close': closeSheet(); break;
+      case 'key': pressKey(b.dataset.k); break;
+      case 'next': goNext(); break;
+      case 'step': d.step = Number(b.dataset.step); renderSheet(); break;
+      case 'pick': {
+        const changed = d.catId !== b.dataset.id;
+        d.catId = b.dataset.id;
+        if (!d.id && changed && !d.splitTouched) d.split = catOf(d.catId).lastSplit || 1;
+        d.step = 3; renderSheet(); break;
+      }
+      case 'split': d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
+      case 'paidall': d.paidAll = !d.paidAll; sheet.keepScroll = true; renderSheet(); if (d.paidAll) { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
+      case 'save': saveDraft(); break;
+      case 'delete': {
+        const snap = JSON.stringify(S);
+        S.entries = S.entries.filter((e) => e.id !== d.id);
+        closeSheet(); commit(snap, 'Entry deleted'); break;
+      }
+      case 'settle': case 'settle-all': {
+        const snap = JSON.stringify(S);
+        let amt = 0;
+        S.entries.forEach((e) => {
+          const hit = act === 'settle' ? e.id === b.dataset.id
+            : e.paidAll && !e.settled && ((e.owedBy || '').trim().toLowerCase() || '?') === b.dataset.k;
+          if (hit) { e.settled = true; amt += e.owedAmt; }
+        });
+        commit(snap, `Marked ${money(amt)} as paid back`); break;
+      }
+      case 'undo': undo(); break;
+      case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; render(); break;
+      case 'sprev': ui.statsOffset--; render(); break;
+      case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
+      case 'drill': ui.statsMode = 'day'; ui.statsOffset = dayDiff(parseYmd(b.dataset.date), today0()); render(); window.scrollTo(0, 0); break;
+      case 'theme': S.settings.theme = b.dataset.theme; save(); applyTheme(); render(); break;
+      case 'cat-add': {
+        const c = { id: uid(), emoji: '🏷️', name: 'New category', lastSplit: 1 };
+        S.categories.push(c); save(); render();
+        const i = $(`[data-cat-name="${c.id}"]`); if (i) { i.focus(); i.select(); }
+        break;
+      }
+      case 'cat-del': {
+        const snap = JSON.stringify(S);
+        const id = b.dataset.id;
+        if (S.categories.filter((c) => !c.archived).length <= 1) { toast('Keep at least one category'); break; }
+        const used = S.entries.some((e) => e.catId === id);
+        if (used) S.categories.find((c) => c.id === id).archived = true;
+        else S.categories = S.categories.filter((c) => c.id !== id);
+        commit(snap, `Removed ${catOf(id).name}`); break;
+      }
+      case 'csv':
+        if (!S.entries.length) { toast('Nothing to export yet'); break; }
+        exportCsv(); break;
+      case 'backup': download(`kharcha-backup-${ymd(today0())}.json`, JSON.stringify(S, null, 1), 'application/json'); break;
+      case 'erase':
+        if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
+        { const snap = JSON.stringify(S); S = fresh(); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
+        break;
+    }
+  });
+
+  document.addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') sheet.d[t.dataset.field] = t.value;
+  });
+
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (sheet && sheet.d && t.dataset.field === 'date') {
+      const v = t.value && t.value <= ymd(today0()) ? t.value : ymd(today0());
+      sheet.d.date = v; sheet.keepScroll = true; renderSheet(); return;
+    }
+    if (t.dataset.set === 'budget') {
+      S.settings.budget = Math.max(0, Math.round(Number(t.value) || 0)); save();
+      toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
+      return;
+    }
+    if (t.dataset.catName) {
+      const c = S.categories.find((x) => x.id === t.dataset.catName);
+      const v = t.value.trim();
+      if (c) { if (v) c.name = v; else t.value = c.name; save(); }
+      return;
+    }
+    if (t.dataset.catEmoji) {
+      const c = S.categories.find((x) => x.id === t.dataset.catEmoji);
+      const v = firstGrapheme(t.value);
+      if (c) { if (v) c.emoji = v; t.value = c.emoji; save(); }
+      return;
+    }
+    if (t.dataset.actFile === 'restore' && t.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const d = JSON.parse(reader.result);
+          if (!valid(d)) throw new Error('bad');
+          const snap = JSON.stringify(S);
+          S = d; applyTheme(); commit(snap, `Restored ${d.entries.length} entries`);
+        } catch (e) { toast('That file is not a Kharcha backup'); }
+        t.value = '';
+      };
+      reader.readAsText(t.files[0]);
+    }
+  });
+
+  // select emoji text on focus so typing a new one replaces it
+  document.addEventListener('focusin', (ev) => { if (ev.target.dataset && ev.target.dataset.catEmoji) ev.target.select(); });
+
+  // physical keyboard on the amount step (handy on desktop, harmless on phones)
+  document.addEventListener('keydown', (ev) => {
+    if (!sheet) return;
+    if (ev.key === 'Escape') { closeSheet(); return; }
+    if (sheet.type !== 'add' || ev.target.matches('input')) return;
+    const d = sheet.d;
+    if (d.step === 1) {
+      if (/^[0-9.]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
+      else if (ev.key === 'Backspace') { pressKey('del'); ev.preventDefault(); }
+      else if (ev.key === 'Enter') { goNext(); ev.preventDefault(); }
+    } else if (d.step === 3 && ev.key === 'Enter') { saveDraft(); ev.preventDefault(); }
+  });
+
+  // re-render when coming back to the app (e.g. after midnight)
+  let lastDay = ymd(today0());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); render(); }
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  /* ================= boot ================= */
+  if (history.state && history.state.kh) history.replaceState(null, '');
+  applyTheme();
+  render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
