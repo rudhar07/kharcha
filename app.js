@@ -1309,7 +1309,9 @@
   /* ================= boot ================= */
   if (history.state && history.state.kh) history.replaceState(null, '');
   applyTheme();
+  const repeatsAdded = runRecurring();
   render();
+  if (repeatsAdded) toast(`Added ${repeatsAdded} monthly repeat${repeatsAdded > 1 ? 's' : ''}`);
   if (window.KharchaGestures) {
     window.KharchaGestures.attach($('#view'), {
       onSwipeDelete: (el) => deleteEntry(el.dataset.id),
