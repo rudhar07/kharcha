@@ -395,7 +395,7 @@
     const people = new Map();
     es.filter((e) => (e.paidAll || e.iOwe) && !e.settled).forEach((e) => {
       const k = personKey(e);
-      const g = people.get(k) || { name: (e.owedBy || '').trim() || 'Not named', net: 0 };
+      const g = people.get(k) || { name: displayName(k, 'Not named'), net: 0 };
       g.net = r2(g.net + (e.paidAll ? e.owedAmt : -e.owedAmt));
       people.set(k, g);
     });
