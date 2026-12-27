@@ -191,6 +191,11 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .rec-row b { display: block; font-size: 15px; }
 .rec-row small { display: block; font-size: 13px; color: var(--muted); }
 
+.trip-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; }
+.trip-chips::-webkit-scrollbar { display: none; }
+.trip-chips .chip { flex: none; height: 36px; font-size: 14px; }
+.seg button { padding: 0 4px; }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
