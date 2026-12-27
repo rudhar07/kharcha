@@ -409,6 +409,31 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .amount { font-size: 54px; }
   .keypad button { height: 56px; }
 }
+/* ---------- saving goals ---------- */
+.h3-row { display: flex; align-items: baseline; justify-content: space-between; }
+.h3-row .link { color: var(--accent); font-weight: 700; font-size: 14px; padding: 8px 4px; }
+.goals { display: grid; gap: 8px; }
+.goal, .goal-start { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px 14px; }
+.goal-start { margin-top: 10px; border-style: dashed; }
+.goal .grow, .goal-start .grow { flex: 1; min-width: 0; }
+.goal b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal .gl { display: block; font-weight: 700; font-size: 15px; margin-top: 1px; }
+.goal .gs { display: block; margin: 2px 0 0; font-size: 13px; }
+.goal.done { background: linear-gradient(135deg, color-mix(in srgb, var(--good) 14%, var(--card)), var(--card) 70%); }
+.ring { position: relative; flex: none; display: inline-grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; }
+.ring-bg { fill: none; stroke: var(--press); }
+.ring-fg { fill: none; stroke: var(--accent); stroke-linecap: round; animation: ringIn 1s cubic-bezier(.2,.8,.2,1) both; }
+.ring-fg.full { stroke: var(--good); }
+.ring-in { position: relative; display: grid; place-items: center; }
+.ring-e { font-size: 24px; }
+.goal-big { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 4px; gap: 6px; }
+.goal-big .ring-in b { font-size: 30px; }
+.goal-big .sub { margin: 0; }
+.goal-ideas { margin-top: 10px; }
+.icon-btn.txt-btn { width: auto; padding: 0 12px; border-radius: 99px; font-weight: 700; color: var(--accent); }
+@keyframes ringIn { from { stroke-dashoffset: var(--full); } }
+
 /* ---------- celebration ---------- */
 #party { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--bg) 35%, transparent); animation: fadeIn .2s ease both; }
 #party.out { opacity: 0; transition: opacity .3s ease; }
