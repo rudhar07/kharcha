@@ -535,7 +535,9 @@
 
   function showSheet() {
     const el = $('#sheet');
+    const already = el.classList.contains('open') && history.state && history.state.kh === 'sheet';
     renderSheet();
+    if (already) { el.scrollTop = 0; return; } // swapping one sheet for another: no new history step
     el.hidden = false;
     document.body.classList.add('locked');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
@@ -548,9 +550,12 @@
     document.body.classList.remove('locked');
     setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
   }
+  let ignorePop = false;
   function closeSheet() {
-    if (history.state && history.state.kh === 'sheet') history.back();
-    else hideSheet();
+    if (!sheet) return;
+    const viaHistory = history.state && history.state.kh === 'sheet';
+    hideSheet(); // close at once so a second tap can't save or go back twice
+    if (viaHistory) { ignorePop = true; history.back(); }
   }
 
   function openAdd(entry) {
@@ -674,6 +679,7 @@
     render(); window.scrollTo(0, 0);
   }
   window.addEventListener('popstate', () => {
+    if (ignorePop) { ignorePop = false; return; }
     if (sheet) { hideSheet(); return; }
     if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); }
   });
@@ -684,6 +690,8 @@
     if (!b || b.disabled) return;
     const act = b.dataset.act;
     const d = sheet && sheet.d;
+    // taps on a sheet that is already closing do nothing
+    if (b.closest('#sheet') && !sheet) return;
     switch (act) {
       case 'tab': goTab(b.dataset.tab); break;
       case 'add': openAdd(); break;
@@ -693,7 +701,7 @@
       case 'collect': sheet = { type: 'collect' }; showSheet(); break;
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
-        if (e) { if (sheet) { sheet = null; $('#sheet').hidden = true; } openAdd(e); }
+        if (e) openAdd(e);
         break;
       }
       case 'close': closeSheet(); break;
