@@ -916,6 +916,9 @@
     el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheetCollect();
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
+    const st = sheet.d ? sheet.d.step : 0;
+    if (nb && sheet.lastStep && st !== sheet.lastStep) nb.classList.add(st > sheet.lastStep ? 'fwd' : 'back');
+    sheet.lastStep = st;
     sheet.keepScroll = false;
   }
 
