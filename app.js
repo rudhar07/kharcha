@@ -70,6 +70,7 @@
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
     const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
       const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
+      if (num(c.budget) && c.budget > 0) out.budget = Math.round(c.budget);
       if (c.archived) out.archived = true;
       return out;
     });
@@ -123,6 +124,10 @@
   const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
   const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
   const pending = () => S.entries.filter((e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0);
+  function monthCatSpend(catId) {
+    const t = today0(), ms = ymd(monthStart(t)), me = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 1));
+    return r2(S.entries.reduce((a, e) => (e.catId === catId && e.date >= ms && e.date < me ? a + e.share : a), 0));
+  }
   const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || '?';
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
@@ -186,6 +191,19 @@
         <div class="bar"><i style="width:${pct}%"></i></div>
         <div class="sub">${note}</div>
       </div>`;
+    }
+
+    const cb = S.categories.filter((c) => !c.archived && c.budget > 0);
+    if (cb.length) {
+      budget += `<div class="card cat-budgets"><div class="label" style="margin-bottom:4px">Category budgets · ${MONTH[t.getMonth()]}</div>${cb.map((c) => {
+        const spent = monthCatSpend(c.id), pct = (spent / c.budget) * 100;
+        const cls = pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '';
+        return `<div class="cb-row ${cls}">
+          <span class="em">${esc(c.emoji)}</span>
+          <div class="cb-main"><div class="cb-line"><b>${esc(c.name)}</b><span class="num">${money(spent)} <span class="label">of ${money(c.budget)}</span></span></div>
+          <div class="track"><i style="width:${Math.min(100, pct)}%"></i></div></div>
+        </div>`;
+      }).join('')}</div>`;
     }
 
     let collect = '';
@@ -349,7 +367,7 @@
         const c = catOf(id);
         return `<div class="cat-row">
           <span class="em">${esc(c.emoji)}</span>
-          <div><div class="nm">${esc(c.name)} <span>${Math.round((v / total) * 100)}%</span></div><div class="track"><i style="width:${(v / catMax) * 100}%"></i></div></div>
+          <div><div class="nm">${esc(c.name)} <span>${Math.round((v / total) * 100)}%${mode === 'month' && c.budget ? ` · budget ${money(c.budget)}` : ''}</span></div><div class="track"><i style="width:${(v / catMax) * 100}%"></i></div></div>
           <span class="v num">${money(v)}</span>
         </div>`;
       }).join('')}</div>`
@@ -404,6 +422,12 @@
           <input type="number" inputmode="numeric" min="0" step="1" placeholder="No budget" data-set="budget" value="${S.settings.budget || ''}">
         </label>
         <p class="hint">Shows how much is left this month on Home. Leave empty for no budget.</p>
+      </div>
+
+      <h3>Category budgets</h3>
+      <div class="card" style="padding:10px 12px">
+        ${cats.map((c) => `<label class="cat-edit"><span class="em" style="width:40px;height:40px">${esc(c.emoji)}</span><span style="flex:1;font-weight:600">${esc(c.name)}</span><span class="field" style="width:130px;flex:none"><span class="prefix">₹</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="None" data-cat-budget="${c.id}" value="${c.budget || ''}" aria-label="Monthly budget for ${esc(c.name)}"></span></label>`).join('')}
+        <p class="hint">Optional monthly limit per category. Home shows a bar for each, and you get a heads-up at 80%.</p>
       </div>
 
       <h3>Categories</h3>
@@ -861,7 +885,13 @@
     S.settings.lastMode = d.mode;
     closeSheet();
     buzz();
-    commit(snap, i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`);
+    let msg = i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`;
+    if (cat && cat.budget > 0) {
+      const spent = monthCatSpend(cat.id), pct = Math.round((spent / cat.budget) * 100);
+      if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
+      else if (pct >= 80) msg = `Heads up: ${cat.name} is at ${pct}% of its ${money(cat.budget)} budget`;
+    }
+    commit(snap, msg);
   }
 
   const buzz = (ms = 12) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* no haptics */ } };
@@ -1178,6 +1208,16 @@
       toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
       return;
     }
+    if (t.dataset.catBudget) {
+      const c = S.categories.find((x) => x.id === t.dataset.catBudget);
+      if (c) {
+        dropUndo();
+        const v = Math.max(0, Math.round(Number(t.value) || 0));
+        if (v) c.budget = v; else delete c.budget;
+        save(); toast(v ? `${c.name} budget: ${money(v)} a month` : `${c.name} budget removed`);
+      }
+      return;
+    }
     if (t.dataset.catName) {
       const c = S.categories.find((x) => x.id === t.dataset.catName);
       const v = t.value.trim();
@@ -1210,7 +1250,7 @@
 
   // physical keyboard on the amount step (handy on desktop, harmless on phones)
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.set) { ev.target.blur(); return; }
+    if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.set || ev.target.dataset.catBudget)) { ev.target.blur(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
     if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
