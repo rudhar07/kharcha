@@ -938,6 +938,7 @@
       settled: payer !== 'each' && payer === origPayer ? !!d.settled : false,
     };
     if (d.custom) { entry.custom = d.custom; if (d.custom === 'shares') entry.parts = [d.partsMe, d.partsOthers]; }
+    if (d.tripId && tripOf(d.tripId)) entry.tripId = d.tripId;
     const snap = JSON.stringify(S);
     sheet.done = true;
     if (!d.id && d.repeat) {
