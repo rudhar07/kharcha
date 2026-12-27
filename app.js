@@ -435,7 +435,7 @@
         const h = max ? Math.max(2, (x.v / max) * 100) : 2;
         const lab = mode === 'week' ? 'MTWTFSS'[i] : (i === 0 || (i + 1) % 5 === 0 ? x.d.getDate() : '');
         const future = x.k > td;
-        return `<button class="b ${x.v ? '' : 'zero'} ${x.k === td ? 'today' : ''}" data-act="drill" data-date="${x.k}" ${future ? 'disabled' : ''} aria-label="${dayLabel(x.k)}: ${money(x.v)}"><span style="height:${h}%"></span><i>${lab}</i></button>`;
+        return `<button class="b ${x.v ? '' : 'zero'} ${x.k === td ? 'today' : ''}" data-act="drill" data-date="${x.k}" ${future ? 'disabled' : ''} aria-label="${dayLabel(x.k)}: ${money(x.v)}"><span style="height:${h}%;--i:${i}"></span><i>${lab}</i></button>`;
       }).join('');
       chart = `<div class="card">
         <div class="chart-top"><span>Each day · tap a bar</span><span class="num">${max ? `Peak ${money(max)}` : ''}</span></div>
