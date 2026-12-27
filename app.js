@@ -477,6 +477,11 @@
         <p class="hint">Tap an emoji to change it. Removing a category keeps your past entries.</p>
       </div>
 
+      ${(S.recurring || []).length ? `<h3>Monthly repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
+        const c = catOf(r.catId);
+        return `<div class="rec-row"><span class="em">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>Every month on the ${ordinal(r.day)} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
+      }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
+
       <h3>Your UPI ID</h3>
       <div class="card">
         <label class="field"><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. yourname@okaxis" data-set="upi" maxlength="60" value="${esc(S.settings.upi || '')}"></label>
