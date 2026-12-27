@@ -1102,11 +1102,12 @@
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   function exportCsv() {
-    const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled'];
+    const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled', 'Trip'];
     const rows = sorted(S.entries).reverse().map((e) => [
       e.date, catOf(e.catId).name, e.note, e.total, e.custom ? 'custom' : e.split, e.share, MODES[e.mode] || '',
       e.paidAll ? 'Me' : e.iOwe ? 'Friend' : (e.custom || e.split > 1 ? 'Each their own' : 'Me'),
       e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
+      e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '',
     ]);
     const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
     download(`kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
