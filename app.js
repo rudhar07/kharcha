@@ -737,7 +737,7 @@
 
       <h3>Monthly budget</h3>
       <div class="card">
-        <label class="field"><span class="prefix">₹</span>
+        <label class="field"><span class="prefix">${CUR.sym.trim()}</span>
           <input type="number" inputmode="numeric" min="0" step="1" placeholder="No budget" data-set="budget" value="${S.settings.budget || ''}">
         </label>
         <p class="hint">Shows how much is left this month on Home. Leave empty for no budget.</p>
@@ -745,7 +745,7 @@
 
       <h3>Category budgets</h3>
       <div class="card" style="padding:10px 12px">
-        ${cats.map((c) => `<label class="cat-edit"><span class="em" style="width:40px;height:40px">${esc(c.emoji)}</span><span style="flex:1;font-weight:600">${esc(c.name)}</span><span class="field" style="width:130px;flex:none"><span class="prefix">₹</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="None" data-cat-budget="${c.id}" value="${c.budget || ''}" aria-label="Monthly budget for ${esc(c.name)}"></span></label>`).join('')}
+        ${cats.map((c) => `<label class="cat-edit"><span class="em" style="width:40px;height:40px">${esc(c.emoji)}</span><span style="flex:1;font-weight:600">${esc(c.name)}</span><span class="field" style="width:130px;flex:none"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="None" data-cat-budget="${c.id}" value="${c.budget || ''}" aria-label="Monthly budget for ${esc(c.name)}"></span></label>`).join('')}
         <p class="hint">Optional monthly limit per category. Home shows a bar for each, and you get a heads-up at 80%.</p>
       </div>
 
@@ -895,7 +895,7 @@
     return out;
   }
   function amountHtml(s) {
-    if (!s) return `<div class="amount num ph"><span class="rs">₹</span>0</div>`;
+    if (!s) return `<div class="amount num ph"><span class="rs">${CUR.sym.trim()}</span>0</div>`;
     if (isExpr(s)) {
       const expr = s.split(/([+-])/).map((t) => (t === '+' ? ' + ' : t === '-' ? ' − ' : fmtTerm(t))).join('');
       const v = amountValue(s);
@@ -904,7 +904,7 @@
     }
     const [i, f] = s.split('.');
     const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
-    return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
+    return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">${CUR.sym.trim()}</span>${shown}</div>`;
   }
 
   // header date button + the one hidden date input it opens (showPicker where supported)
@@ -981,7 +981,7 @@
     const customPanel = !d.custom ? '' : `<div class="card custom-box">
         <div class="seg">${[['exact', 'My exact share'], ['shares', 'By shares']].map(([k, l]) => `<button class="${d.custom === k ? 'on' : ''}" data-act="cmode" data-mode="${k}">${l}</button>`).join('')}</div>
         ${d.custom === 'exact'
-          ? `<label class="field" style="margin-top:12px"><span class="prefix">₹</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" autocomplete="off" maxlength="10"></label>
+          ? `<label class="field" style="margin-top:12px"><span class="prefix">${CUR.sym.trim()}</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" autocomplete="off" maxlength="10"></label>
              <p class="hint">For when it wasn't even: say you had the bigger dish, enter exactly what yours cost.</p>`
           : `<div class="parts">
                <div><span class="label">You</span><div class="stepper"><button data-act="parts" data-who="me" data-n="-1" aria-label="Fewer shares for you">−</button><b class="num">${d.partsMe}</b><button data-act="parts" data-who="me" data-n="1" aria-label="More shares for you">+</button></div></div>
@@ -1139,7 +1139,7 @@
         <div class="cat-edit"><input class="txt emo" data-gfield="emoji" value="${esc(g.emoji)}" aria-label="Emoji"><input class="txt" id="kh-goal-name" data-gfield="name" value="${esc(g.name)}" maxlength="30" placeholder="e.g. Goa trip" aria-label="Goal name"></div>
         ${goal ? '' : `<div class="chips goal-ideas">${[['🏖️', 'Goa trip'], ['📱', 'New phone'], ['🛟', 'Emergency fund'], ['🎁', 'Gifts']].map(([e, n]) => `<button class="chip" data-act="goal-idea" data-e="${e}" data-n="${n}">${e} ${n}</button>`).join('')}</div>`}
         <div class="sec-label">Target amount</div>
-        <label class="field"><span class="prefix">₹</span><input type="number" inputmode="numeric" min="1" step="1" data-gfield="targetStr" value="${esc(g.targetStr)}" placeholder="10000" aria-label="Target amount"></label>
+        <label class="field"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="numeric" min="1" step="1" data-gfield="targetStr" value="${esc(g.targetStr)}" placeholder="10000" aria-label="Target amount"></label>
         <div class="sec-label">By when?<span class="opt">optional</span></div>
         <label class="field"><input type="date" data-gfield="by" value="${esc(g.by)}" min="${ymd(today0())}" aria-label="Target date"></label>
         <p class="hint">With a date, Kharcha tells you how much to put aside each week.</p>
@@ -1154,7 +1154,7 @@
         <div class="mid num">${money(saved)} <span class="label">of ${money(goal.target)}</span></div>
         <div class="sub">${goalPace(goal, saved)}</div></div>
       <div class="sec-label">Put money aside</div>
-      <label class="field"><span class="prefix">₹</span><input type="number" inputmode="decimal" min="0" step="any" id="kh-goal-amt" data-gfield="addStr" value="${esc(g.addStr || '')}" placeholder="Amount" aria-label="Amount"></label>
+      <label class="field"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="decimal" min="0" step="any" id="kh-goal-amt" data-gfield="addStr" value="${esc(g.addStr || '')}" placeholder="Amount" aria-label="Amount"></label>
       <div class="chips" style="margin-top:8px">${[100, 500, 1000, 5000].map((n) => `<button class="chip" data-act="goal-chip" data-n="${n}">+${money(n)}</button>`).join('')}</div>
       <div class="btn-grid" style="margin-top:12px"><button class="btn" data-act="goal-take">Take out</button><button class="btn accent" data-act="goal-add">Add to goal</button></div>
       ${log.length ? `<h3>History</h3><div class="list">${log.map((l) => `<div class="item"><span class="em">${l.amt > 0 ? '💰' : '↩️'}</span><span class="grow"><span class="t">${l.amt > 0 ? 'Added' : 'Took out'}</span><span class="m">${dayLabel(l.date)}</span></span><span class="amt num ${l.amt < 0 ? 'neg' : 'pos'}">${l.amt > 0 ? '+' : '−'}${money(Math.abs(l.amt))}</span></div>`).join('')}</div>` : `<p class="hint" style="text-align:center;margin-top:16px">Each time you put money aside for this, add it here.</p>`}
@@ -1411,7 +1411,7 @@
     const total = amountValue(d.amountStr);
     if (!(total > 0) || !d.catId) return;
     const share = shareOf(d, total);
-    if (!(share > 0) || share > total) { toast('Your share has to be more than ₹0 and at most the full bill'); return; }
+    if (!(share > 0) || share > total) { toast(`Your share has to be more than ${money(0)} and at most the full bill`); return; }
     const payer = isShared(d, total, share) ? d.payer : 'each';
     const orig = d.id && S.entries.find((e) => e.id === d.id);
     const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
