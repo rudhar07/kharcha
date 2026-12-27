@@ -422,7 +422,7 @@
     if (!s) return `<div class="amount num ph"><span class="rs">₹</span>0</div>`;
     const [i, f] = s.split('.');
     const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
-    return `<div class="amount num ${shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
+    return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
   }
 
   function dateChip(d) {
