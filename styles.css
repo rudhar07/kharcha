@@ -131,6 +131,11 @@ body.settings #tabs { display: none; }
 .chip { height: 40px; padding: 0 16px; border-radius: 99px; border: 1.5px solid var(--line); font-weight: 600; font-size: 15px; background: var(--card); }
 .chip.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 
+.quick { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; }
+.quick::-webkit-scrollbar { display: none; }
+.quick .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.quick .chip:active { background: var(--press); }
+
 /* ---------- stats ---------- */
 .pnav { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
 .pnav b { font-size: 17px; }

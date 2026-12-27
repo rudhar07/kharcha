@@ -78,6 +78,20 @@
   const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
   const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
   const pending = () => S.entries.filter((e) => e.paidAll && !e.settled && e.owedAmt > 0);
+  // expenses you log again and again (same category, bill and split) in the last 30 days
+  function repeats() {
+    const from = ymd(addDays(today0(), -30));
+    const live = new Set(S.categories.filter((c) => !c.archived).map((c) => c.id));
+    const m = new Map();
+    S.entries.forEach((e) => {
+      if (e.date < from || !live.has(e.catId)) return;
+      const k = `${e.catId}|${e.total}|${e.split}`;
+      const x = m.get(k) || { e, n: 0 };
+      x.n++; if (e.ts > x.e.ts) x.e = e;
+      m.set(k, x);
+    });
+    return [...m.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 6).map((x) => x.e);
+  }
 
   /* ================= rendering: shared bits ================= */
   function itemRow(e) {
@@ -136,6 +150,12 @@
       </button>`;
     }
 
+    const rep = repeats();
+    const quick = rep.length ? `<h3>Add again · one tap</h3><div class="chips quick">${rep.map((e) => {
+      const c = catOf(e.catId);
+      return `<button class="chip" data-act="repeat" data-id="${e.id}">${esc(c.emoji)} <span class="num">${money(e.total)}${e.split > 1 ? ` ÷ ${e.split}` : ''}</span></button>`;
+    }).join('')}</div>` : '';
+
     // last 14 days, grouped by day
     const from = ymd(addDays(t, -13));
     const recent = sorted(S.entries.filter((e) => e.date >= from));
@@ -172,6 +192,7 @@
         ${budget}
         ${collect}
       </div>
+      ${quick}
       ${list}`;
   }
 
@@ -703,6 +724,13 @@
           if (hit) { e.settled = true; amt += e.owedAmt; }
         });
         commit(snap, `Marked ${money(amt)} as paid back`); break;
+      }
+      case 'repeat': {
+        const src = S.entries.find((x) => x.id === b.dataset.id);
+        if (!src) break;
+        const snap = JSON.stringify(S);
+        S.entries.push({ ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false });
+        commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
       case 'undo': undo(); break;
       case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; render(); break;
