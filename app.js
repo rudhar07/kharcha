@@ -154,7 +154,8 @@
     catch (e) { toast('Could not save — phone storage may be full'); }
   };
 
-  const ui = { tab: 'home', prevTab: 'home', statsMode: 'week', statsOffset: 0 };
+  const ui = { tab: 'home', prevTab: 'home', statsMode: 'week', statsOffset: 0, range: null };
+  const STATS_TABS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['range', 'Custom'], ['trips', 'Trips']];
   let sheet = null;      // { type: 'add', d } | { type: 'collect' }
   let eraseArmed = false;
 
@@ -441,6 +442,12 @@
     } else if (mode === 'week') {
       start = addDays(weekStart(t), offset * 7); end = addDays(start, 7);
       label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(start)} – ${shortDate(addDays(end, -1))}`;
+    } else if (mode === 'range') {
+      // your own dates, like 26 to 30 Dec; an offset steps back by the same number of days
+      const r = ui.range || { from: ymd(addDays(t, -6)), to: ymd(t) };
+      const s0 = parseYmd(r.from), e0 = addDays(parseYmd(r.to), 1), len = dayDiff(e0, s0);
+      start = addDays(s0, offset * len); end = addDays(e0, offset * len);
+      label = r.from === r.to ? dayLabel(r.from) : `${shortDate(s0)} – ${shortDate(parseYmd(r.to))}${s0.getFullYear() !== t.getFullYear() ? ` ${s0.getFullYear()}` : ''}`;
     } else {
       start = new Date(t.getFullYear(), t.getMonth() + offset, 1); end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
       label = `${MONTH[start.getMonth()]} ${start.getFullYear()}`;
