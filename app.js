@@ -519,6 +519,29 @@
     </div>`;
   }
 
+  function rangeQuick(k) {
+    const t = today0(), td = ymd(t);
+    if (k === '7') return { from: ymd(addDays(t, -6)), to: td };
+    if (k === '30') return { from: ymd(addDays(t, -29)), to: td };
+    if (k === 'year') return { from: `${t.getFullYear()}-01-01`, to: td };
+    const first = S.entries.reduce((m, e) => (e.date < m ? e.date : m), td);
+    return { from: first, to: td };
+  }
+  function rangePicker() {
+    const r = ui.range, td = ymd(today0());
+    const n = dayDiff(addDays(parseYmd(r.to), 1), parseYmd(r.from));
+    return `<div class="card range-pick">
+        <label class="rp"><span class="label">From</span><input type="date" data-range="from" value="${r.from}" max="${td}" aria-label="From date"></label>
+        <span class="rp-arrow" aria-hidden="true">→</span>
+        <label class="rp"><span class="label">To</span><input type="date" data-range="to" value="${r.to}" max="${td}" aria-label="To date"></label>
+      </div>
+      <div class="chips rp-quick">${[['7', 'Last 7 days'], ['30', 'Last 30 days'], ['year', 'This year'], ['all', 'All time']].map(([k, l]) => {
+        const q = rangeQuick(k);
+        return `<button class="chip ${q.from === r.from && q.to === r.to ? 'on' : ''}" data-act="range-quick" data-k="${k}">${l}</button>`;
+      }).join('')}</div>
+      <p class="rp-days">${n === 1 ? '1 day' : `${n} days`} · tap a date to change it</p>`;
+  }
+
   function statsView() {
     if (ui.statsMode === 'trips') return tripsView();
     if (ui.statsMode === 'range' && !ui.range) ui.range = { from: ymd(addDays(today0(), -6)), to: ymd(today0()) };
@@ -607,7 +630,19 @@
       : `<div class="empty"><div class="e">🌿</div><b>Nothing spent</b>${p.current ? 'Nothing logged yet in this period.' : 'No entries in this period.'}</div>`;
 
     let listHtml = '';
-    if (mode === 'day') listHtml = `<button class="btn full small" data-act="add" data-date="${p.from}" style="margin-top:12px">+ Add for ${p.label === 'Today' ? 'today' : p.label === 'Yesterday' ? 'yesterday' : p.label}</button>`;
+    if (mode === 'range' && n) {
+      // every entry in the range, grouped by day with each day's total
+      const groups = new Map();
+      sorted(entries).forEach((e) => { if (!groups.has(e.date)) groups.set(e.date, []); groups.get(e.date).push(e); });
+      let shown = 0;
+      listHtml = `<div class="h3-row"><h3>All ${n} ${n === 1 ? 'entry' : 'entries'}</h3><button class="link" data-act="range-csv">Export CSV</button></div>`;
+      for (const [date, es] of groups) {
+        if (shown >= 300) break;
+        shown += es.length;
+        listHtml += `<div class="day-head"><h2>${dayLabel(date)}</h2><span class="num">${money(r2(es.reduce((a, e) => a + e.share, 0)))}</span></div><div class="list">${es.map(itemRow).join('')}</div>`;
+      }
+      if (shown < n) listHtml += `<p class="hint" style="text-align:center">Showing the latest ${shown}. Pick fewer days to see the rest.</p>`;
+    } else if (mode === 'day') listHtml = `<button class="btn full small" data-act="add" data-date="${p.from}" style="margin-top:12px">+ Add for ${p.label === 'Today' ? 'today' : p.label === 'Yesterday' ? 'yesterday' : p.label}</button>`;
     if (mode === 'day' && n) listHtml += `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
     else if (n > 1) listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
 
@@ -620,11 +655,11 @@
         ${STATS_TABS.map(([m, l]) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}
       </div>
       ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
-      <div class="pnav">
+      ${mode === 'range' ? rangePicker() : `<div class="pnav">
         <button class="icon-btn" data-act="sprev" aria-label="Previous">${ICON.left}</button>
         <b>${p.label}</b>
         <button class="icon-btn" data-act="snext" aria-label="Next" ${off >= 0 ? 'disabled' : ''}>${ICON.right}</button>
-      </div>
+      </div>`}
       <div class="stack">
         <div class="card hero">
           <div class="label">Spent</div>
