@@ -1362,7 +1362,7 @@
             : (e.paidAll || e.iOwe) && !e.settled && personKey(e) === b.dataset.k;
           if (hit) { e.settled = true; amt += e.paidAll ? e.owedAmt : -e.owedAmt; }
         });
-        commit(snap, `Settled ${money(amt)}`); break;
+        commit(snap, `Settled ${money(Math.abs(r2(amt)))}`); break;
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
