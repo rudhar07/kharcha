@@ -705,6 +705,13 @@
           return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
         })()}
 
+        <div class="sec-label">Trip or event <span class="opt">optional</span></div>
+        <div class="chips trip-chips">
+          ${(S.trips || []).filter((t) => !t.closed || t.id === d.tripId).map((t) => `<button class="chip ${d.tripId === t.id ? 'on' : ''}" data-act="trip-pick" data-id="${t.id}">🧳 ${esc(t.name)}</button>`).join('')}
+          ${d.newTrip ? '' : `<button class="chip" data-act="trip-new">+ New</button>`}
+        </div>
+        ${d.newTrip ? `<div class="field" style="margin-top:8px"><input class="txt" id="kh-trip-name" placeholder="e.g. Goa trip, Riya's wedding" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn small dark" data-act="trip-create">Add</button></div>` : ''}
+
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
