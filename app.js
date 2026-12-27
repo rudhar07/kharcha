@@ -788,10 +788,11 @@
         const snap = JSON.stringify(S);
         const id = b.dataset.id;
         if (S.categories.filter((c) => !c.archived).length <= 1) { toast('Keep at least one category'); break; }
+        const name = catOf(id).name;
         const used = S.entries.some((e) => e.catId === id);
         if (used) S.categories.find((c) => c.id === id).archived = true;
         else S.categories = S.categories.filter((c) => c.id !== id);
-        commit(snap, `Removed ${catOf(id).name}`); break;
+        commit(snap, `Removed ${name}`); break;
       }
       case 'csv':
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
