@@ -1773,6 +1773,15 @@
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
+      case 'review-open': dropUndo(); sheet = { type: 'review', year: Number(b.dataset.y) || today0().getFullYear() }; showSheet(); break;
+      case 'rev-year': sheet.year = Math.min(today0().getFullYear(), sheet.year + Number(b.dataset.d)); renderSheet(); break;
+      case 'rev-share': shareReview(); break;
+      case 'rev-month': {
+        const t = today0();
+        ui.tab = 'stats'; ui.statsMode = 'month'; ui.heatYear = false;
+        ui.statsOffset = Math.min(0, (Number(b.dataset.y) - t.getFullYear()) * 12 + Number(b.dataset.m) - t.getMonth());
+        closeSheet(); ui.enter = true; render(); window.scrollTo(0, 0); break;
+      }
       case 'heat-view': ui.heatYear = b.dataset.v === 'y'; render(); break;
       case 'heat-month': {
         const t = today0(), yr = period('month', ui.statsOffset).start.getFullYear();
