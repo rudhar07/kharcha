@@ -876,7 +876,7 @@
         }
         : {
           amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()),
-          payer: 'each', owedBy: '', custom: null, exactStr: '', partsMe: 1, partsOthers: 1, step: 1,
+          payer: 'each', owedBy: '', custom: null, exactStr: '', partsMe: 1, partsOthers: 1, step: 1, tripId: activeTripId(),
         },
     };
     showSheet();
