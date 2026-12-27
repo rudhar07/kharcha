@@ -410,6 +410,8 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .amount { font-size: 54px; }
   .keypad button { height: 56px; }
 }
+#sheet:focus { outline: none; }
+
 /* ---------- custom range ---------- */
 .stats-seg button { font-size: 14px; padding: 0 2px; }
 .range-pick { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; }
