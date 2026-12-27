@@ -1679,7 +1679,7 @@
         break;
       case 'parts': {
         const k = b.dataset.who === 'me' ? 'partsMe' : 'partsOthers';
-        d[k] = Math.min(k === 'partsMe' ? 20 : 50, Math.max(1, d[k] + Number(b.dataset.n)));
+        d[k] = Math.min(k === 'partsMe' ? 20 : 50, Math.max(1, (Number(d[k]) || 1) + (Number(b.dataset.n) || 0)));
         sheet.keepScroll = true; renderSheet(); break;
       }
       case 'save': saveDraft(); break;
