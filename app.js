@@ -803,7 +803,7 @@
     if (!terms.length) return `<div class="empty"><div class="e">🔍</div><b>Find any kharcha</b>Search by description, category, a friend's name or an amount, like "biryani", "Rahul" or "197".</div>`;
     const hits = sorted(S.entries.filter((e) => {
       const c = catOf(e.catId);
-      const hay = [e.note, c.name, e.owedBy, String(e.total), String(e.share), MODES[e.mode], dayLabel(e.date), e.date].join(' ').toLowerCase();
+      const hay = [e.note, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), MODES[e.mode], dayLabel(e.date), e.date].join(' ').toLowerCase();
       return terms.every((t) => hay.includes(t));
     }));
     if (!hits.length) return `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>`;
