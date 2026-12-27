@@ -391,6 +391,6 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .keypad button { height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #sheet { transition: none; }
-  #toast { animation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .spark .spark-line { stroke-dashoffset: 0; }
 }
