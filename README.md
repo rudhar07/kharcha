@@ -64,6 +64,14 @@ python3 -m http.server 5173
 
 Open http://localhost:5173. To try it on your phone, use your computer's local IP on the same Wi-Fi.
 
+## Tests
+
+```
+npm test
+```
+
+Uses Node's built-in test runner, no dependencies. Covers the pure logic in `core.js` (keypad sums, SMS parsing, share maths and penny reconciliation, data checks) and the voice parser.
+
 ## Files
 
 | File | What it is |
