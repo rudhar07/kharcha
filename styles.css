@@ -217,6 +217,8 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .weekly { display: block; width: 100%; text-align: left; margin-top: 10px; background: linear-gradient(135deg, var(--accent-soft), var(--card) 70%); }
 .pos { color: var(--good); }
 
+.chart.year { height: 120px; gap: 6px; }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
