@@ -76,12 +76,22 @@
     const entries = d.entries
       .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && e.total > 0 && e.total < 1e8 && splitOk(e.split))
       .map((e) => {
-        const total = r2(e.total), share = r2(total / e.split), paidAll = !!e.paidAll && e.split > 1;
-        return {
+        const total = r2(e.total);
+        const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
+        const share = custom && num(e.share) && e.share > 0 && e.share <= total ? r2(e.share) : r2(total / e.split);
+        const shared = custom ? share < total : e.split > 1;
+        const paidAll = !!e.paidAll && shared, iOwe = !paidAll && !!e.iOwe && shared;
+        const out = {
           id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: e.catId,
           mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 140),
-          paidAll, owedBy: paidAll ? str(e.owedBy, 40) : '', owedAmt: paidAll ? r2(total - share) : 0, settled: paidAll && !!e.settled,
+          paidAll, iOwe, owedBy: paidAll || iOwe ? str(e.owedBy, 40) : '',
+          owedAmt: paidAll ? r2(total - share) : iOwe ? share : 0, settled: (paidAll || iOwe) && !!e.settled,
         };
+        if (custom) {
+          out.custom = custom;
+          if (custom === 'shares' && Array.isArray(e.parts) && splitOk(e.parts[0]) && splitOk(e.parts[1])) out.parts = [e.parts[0], e.parts[1]];
+        }
+        return out;
       });
     const st = d.settings;
     return {
@@ -111,7 +121,8 @@
   const sumRange = (from, to) => r2(S.entries.reduce((a, e) => (e.date >= from && e.date < to ? a + e.share : a), 0));
   const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
   const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
-  const pending = () => S.entries.filter((e) => e.paidAll && !e.settled && e.owedAmt > 0);
+  const pending = () => S.entries.filter((e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0);
+  const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || '?';
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
     const from = ymd(addDays(today0(), -30));
@@ -119,7 +130,7 @@
     const m = new Map();
     S.entries.forEach((e) => {
       if (e.date < from || !live.has(e.catId)) return;
-      const k = `${e.catId}|${e.total}|${e.split}`;
+      const k = `${e.catId}|${e.total}|${e.share}`;
       const x = m.get(k) || { e, n: 0 };
       x.n++; if (e.ts > x.e.ts) x.e = e;
       m.set(k, x);
@@ -131,13 +142,18 @@
   function itemRow(e) {
     const c = catOf(e.catId);
     const meta = [];
-    if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
+    if (e.custom) meta.push(`${money(e.total)} · custom split`);
+    else if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
     meta.push(MODES[e.mode] || 'UPI');
     let owe = '';
     if (e.paidAll && e.owedAmt > 0) {
       owe = e.settled
         ? `<span class="owe done">Collected</span>`
         : `<span class="owe">+${money(e.owedAmt)} to collect</span>`;
+    } else if (e.iOwe && e.owedAmt > 0) {
+      owe = e.settled
+        ? `<span class="owe done">Paid back</span>`
+        : `<span class="owe neg">you owe ${money(e.owedAmt)}</span>`;
     }
     return `<button class="item" data-act="edit" data-id="${e.id}" data-swipe="1">
       <span class="em">${esc(c.emoji)}</span>
@@ -174,11 +190,15 @@
     let collect = '';
     const p = pending();
     if (p.length) {
-      const amt = r2(p.reduce((a, e) => a + e.owedAmt, 0));
-      const people = new Set(p.map((e) => (e.owedBy || '').trim().toLowerCase() || '?')).size;
+      const get = r2(p.filter((e) => e.paidAll).reduce((a, e) => a + e.owedAmt, 0));
+      const owe = r2(p.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
+      const people = new Set(p.map(personKey)).size;
       collect = `<button class="card collect" data-act="collect">
         <span class="em">🤝</span>
-        <span class="grow"><span class="label">To collect</span><span class="mid num" style="display:block">${money(amt)}</span></span>
+        <span class="grow bal">
+          ${get ? `<span><span class="label">To collect</span><span class="mid num" style="display:block">${money(get)}</span></span>` : ''}
+          ${owe ? `<span><span class="label">You owe</span><span class="mid num neg" style="display:block">${money(owe)}</span></span>` : ''}
+        </span>
         <span class="label">${people === 1 ? '1 person' : `${people} people`}</span>${ICON.chev}
       </button>`;
     }
@@ -186,7 +206,7 @@
     const rep = repeats();
     const quick = rep.length ? `<h3>Add again · one tap</h3><div class="chips quick">${rep.map((e) => {
       const c = catOf(e.catId);
-      return `<button class="chip" data-act="repeat" data-id="${e.id}">${esc(c.emoji)} <span class="num">${money(e.total)}${e.split > 1 ? ` ÷ ${e.split}` : ''}</span></button>`;
+      return `<button class="chip" data-act="repeat" data-id="${e.id}">${esc(c.emoji)} <span class="num">${money(e.total)}${e.custom ? ` · ${money(e.share)}` : e.split > 1 ? ` ÷ ${e.split}` : ''}</span></button>`;
     }).join('')}</div>` : '';
 
     // last 14 days, grouped by day
@@ -542,11 +562,30 @@
         </div>`;
     }
     // step 3
-    const total = amountValue(d.amountStr), share = r2(total / d.split), c = catOf(d.catId);
-    const splitBtn = (n) => `<button class="${d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(r2(total / n))}</small></button>`;
-    const more = d.split >= 6;
-    const others = r2(total - share);
+    const total = amountValue(d.amountStr), share = shareOf(d, total), c = catOf(d.catId);
+    const shared = isShared(d, total, share);
+    const splitBtn = (n) => `<button class="${!d.custom && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(r2(total / n))}</small></button>`;
+    const more = !d.custom && d.split >= 6;
     const names = [...new Set(S.entries.map((e) => (e.owedBy || '').trim()).filter(Boolean))];
+    const customPanel = !d.custom ? '' : `<div class="card custom-box">
+        <div class="seg">${[['exact', 'My exact share'], ['shares', 'By shares']].map(([k, l]) => `<button class="${d.custom === k ? 'on' : ''}" data-act="cmode" data-mode="${k}">${l}</button>`).join('')}</div>
+        ${d.custom === 'exact'
+          ? `<label class="field" style="margin-top:12px"><span class="prefix">₹</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" autocomplete="off" maxlength="10"></label>
+             <p class="hint">For when it wasn't even: say you had the bigger dish, enter exactly what yours cost.</p>`
+          : `<div class="parts">
+               <div><span class="label">You</span><div class="stepper"><button data-act="parts" data-who="me" data-n="-1" aria-label="Fewer shares for you">−</button><b class="num">${d.partsMe}</b><button data-act="parts" data-who="me" data-n="1" aria-label="More shares for you">+</button></div></div>
+               <div><span class="label">Everyone else</span><div class="stepper"><button data-act="parts" data-who="others" data-n="-1" aria-label="Fewer shares for others">−</button><b class="num">${d.partsOthers}</b><button data-act="parts" data-who="others" data-n="1" aria-label="More shares for others">+</button></div></div>
+             </div>
+             <p class="hint">For 2 : 1 : 1, you are 2 and everyone else is 1 + 1 = 2.</p>`}
+      </div>`;
+    const payer = !(d.custom || d.split > 1) ? '' : `
+        <div class="sec-label">Who paid the bill?</div>
+        <div class="seg payer">${[['each', 'Each their own'], ['me', 'I paid all'], ['friend', 'Friend paid']].map(([k, l]) => `<button class="${d.payer === k ? 'on' : ''}" data-act="payer" data-p="${k}">${l}</button>`).join('')}</div>
+        ${d.payer === 'each' ? '' : `<div class="owe-box" style="padding:10px 0 0">
+          <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="${d.payer === 'me' ? 'Who owes you? (optional)' : 'Who paid? (optional)'}" list="kh-names" maxlength="40" autocomplete="off">
+          <datalist id="kh-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+          <p id="sh-owe">${oweText(d, total, share)}</p>
+        </div>`}`;
     return `
       <div class="sh-top">
         <button class="icon-btn" data-act="${d.id ? 'close' : 'step'}" data-step="2" aria-label="${d.id ? 'Close' : 'Back'}">${d.id ? ICON.close : ICON.back}</button>
@@ -565,17 +604,20 @@
         </div>
 
         <div class="share-box">
-          <div class="label">${d.split === 1 ? 'Your expense' : 'Your share'}</div>
-          <div class="big num">${money(share)}</div>
-          <div class="sub num">${d.split === 1 ? 'Not split' : `${money(total)} ÷ ${d.split} people`}</div>
+          <div class="label">${shared ? 'Your share' : 'Your expense'}</div>
+          <div class="big num" id="sh-share">${money(share)}</div>
+          <div class="sub num" id="sh-sub">${shareSub(d, total, share)}</div>
         </div>
 
         <div class="sec-label">Split between</div>
         <div class="splits">
           ${[1, 2, 3, 4, 5].map(splitBtn).join('')}
           <button class="${more ? 'on' : ''}" data-act="split" data-n="${more ? d.split : 6}"><b>${more ? `÷ ${d.split}` : '6+'}</b><small>${more ? money(share) : 'More'}</small></button>
+          <button class="${d.custom ? 'on' : ''}" data-act="custom"><b>Custom</b><small>Unequal</small></button>
         </div>
         ${more ? `<div class="stepper"><button data-act="split" data-n="${d.split - 1}" aria-label="Fewer people">−</button><b class="num">${d.split} people</b><button data-act="split" data-n="${Math.min(50, d.split + 1)}" aria-label="More people">+</button></div>` : ''}
+        ${customPanel}
+        ${payer}
 
         <div class="sec-label">Description <span class="opt">optional</span></div>
         <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" maxlength="140" autocomplete="off" enterkeyhint="done">
@@ -584,50 +626,76 @@
           return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
         })()}
 
-        <div class="sec-label">Paid by</div>
+        <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
-
-        ${d.split > 1 ? `
-        <div class="card" style="padding:0;margin-top:14px">
-          <button class="toggle" data-act="paidall">
-            <span class="grow"><b>I paid the full bill</b><small>Keep track of what the others owe you</small></span>
-            <span class="sw ${d.paidAll ? 'on' : ''}"></span>
-          </button>
-          ${d.paidAll ? `<div class="owe-box">
-            <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="Who owes you? (optional)" list="kh-names" maxlength="40" autocomplete="off">
-            <datalist id="kh-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
-            <p>${d.split === 2 ? `They owe you <b class="num">${money(others)}</b>` : `The others owe you <b class="num">${money(others)}</b> · about ${money(share)} each`}</p>
-          </div>` : ''}
-        </div>` : ''}
 
         ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
-        <button class="btn full accent" data-act="save">${d.id ? 'Save changes' : `Add ${money(share)}`}</button>
+        <button class="btn full accent" id="sh-save" data-act="save" ${share > 0 && share <= total ? '' : 'disabled'}>${saveLabel(d, share)}</button>
       </div>`;
+  }
+
+  // ----- split maths shared by the sheet and saving
+  function shareOf(d, total) {
+    if (d.custom === 'exact') return r2(Math.max(0, parseFloat(d.exactStr) || 0));
+    if (d.custom === 'shares') return r2((total * d.partsMe) / (d.partsMe + d.partsOthers));
+    return r2(total / d.split);
+  }
+  const isShared = (d, total, share) => (d.custom ? share > 0 && share < total : d.split > 1);
+  function shareSub(d, total, share) {
+    if (d.custom === 'exact') return share > total ? 'More than the full bill' : `Your part of ${money(total)}`;
+    if (d.custom === 'shares') return `${d.partsMe} of ${d.partsMe + d.partsOthers} shares of ${money(total)}`;
+    return d.split === 1 ? 'Not split' : `${money(total)} ÷ ${d.split} people`;
+  }
+  function oweText(d, total, share) {
+    const name = (d.owedBy || '').trim();
+    if (d.payer === 'friend') return `You owe ${name ? esc(name) : 'them'} <b class="num">${money(share)}</b>`;
+    const others = r2(total - share);
+    if (!d.custom && d.split === 2) return `${name ? esc(name) + ' owes' : 'They owe'} you <b class="num">${money(others)}</b>`;
+    return `The others owe you <b class="num">${money(others)}</b>${!d.custom ? ` · about ${money(share)} each` : ''}`;
+  }
+  const saveLabel = (d, share) => (d.id ? 'Save changes' : `Add ${money(share)}`);
+  // live update while typing an exact share or a name, without redrawing the inputs
+  function updateShareUI() {
+    const d = sheet && sheet.d;
+    if (!d || d.step !== 3) return;
+    const total = amountValue(d.amountStr), share = shareOf(d, total);
+    const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+    set('#sh-share', money(share));
+    set('#sh-sub', shareSub(d, total, share));
+    set('#sh-owe', oweText(d, total, share));
+    const btn = $('#sh-save');
+    if (btn) { btn.textContent = saveLabel(d, share); btn.disabled = !(share > 0 && share <= total); }
   }
 
   function sheetCollect() {
     const p = pending();
     const groups = new Map();
     sorted(p).forEach((e) => {
-      const name = (e.owedBy || '').trim();
-      const k = name.toLowerCase() || '?';
-      if (!groups.has(k)) groups.set(k, { name: name || 'Not named', items: [] });
-      groups.get(k).items.push(e);
+      const k = personKey(e);
+      const nm = (e.owedBy || '').trim();
+      if (!groups.has(k)) groups.set(k, { name: nm || 'Not named', items: [] });
+      const g = groups.get(k);
+      if (nm && g.name === g.name.toLowerCase() && nm !== nm.toLowerCase()) g.name = nm; // prefer "Rahul" over "rahul"
+      g.items.push(e);
     });
     let body = '';
-    if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All clear</b>Nobody owes you anything.</div>`;
+    if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All square</b>Nobody owes anybody.</div>`;
     for (const [k, g] of groups) {
-      const tot = r2(g.items.reduce((a, e) => a + e.owedAmt, 0));
+      const get = r2(g.items.filter((e) => e.paidAll).reduce((a, e) => a + e.owedAmt, 0));
+      const owe = r2(g.items.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
+      const net = r2(get - owe);
+      const line = net > 0 ? `owes you <span class="num">${money(net)}</span>` : net < 0 ? `<span class="neg">you owe <span class="num">${money(-net)}</span></span>` : 'even';
       body += `<div class="person">
-        <div class="person-head"><b>${esc(g.name)} · <span class="num">${money(tot)}</span></b><span class="ph-btns"><button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">All paid</button>` : ''}</span></div>
+        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">Settle all</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
+          const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc((e.owedBy || '').trim() || 'they')} paid ${money(e.total)}`;
           return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
             <span class="em">${esc(c.emoji)}</span>
-            <span class="grow"><span class="t">${esc(c.name)} · <span class="num">${money(e.owedAmt)}</span></span><span class="m">${dayLabel(e.date)} · bill ${money(e.total)} ÷ ${e.split}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
-            <button class="settle" data-act="settle" data-id="${e.id}">Paid</button>
+            <span class="grow"><span class="t">${esc(e.note || c.name)} · <span class="num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span></span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
+            <button class="settle" data-act="settle" data-id="${e.id}">Settled</button>
           </div>`;
         }).join('')}</div>
       </div>`;
@@ -635,10 +703,10 @@
     return `
       <div class="sh-top">
         <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
-        <h2>To collect</h2>
+        <h2>Balances</h2>
         <span style="width:44px"></span>
       </div>
-      <div class="sh-body">${body}<div style="height:20px"></div></div>`;
+      <div class="sh-body">${body}<p class="hint" style="text-align:center;margin:6px 0 20px">+ they owe you · − you owe them</p></div>`;
   }
 
   function renderSheet() {
@@ -689,8 +757,16 @@
     sheet = {
       type: 'add',
       d: entry
-        ? { id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date, paidAll: !!entry.paidAll, owedBy: entry.owedBy || '', settled: !!entry.settled, step: 3 }
-        : { amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()), paidAll: false, owedBy: '', step: 1 },
+        ? {
+          id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date,
+          payer: entry.paidAll ? 'me' : entry.iOwe ? 'friend' : 'each', owedBy: entry.owedBy || '', settled: !!entry.settled,
+          custom: entry.custom || null, exactStr: entry.custom === 'exact' ? String(entry.share) : '',
+          partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3,
+        }
+        : {
+          amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()),
+          payer: 'each', owedBy: '', custom: null, exactStr: '', partsMe: 1, partsOthers: 1, step: 1,
+        },
     };
     showSheet();
   }
@@ -731,20 +807,25 @@
     const d = sheet.d;
     const total = amountValue(d.amountStr);
     if (!(total > 0) || !d.catId) return;
-    const share = r2(total / d.split);
-    const paidAll = d.split > 1 && d.paidAll;
+    const share = shareOf(d, total);
+    if (!(share > 0) || share > total) { toast('Your share has to be more than ₹0 and at most the full bill'); return; }
+    const payer = isShared(d, total, share) ? d.payer : 'each';
+    const orig = d.id && S.entries.find((e) => e.id === d.id);
+    const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
     const entry = {
-      id: d.id || uid(), ts: d.ts || Date.now(), date: d.date, total, split: d.split, share,
+      id: d.id || uid(), ts: d.ts || Date.now(), date: d.date, total, split: d.custom ? Math.max(2, d.split) : d.split, share,
       catId: d.catId, mode: d.mode, note: d.note.trim(),
-      paidAll, owedBy: paidAll ? d.owedBy.trim() : '', owedAmt: paidAll ? r2(total - share) : 0,
-      settled: paidAll ? !!d.settled : false,
+      paidAll: payer === 'me', iOwe: payer === 'friend', owedBy: payer !== 'each' ? d.owedBy.trim() : '',
+      owedAmt: payer === 'me' ? r2(total - share) : payer === 'friend' ? share : 0,
+      settled: payer !== 'each' && payer === origPayer ? !!d.settled : false,
     };
+    if (d.custom) { entry.custom = d.custom; if (d.custom === 'shares') entry.parts = [d.partsMe, d.partsOthers]; }
     const snap = JSON.stringify(S);
     sheet.done = true;
     const i = S.entries.findIndex((e) => e.id === entry.id);
     if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
     const cat = S.categories.find((c) => c.id === d.catId);
-    if (cat) cat.lastSplit = d.split;
+    if (cat && !d.custom) cat.lastSplit = d.split;
     S.settings.lastMode = d.mode;
     closeSheet();
     buzz();
@@ -845,10 +926,13 @@
 
   /* ================= WhatsApp reminder ================= */
   function remindText(k) {
-    const items = sorted(pending().filter((e) => ((e.owedBy || '').trim().toLowerCase() || '?') === k)).reverse();
+    const all = sorted(pending().filter((e) => personKey(e) === k)).reverse();
+    const items = all.filter((e) => e.paidAll);
     if (!items.length) return null;
     const name = k === '?' ? '' : items[0].owedBy.trim();
-    const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0));
+    const owe = r2(all.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
+    const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0) - owe);
+    if (tot <= 0) return null;
     const lines = items.map((e) => {
       const what = e.note || catOf(e.catId).name;
       const when = dayLabel(e.date);
@@ -858,7 +942,8 @@
     return [
       `Hey${name ? ' ' + name : ''}! Quick reminder about the money from our split${items.length > 1 ? 's' : ''}:`,
       ...lines,
-      items.length > 1 ? `Total: ${money(tot)}` : '',
+      owe ? `• Minus what I owe you: −${money(owe)}` : '',
+      items.length > 1 || owe ? `Total: ${money(tot)}` : '',
       upi ? `UPI me at ${upi} whenever you can 🙂` : 'Send it on UPI whenever you can 🙂',
     ].filter(Boolean).join('\n');
   }
@@ -877,10 +962,11 @@
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   function exportCsv() {
-    const head = ['Date', 'Category', 'Full bill', 'Split', 'Your share', 'Paid by', 'Description', 'Owed by', 'Owed to you', 'Collected'];
+    const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled'];
     const rows = sorted(S.entries).reverse().map((e) => [
-      e.date, catOf(e.catId).name, e.total, e.split, e.share, MODES[e.mode] || '', e.note,
-      e.paidAll ? e.owedBy : '', e.paidAll ? e.owedAmt : '', e.paidAll ? (e.settled ? 'Yes' : 'No') : '',
+      e.date, catOf(e.catId).name, e.note, e.total, e.custom ? 'custom' : e.split, e.share, MODES[e.mode] || '',
+      e.paidAll ? 'Me' : e.iOwe ? 'Friend' : (e.custom || e.split > 1 ? 'Each their own' : 'Me'),
+      e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
     ]);
     const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
     download(`kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
@@ -942,10 +1028,10 @@
       case 'pick': {
         const changed = d.catId !== b.dataset.id;
         d.catId = b.dataset.id;
-        if (!d.id && changed && !d.splitTouched) d.split = catOf(d.catId).lastSplit || 1;
+        if (!d.id && changed && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1;
         d.step = 3; renderSheet(); break;
       }
-      case 'split': d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
@@ -953,7 +1039,14 @@
         sheet.keepScroll = true; renderSheet(); break;
       }
       case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
-      case 'paidall': d.paidAll = !d.paidAll; sheet.keepScroll = true; renderSheet(); if (d.paidAll) { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
+      case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
+      case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
+      case 'cmode': d.custom = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
+      case 'parts': {
+        const k = b.dataset.who === 'me' ? 'partsMe' : 'partsOthers';
+        d[k] = Math.min(k === 'partsMe' ? 20 : 50, Math.max(1, d[k] + Number(b.dataset.n)));
+        sheet.keepScroll = true; renderSheet(); break;
+      }
       case 'save': saveDraft(); break;
       case 'delete': {
         const snap = JSON.stringify(S);
@@ -965,10 +1058,10 @@
         let amt = 0;
         S.entries.forEach((e) => {
           const hit = act === 'settle' ? e.id === b.dataset.id
-            : e.paidAll && !e.settled && ((e.owedBy || '').trim().toLowerCase() || '?') === b.dataset.k;
+            : (e.paidAll || e.iOwe) && !e.settled && personKey(e) === b.dataset.k;
           if (hit) { e.settled = true; amt += e.owedAmt; }
         });
-        commit(snap, `Marked ${money(amt)} as paid back`); break;
+        commit(snap, `Settled ${money(amt)}`); break;
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
@@ -1024,7 +1117,10 @@
 
   document.addEventListener('input', (ev) => {
     const t = ev.target;
-    if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') sheet.d[t.dataset.field] = t.value;
+    if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') {
+      sheet.d[t.dataset.field] = t.value;
+      if (t.dataset.field === 'exactStr' || t.dataset.field === 'owedBy') updateShareUI();
+    }
   });
 
   document.addEventListener('change', (ev) => {
