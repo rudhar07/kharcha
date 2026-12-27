@@ -496,7 +496,7 @@
       <div class="stack">
         <div class="card hero">
           <div class="label">Spent</div>
-          <div class="big num">${money(total)}</div>
+          <div class="big num" data-count="stats-${mode}-${off}" data-v="${total}">${money(total)}</div>
           <div class="sub">${sub}</div>
           ${cmp}
         </div>
