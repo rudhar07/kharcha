@@ -302,6 +302,21 @@
         <div class="chart ${mode}">${bars}</div>
       </div>`;
     }
+    // Month: calendar heatmap instead of 31 thin bars
+    if (mode === 'month' && window.KharchaHeatmap) {
+      try {
+        const values = {};
+        entries.forEach((e) => { values[e.date] = (values[e.date] || 0) + e.share; });
+        chart = `<div class="card"><div class="chart-top" style="margin-bottom:10px"><span>Each day · tap a day</span></div>${window.KharchaHeatmap.html({ year: p.start.getFullYear(), month: p.start.getMonth(), values, today: ymd(today0()), money })}</div>`;
+      } catch (e) { /* keep the bars */ }
+    }
+    let insights = '';
+    if (mode !== 'day' && window.KharchaInsights) {
+      try {
+        const list = window.KharchaInsights.compute({ entries: S.entries, categories: S.categories, today: ymd(today0()), from: p.from, to: p.to, mode });
+        if (list.length) insights = `<h3>Insights</h3><div class="card insights">${list.map((i) => `<div class="ins"><span class="ins-i">${esc(i.icon)}</span><span>${esc(i.text)}</span></div>`).join('')}</div>`;
+      } catch (e) { /* no insights */ }
+    }
 
     // categories
     const byCat = new Map();
@@ -347,6 +362,7 @@
         </div>
         ${chart}
       </div>
+      ${insights}
       ${catHtml}
       ${listHtml}`;
   }
