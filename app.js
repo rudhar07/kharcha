@@ -302,7 +302,7 @@
     const recent = sorted(S.entries.filter((e) => e.date >= from));
     let list = '';
     if (!S.entries.length) {
-      list = `<div class="empty"><div class="e">🪙</div><b>No kharcha yet</b>Tap the orange + to add your first expense.</div>`;
+      list = `<div class="empty"><div class="e e-mark">${MARK}</div><b>No kharcha yet</b>Tap the orange + to add your first expense.</div>`;
     } else if (!recent.length) {
       list = `<div class="empty"><b>Quiet two weeks</b>Older entries are in Stats.</div>`;
     } else {
