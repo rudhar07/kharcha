@@ -323,9 +323,12 @@
       const pct = Math.min(100, (month / B) * 100);
       const left = r2(B - month);
       const daysLeft = dayDiff(me, t);
+      const elapsed = dayDiff(t, ms) + 1, mdays = dayDiff(me, ms);
+      const pace = elapsed >= 3 && month > 0 ? Math.round((month / elapsed) * mdays) : 0;
+      const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
       const note = left >= 0
-        ? `${money(left)} left · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft === 1 ? 'today' : `the next ${daysLeft} days`}`
-        : `Over budget by ${money(-left)}`;
+        ? `${money(left)} left · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft === 1 ? 'today' : `the next ${daysLeft} days`}${paceTxt}`
+        : `Over budget by ${money(-left)}${paceTxt}`;
       budget = `<div class="card budget ${left < 0 ? 'over' : ''}">
         <div class="line"><span class="label">${MONTH[t.getMonth()]} budget</span><span class="num"><b>${money(month)}</b> <span class="label">of ${money(B)}</span></span></div>
         <div class="bar"><i style="width:${pct}%"></i></div>
@@ -575,9 +578,11 @@
     }
 
     const n = entries.length;
-    const sub = mode === 'day'
+    let sub = mode === 'day'
       ? `${n} ${n === 1 ? 'entry' : 'entries'}`
       : `${money(p.elapsed ? total / p.elapsed : 0)} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
+    // month-end projection from the pace so far
+    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${money(Math.round((total / p.elapsed) * p.days))}</b> by ${shortDate(addDays(p.end, -1))}`;
 
     // daily bars
     let chart = '';
