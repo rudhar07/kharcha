@@ -1178,6 +1178,18 @@
         sheet.keepScroll = true; renderSheet(); break;
       }
       case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
+      case 'trip-pick': d.tripId = d.tripId === b.dataset.id ? null : b.dataset.id; sheet.keepScroll = true; renderSheet(); break;
+      case 'trip-new': d.newTrip = true; sheet.keepScroll = true; renderSheet(); { const i = $('#kh-trip-name'); if (i) i.focus(); } break;
+      case 'trip-create': {
+        const i = $('#kh-trip-name');
+        const name = i ? i.value.trim().slice(0, 30) : '';
+        if (name) {
+          const t = { id: uid(), name, ts: Date.now() };
+          S.trips = S.trips || []; S.trips.push(t); save();
+          d.tripId = t.id;
+        }
+        d.newTrip = false; sheet.keepScroll = true; renderSheet(); break;
+      }
       case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
