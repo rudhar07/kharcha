@@ -1561,16 +1561,16 @@
     if (/^[=+\-@]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
-  function exportCsv() {
+  function exportCsv(list, name) {
     const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled', 'Trip'];
-    const rows = sorted(S.entries).reverse().map((e) => [
+    const rows = sorted(list || S.entries).reverse().map((e) => [
       e.date, catOf(e.catId).name, e.note, e.total, e.custom ? 'custom' : e.split, e.share, MODES[e.mode] || '',
       e.paidAll ? 'Me' : e.iOwe ? 'Friend' : (e.custom || e.split > 1 ? 'Each their own' : 'Me'),
       e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
       e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '',
     ]);
     const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
-    download(`kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
+    download(name || `kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
   }
 
   /* ================= theme ================= */
@@ -1710,6 +1710,12 @@
         break;
       }
       case 'recap': shareRecap(); break;
+      case 'range-quick': ui.range = rangeQuick(b.dataset.k); render(); break;
+      case 'range-csv': {
+        const p = period('range', 0);
+        exportCsv(inRange(p.from, p.to), `kharcha-${p.from}-to-${ymd(addDays(p.end, -1))}.csv`);
+        break;
+      }
       case 'goal-new':
         dropUndo();
         sheet = { type: 'goal', g: { edit: true, emoji: '🎯', name: '', targetStr: '', by: '' } };
@@ -1808,6 +1814,15 @@
     if (sheet && sheet.d && t.dataset.field === 'date') {
       const v = t.value && t.value <= ymd(today0()) ? t.value : ymd(today0());
       sheet.d.date = v; sheet.keepScroll = true; renderSheet(); return;
+    }
+    if (t.dataset.range && ui.range) {
+      const td = ymd(today0());
+      let v = t.value;
+      if (!v) { render(); return; }
+      if (v > td) v = td;
+      ui.range[t.dataset.range] = v;
+      if (ui.range.from > ui.range.to) { if (t.dataset.range === 'from') ui.range.to = v; else ui.range.from = v; }
+      render(); return;
     }
     if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
     if (t.dataset.set === 'remindAt') {
