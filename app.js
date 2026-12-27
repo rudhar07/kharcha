@@ -1188,7 +1188,9 @@
         const src = S.entries.find((x) => x.id === b.dataset.id);
         if (!src) break;
         const snap = JSON.stringify(S);
-        S.entries.push({ ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false });
+        const copy = { ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false };
+        delete copy.recurringId;
+        S.entries.push(copy);
         commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
       case 'remind': {
