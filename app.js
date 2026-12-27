@@ -168,6 +168,14 @@
     if (n) save();
     return n;
   }
+  const tripOf = (id) => (S.trips || []).find((t) => t.id === id);
+  // keep tagging the trip you used in the last 3 days, so a Goa trip needs one tap to start
+  function activeTripId() {
+    const since = Date.now() - 3 * 864e5;
+    const last = S.entries.filter((e) => e.tripId && e.ts > since).sort((a, b) => b.ts - a.ts)[0];
+    const t = last && tripOf(last.tripId);
+    return t && !t.closed ? t.id : null;
+  }
   const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || '?';
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
