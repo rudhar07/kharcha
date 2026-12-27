@@ -267,6 +267,33 @@
       </svg><span>Last 7 days</span></button>`;
   }
 
+  /* ----- saving goals ----- */
+  const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
+  function goalPace(g, saved) {
+    if (saved >= g.target) return g.done ? `Reached on ${shortDate(new Date(g.done))} 🎉` : 'Reached 🎉';
+    const left = r2(g.target - saved);
+    if (!g.by) return `${money(left)} to go`;
+    const days = dayDiff(parseYmd(g.by), today0());
+    if (days < 0) return `${money(left)} to go · target date passed`;
+    const weeks = Math.max(1, Math.ceil((days + 1) / 7));
+    return `${money(left)} to go · ${money(Math.ceil(left / weeks))} a week to make it by ${shortDate(parseYmd(g.by))}`;
+  }
+  function ring(pct, size, stroke, inner) {
+    const h = size / 2, r = (size - stroke) / 2, c = +(2 * Math.PI * r).toFixed(1);
+    const off = +(c * (1 - Math.max(0, Math.min(1, pct)))).toFixed(1);
+    return `<span class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r}" class="ring-bg" stroke-width="${stroke}"/><circle cx="${h}" cy="${h}" r="${r}" class="ring-fg ${pct >= 1 ? 'full' : ''}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${off}" style="--full:${c}" transform="rotate(-90 ${h} ${h})"/></svg><span class="ring-in">${inner}</span></span>`;
+  }
+  function goalsHome() {
+    const gs = S.goals || [];
+    if (!gs.length) {
+      return S.entries.length >= 5 ? `<button class="card goal-start" data-act="goal-new"><span class="em">🎯</span><span class="grow"><b>Start a saving goal</b><span class="sub" style="display:block;margin:0">Goa trip, a new phone, an emergency fund…</span></span>${ICON.chev}</button>` : '';
+    }
+    return `<div class="h3-row"><h3>Saving goals</h3><button class="link" data-act="goal-new">+ New goal</button></div><div class="goals">${gs.map((g) => {
+      const saved = goalSaved(g), pct = saved / g.target;
+      return `<button class="card goal ${pct >= 1 ? 'done' : ''}" data-act="goal-open" data-id="${g.id}">${ring(pct, 56, 6, `<span class="ring-e">${esc(g.emoji)}</span>`)}<span class="grow"><b>${esc(g.name)}</b><span class="num gl">${money(Math.round(saved))} <span class="label">of ${money(g.target)} · ${Math.min(100, Math.floor(pct * 100))}%</span></span><span class="sub gs">${goalPace(g, saved)}</span></span>${ICON.chev}</button>`;
+    }).join('')}</div>`;
+  }
+
   // days in a row with at least one entry, up to today (or yesterday if today is still empty)
   function logStreak() {
     const days = new Set(S.entries.map((e) => e.date));
@@ -399,6 +426,7 @@
       </div>
       ${new Date().getHours() >= 20 && !todayCount && S.entries.length ? `<button class="card nudge" data-act="add"><span class="em">🌙</span><span class="grow"><b>Nothing logged today</b><span class="sub" style="display:block;margin:0">Any auto, chai or food to add before bed?</span></span><span class="nudge-plus">+</span></button>` : ''}
       ${weekly}
+      ${goalsHome()}
       ${quick}
       ${list}`;
   }
