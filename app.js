@@ -245,6 +245,7 @@
     const ws = weekStart(t), ms = monthStart(t), me = new Date(t.getFullYear(), t.getMonth() + 1, 1);
     const week = sumRange(ymd(ws), ymd(addDays(ws, 7)));
     const month = sumRange(ymd(ms), ymd(me));
+    const tile = (v) => (v >= 10000 ? Math.round(v) : v); // big tile totals drop the paise so they fit
 
     let budget = '';
     const B = Number(S.settings.budget) || 0;
