@@ -1253,6 +1253,39 @@
     commit(snap, msg);
   }
 
+  /* ================= milestones worth a celebration ================= */
+  function markCel(key) {
+    S.settings.cel = (S.settings.cel || []).concat(key).slice(-60);
+    save();
+  }
+  function checkMilestones() {
+    if (sheet || $('#party') || ui.tab !== 'home') return;
+    const cel = S.settings.cel || [];
+    const t = today0(), td = ymd(t);
+    // logging streaks: 7, 14, 30 days and so on, once each time you reach one
+    const s = logStreak();
+    if ([7, 14, 30, 50, 100, 200, 365].includes(s) && S.entries.some((e) => e.date === td)) {
+      const key = `streak${s}:${td}`;
+      if (!cel.includes(key)) {
+        markCel(key);
+        celebrate('🔥', `${s}-day streak!`, s === 7 ? 'A full week of logging, every single day' : `You've logged your kharcha every day for ${s} days`);
+        return;
+      }
+    }
+    // last month came in under the monthly budget
+    const B = Number(S.settings.budget) || 0;
+    if (B > 0) {
+      const ms = monthStart(t), pm = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+      const key = `budget:${ymd(pm).slice(0, 7)}`;
+      const first = S.entries.reduce((m, e) => (e.date < m ? e.date : m), '9999');
+      if (!cel.includes(key) && first <= ymd(addDays(pm, 7))) {
+        markCel(key);
+        const spent = sumRange(ymd(pm), ymd(ms));
+        if (spent <= B) celebrate('🏆', `Under budget in ${MONTH[pm.getMonth()]}!`, `Spent ${money(Math.round(spent))} of ${money(B)} · ${money(Math.round(B - spent))} left over`);
+      }
+    }
+  }
+
   /* ================= saving goal actions ================= */
   function saveGoal() {
     const g = sheet.g;
