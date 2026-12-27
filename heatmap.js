@@ -69,10 +69,11 @@
 
   function compact(n) {
     n = Math.round(n);
-    if (n < 1000) return '₹' + n;
+    var sym = (window.KharchaCur && window.KharchaCur.sym) || '₹';
+    if (n < 1000) return sym + n;
     var k = n / 1000;
     var s = k >= 100 ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, '');
-    return '₹' + s + 'k';
+    return sym + s + 'k';
   }
 
   // sqrt scaling relative to the month's max, so one huge day doesn't wash out the rest
@@ -161,7 +162,7 @@
       out += '<button type="button" class="hy-m' + (m === current ? ' hy-cur' : '') + '" data-act="heat-month" data-m="' + m + '"' +
         ' aria-label="' + label + '"' + (m === current ? ' aria-current="true"' : '') + '>' +
         '<span class="hy-top" aria-hidden="true"><span class="hy-name">' + MONTHS[m] + '</span>' +
-        '<span class="hy-tot' + (tot > 0 ? '' : ' hy-nil') + '">' + (tot > 0 ? compact(tot) : futureMonth ? '' : '₹0') + '</span></span>' +
+        '<span class="hy-tot' + (tot > 0 ? '' : ' hy-nil') + '">' + (tot > 0 ? compact(tot) : futureMonth ? '' : compact(0)) + '</span></span>' +
         '<span class="hy-grid" aria-hidden="true">';
       for (var i = 0; i < lead; i++) out += '<i class="hy-b"></i>';
       for (d = 1; d <= days; d++) {
