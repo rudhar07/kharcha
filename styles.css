@@ -409,6 +409,11 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .amount { font-size: 54px; }
   .keypad button { height: 56px; }
 }
+/* ---------- swipe hint ---------- */
+.item.swipe-hint { position: relative; animation: swipeHint 1.8s cubic-bezier(.3,.7,.3,1) both; }
+.item.swipe-hint::after { content: "← Swipe to delete · hold to copy"; position: absolute; top: 0; bottom: 0; left: 100%; width: 100vw; display: flex; align-items: center; padding-left: 14px; background: var(--bad); color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; }
+@keyframes swipeHint { 0%, 100% { transform: none; } 25%, 70% { transform: translateX(-230px); } }
+
 /* ---------- saving goals ---------- */
 .h3-row { display: flex; align-items: baseline; justify-content: space-between; }
 .h3-row .link { color: var(--accent); font-weight: 700; font-size: 14px; padding: 8px 4px; }
