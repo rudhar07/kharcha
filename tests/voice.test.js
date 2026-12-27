@@ -1,0 +1,154 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const V = require('../voice.js');
+
+const NAMES = [['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
+  ['🛍️', 'Shopping'], ['🎬', 'Fun'], ['💡', 'Bills'], ['💊', 'Health'], ['📦', 'Other']];
+const CATS = NAMES.map(([emoji, name]) => ({ id: name.toLowerCase(), emoji, name }));
+const p = (text, extra) => V.parse(text, Object.assign({ categories: CATS }, extra));
+
+function is(text, want, extra) {
+  test(JSON.stringify(text), () => {
+    const got = p(text, extra);
+    assert.ok(got, 'expected a parse');
+    for (const k of Object.keys(want)) assert.deepEqual(got[k], want[k], `${k} of ${JSON.stringify(text)}`);
+  });
+}
+
+// the headline examples
+is('auto 197 split 2', { amount: 197, split: 2, catId: 'auto', note: '' });
+is('one ninety seven auto divided by two', { amount: 197, split: 2, catId: 'auto', note: '' });
+is('uber 340', { amount: 340, split: 1, catId: 'cab', note: 'Uber' });
+is('chai 20', { amount: 20, split: 1, catId: 'chai', note: '' });
+is('lunch with rahul 600 between 3', { amount: 600, split: 3, catId: 'food', note: 'Lunch with rahul' });
+is('do sau auto', { amount: 200, split: 1, catId: 'auto' });
+is('groceries 1,240.50', { amount: 1240.5, split: 1, catId: 'groceries', note: '' });
+is('120 plus 77 food', { amount: 197, catId: 'food', note: '' });
+is('half of 300 cab', { amount: 300, split: 2, catId: 'cab', note: '' });
+is('biryani at paradise 450 split 3', { amount: 450, split: 3, catId: 'food', note: 'Biryani at paradise' });
+
+// amounts
+is('rs 197 auto', { amount: 197 });
+is('₹197 metro', { amount: 197, catId: 'metro' });
+is('Rs.250 chai', { amount: 250 });
+is('197 rupees cab', { amount: 197, note: '' });
+is('98.5 for chai', { amount: 98.5, split: 1 });
+is('two hundred for medicines', { amount: 200, catId: 'health' });
+is('fifteen hundred shopping', { amount: 1500, catId: 'shopping' });
+is('two thousand five hundred rent', { amount: 2500, catId: 'bills', note: 'Rent' });
+is('two hundred and fifty pizza', { amount: 250, catId: 'food' });
+is('fifty chai', { amount: 50, catId: 'chai' });
+is('pachas chai', { amount: 50, catId: 'chai' });
+is('sau rupaye auto', { amount: 100 });
+is('dedh sau ka chai', { amount: 150, catId: 'chai' });
+is('2k flipkart', { amount: 2000, catId: 'shopping', note: 'Flipkart' });
+is('1,00,000 rent', { amount: 100000 });
+is('2 samosa 40', { amount: 40, note: '2 samosa' });
+is('120 + 77', { amount: 197 });
+is('twenty five auto', { amount: 25 });
+is('two fifty cab', { amount: 250 });
+
+// splits
+is('dinner 900 split by 3', { amount: 900, split: 3 });
+is('cab 400 for 2 people', { amount: 400, split: 2, note: '' });
+is('dinner for two 1200', { amount: 1200, split: 2, note: 'Dinner' });
+is('chai for 20', { amount: 20, split: 1 });
+is('movie 600 ÷2', { amount: 600, split: 2, catId: 'fun', note: 'Movie' });
+is('movie 600 /3', { amount: 600, split: 3 });
+is('aadha 300 auto', { amount: 300, split: 2 });
+is('pizza 800 split 4 ways', { amount: 800, split: 4, note: 'Pizza' });
+is('cab 200 split 99', { split: 50 });
+is('auto 80', { split: 1 });
+is('food 500 split', { amount: 500, split: 2 });
+is('taxi 450 between three people', { amount: 450, split: 3, catId: 'cab', note: 'Taxi' });
+
+// categories
+is('autos 60', { catId: 'auto', note: '' });
+is('🛺 90', { catId: 'auto' });
+is('coffee at blue tokai 320', { catId: 'chai', note: 'Coffee at blue tokai' });
+is('jio recharge 299', { catId: 'bills' });
+is('something weird 100', { catId: null, note: 'Something weird' });
+is('paradise 450', { catId: 'food-guess' }, { guess: (t) => (/paradise/i.test(t) ? 'food-guess' : null) });
+test('synonym wins over guess', () => {
+  assert.equal(p('uber 340', { guess: () => 'mine' }).catId, 'cab');
+});
+test('category missing from the list -> catId null', () => {
+  const noCab = CATS.filter((c) => c.name !== 'Cab');
+  const r = V.parse('uber 340', { categories: noCab });
+  assert.equal(r.amount, 340);
+  assert.equal(r.catId, null);
+  assert.equal(r.note, 'Uber');
+});
+test('custom category names match', () => {
+  const cats = [{ id: 'x1', emoji: '🐶', name: 'Dog food' }, { id: 'x2', emoji: '🍔', name: 'Food' }];
+  assert.equal(V.parse('dog food 700', { categories: cats }).catId, 'x1');
+});
+
+// no amount
+test('"nothing here" -> null', () => assert.equal(p('nothing here'), null));
+test('empty -> null', () => { assert.equal(p(''), null); assert.equal(p(null), null); });
+test('just a split -> null', () => assert.equal(p('auto split'), null));
+test('note capped at 60 chars', () => {
+  const r = p('auto 50 ' + 'very long words here '.repeat(10));
+  assert.ok(r.note.length <= 60);
+});
+
+// speech wrapper
+test('supported() false without SpeechRecognition', () => assert.equal(V.supported(), false));
+test('listen() without support reports unsupported then ends', async () => {
+  const seen = [];
+  const h = V.listen({ onError: (c) => seen.push(c), onEnd: () => seen.push('end') });
+  assert.equal(typeof h.stop, 'function');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(seen, ['unsupported', 'end']);
+});
+
+function fakeRecognition() {
+  const made = [];
+  class R { constructor() { made.push(this); } start() { this.started = true; } stop() { this.stopped = true; this.onend && this.onend(); } }
+  return { R, made };
+}
+test('listen() picks the first alternative with an amount', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.webkitSpeechRecognition = R;
+  try {
+    assert.equal(V.supported(), true);
+    const out = [];
+    V.listen({ onResult: (t) => out.push(t), onError: (c) => out.push('err:' + c), onEnd: () => out.push('end') });
+    const rec = made[0];
+    assert.equal(rec.lang, 'en-IN');
+    assert.equal(rec.interimResults, false);
+    assert.equal(rec.maxAlternatives, 3);
+    rec.onresult({ resultIndex: 0, results: [[{ transcript: 'order key' }, { transcript: 'auto 197' }, { transcript: 'auto 190' }]] });
+    rec.onend();
+    assert.deepEqual(out, ['auto 197', 'end']);
+  } finally { delete globalThis.webkitSpeechRecognition; }
+});
+test('listen() maps errors', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.SpeechRecognition = R;
+  try {
+    const codes = [];
+    for (const e of ['not-allowed', 'service-not-allowed', 'no-speech', 'network', 'language-not-supported', 'bad-grammar']) {
+      V.listen({ onError: (c) => codes.push(c) });
+      made[made.length - 1].onerror({ error: e });
+    }
+    assert.deepEqual(codes, ['denied', 'denied', 'nothing', 'network', 'unsupported', 'other']);
+  } finally { delete globalThis.SpeechRecognition; }
+});
+test('listen() with no result reports nothing; own stop() swallows aborted', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.SpeechRecognition = R;
+  try {
+    const out = [];
+    const h = V.listen({ onError: (c) => out.push(c), onEnd: () => out.push('end') });
+    h.stop();
+    assert.deepEqual(out, ['nothing', 'end']);
+    const out2 = [];
+    const h2 = V.listen({ onError: (c) => out2.push(c), onEnd: () => out2.push('end') });
+    made[1].stop = function () { this.onerror({ error: 'aborted' }); this.onend(); };
+    h2.stop();
+    assert.deepEqual(out2, ['nothing', 'end']);
+  } finally { delete globalThis.SpeechRecognition; }
+});
