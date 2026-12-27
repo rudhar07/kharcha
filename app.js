@@ -1135,6 +1135,23 @@
     ].filter(Boolean).join('\n');
   }
 
+  /* ================= daily reminder (calendar alarm, works on every phone) ================= */
+  function reminderIcs() {
+    const [hh, mm] = (S.settings.remindAt || '22:00').split(':');
+    const t = today0();
+    const day = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}`;
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const url = location.origin + location.pathname;
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kharcha//Daily reminder//EN', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT', `UID:kharcha-daily-${Date.now()}@kharcha`, `DTSTAMP:${stamp}`,
+      `DTSTART:${day}T${hh}${mm}00`, 'DURATION:PT5M', 'RRULE:FREQ=DAILY',
+      "SUMMARY:Log today's kharcha", `DESCRIPTION:Takes 10 seconds: ${url}`, `URL:${url}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', "DESCRIPTION:Log today's kharcha", 'TRIGGER:PT0M', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR',
+    ].join('\r\n');
+  }
+
   /* ================= data ================= */
   function download(name, text, type) {
     const a = document.createElement('a');
