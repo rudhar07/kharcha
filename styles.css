@@ -368,6 +368,9 @@ body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 .item.flash { animation: flash 1.5s ease-out; }
 body.empty-app #fab { animation: pulse 1.8s ease-out infinite; }
 
+.card, .chip, .btn, .seg button, .splits button, .cat-grid button, .icon-btn, .spark { transition: transform .12s ease, background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active, .splits button:active, .spark:active { transform: scale(.97); }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
