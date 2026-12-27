@@ -337,6 +337,17 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } }
 
+/* ---------- motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes slideL { from { opacity: 0; transform: translateX(32px); } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes growY { from { transform: scaleY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.86); } }
+@keyframes bump { 50% { transform: scale(1.06); } }
+@keyframes flash { from { background: var(--accent-soft); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70% { box-shadow: 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
