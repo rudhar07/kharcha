@@ -202,6 +202,55 @@
     return `<button class="chip cat-hint" data-act="cat-switch" data-id="${g}">Looks like ${esc(c.emoji)} ${esc(c.name)} · switch</button>`;
   }
 
+  /* ----- favourites: a place you go often, with its usual amount and split ----- */
+  const favKey = (s) => String(s || '').trim().toLowerCase();
+  function favList() {
+    const pinned = (S.favs || []).filter((f) => !catOf(f.catId).archived).map((f) => ({ ...f, pinned: true }));
+    const have = new Set(pinned.map((f) => favKey(f.name)));
+    // descriptions used 3+ times in the last 90 days become suggestions, using the latest amount
+    const from = ymd(addDays(today0(), -90)), m = new Map();
+    S.entries.forEach((e) => {
+      const k = favKey(e.note);
+      if (!k || e.date < from || have.has(k) || catOf(e.catId).archived) return;
+      const x = m.get(k) || { n: 0, e };
+      x.n++; if (e.ts > x.e.ts) x.e = e;
+      m.set(k, x);
+    });
+    const auto = [...m.values()].filter((x) => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, 4)
+      .map(({ e }) => ({ id: `a-${e.id}`, name: e.note, catId: e.catId, total: e.total, split: e.split, share: e.share, mode: e.mode, custom: e.custom, parts: e.parts }));
+    return pinned.concat(auto).slice(0, 8);
+  }
+  const favChip = (f) => `<button class="chip fav-chip" data-act="fav-add" data-id="${f.id}">${f.pinned ? '⭐ ' : ''}${esc(catOf(f.catId).emoji)} ${esc(f.name)} <span class="num">${money(f.total)}${f.custom ? ` · ${money(f.share)}` : f.split > 1 ? ` ÷ ${f.split}` : ''}</span></button>`;
+  function addFromFav(id, date) {
+    const f = favList().find((x) => x.id === id);
+    if (!f) return;
+    const snap = JSON.stringify(S);
+    const e = {
+      id: uid(), ts: Date.now(), date: date || ymd(today0()), total: f.total, split: f.split, share: f.share, catId: f.catId, mode: f.mode,
+      note: f.name, paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false,
+    };
+    if (f.custom) e.custom = f.custom;
+    if (f.parts) e.parts = f.parts.slice();
+    const trip = activeTripId();
+    if (trip) e.tripId = trip;
+    S.entries.push(e);
+    flash(e.id);
+    buzz(15);
+    if (sheet) { sheet.done = true; closeSheet(); }
+    commit(snap, `Added ${money(e.share)} · ${f.name}${e.date !== ymd(today0()) ? ` · ${dayLabel(e.date)}` : ''}`);
+  }
+  function saveFav(entry, on) {
+    const k = favKey(entry.note || catOf(entry.catId).name);
+    S.favs = (S.favs || []).filter((f) => favKey(f.name) !== k);
+    if (!on) return;
+    const f = { id: uid(), name: entry.note || catOf(entry.catId).name, catId: entry.catId, total: entry.total, split: entry.split, share: entry.share, mode: entry.mode };
+    if (entry.custom) f.custom = entry.custom;
+    if (entry.parts) f.parts = entry.parts.slice();
+    S.favs.unshift(f);
+    S.favs = S.favs.slice(0, 20);
+  }
+  const isFav = (d) => (S.favs || []).some((f) => favKey(f.name) === favKey(d.note || (d.catId ? catOf(d.catId).name : '')));
+
   /* ----- saving goals ----- */
   const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
   function goalPace(g, saved) {
