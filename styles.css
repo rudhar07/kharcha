@@ -202,6 +202,9 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 
 .person .item .amt { flex: none; font-weight: 700; margin-right: 4px; }
 
+.paste-btn { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 99px; }
+.paste-btn:active { background: var(--press); }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
