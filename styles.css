@@ -412,6 +412,16 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+/* ---------- voice ---------- */
+#fab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.amt-tools { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+#listen { position: fixed; inset: 0; z-index: 190; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fadeIn .2s ease both; }
+#listen.out { opacity: 0; transition: opacity .25s ease; }
+.listen-card { text-align: center; display: grid; gap: 6px; justify-items: center; }
+.listen-card .mic { width: 96px; height: 96px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 42px; animation: pulse 1.4s ease-out infinite; margin-bottom: 8px; }
+.listen-card b { font-size: 20px; }
+.listen-card span { color: var(--muted); font-size: 15px; }
+.listen-card small { color: var(--muted); font-size: 12px; margin-top: 10px; }
 .fav-toggle { margin-top: 10px; height: 36px; font-size: 14px; }
 .fav-toggle.on { border-color: #E0A100; background: color-mix(in srgb, #F2C14E 22%, var(--card)); color: var(--ink); }
 .fav-row { margin-top: 12px; justify-content: center; max-height: 96px; overflow-y: auto; }
