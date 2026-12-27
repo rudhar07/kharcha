@@ -1712,6 +1712,12 @@
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
+      case 'heat-view': ui.heatYear = b.dataset.v === 'y'; render(); break;
+      case 'heat-month': {
+        const t = today0(), yr = period('month', ui.statsOffset).start.getFullYear();
+        ui.statsOffset = Math.min(0, (yr - t.getFullYear()) * 12 + Number(b.dataset.m) - t.getMonth());
+        ui.heatYear = false; ui.enter = true; render(); break;
+      }
       case 'paste': pasteAmount(); break;
       case 'set-date': d.date = b.dataset.date; sheet.keepScroll = true; renderSheet(); break;
       case 'home-date': { const i = $('#kh-home-date'); try { i.showPicker(); } catch (e) { i.focus(); i.click(); } break; }
