@@ -915,6 +915,17 @@
     if (d.custom) { entry.custom = d.custom; if (d.custom === 'shares') entry.parts = [d.partsMe, d.partsOthers]; }
     const snap = JSON.stringify(S);
     sheet.done = true;
+    if (!d.id && d.repeat) {
+      const day = Math.min(28, parseYmd(entry.date).getDate());
+      const rule = {
+        id: uid(), catId: entry.catId, total, split: entry.split, share, mode: entry.mode, note: entry.note,
+        paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day, next: nextMonthly(entry.date, day),
+      };
+      if (entry.custom) rule.custom = entry.custom;
+      entry.recurringId = rule.id;
+      S.recurring = S.recurring || [];
+      S.recurring.push(rule);
+    }
     const i = S.entries.findIndex((e) => e.id === entry.id);
     if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
     const cat = S.categories.find((c) => c.id === d.catId);
