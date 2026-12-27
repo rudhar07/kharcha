@@ -1115,7 +1115,8 @@
     if (copy.tripId && copy.tripId !== activeTripId()) delete copy.tripId;
     S.entries.push(copy);
     flash(copy.id);
-    commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name} for today`);
+    const who = copy.owedBy ? displayName(personKey(copy), copy.owedBy) : 'them';
+    commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name}${copy.paidAll || copy.iOwe ? ` · new balance with ${who}` : ' for today'}`);
   }
 
   /* ================= monthly recap image ================= */
