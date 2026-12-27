@@ -1317,6 +1317,7 @@
         const snap = JSON.stringify(S);
         const copy = { ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false };
         delete copy.recurringId;
+        if (copy.tripId && copy.tripId !== activeTripId()) delete copy.tripId;
         S.entries.push(copy);
         commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
