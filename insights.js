@@ -19,7 +19,7 @@
   }
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); } // b - a in days
-  function money(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+  function money(n) { var c = window.KharchaCur || { sym: '₹', loc: 'en-IN' }; return c.sym + Math.round(n).toLocaleString(c.loc); }
   function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
   function times(x) { var r = Math.round(x * 10) / 10; return (r % 1 ? r.toFixed(1) : String(r)) + 'x'; }
   function isWeekend(d) { var w = d.getDay(); return w === 0 || w === 6; }
