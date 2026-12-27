@@ -451,6 +451,22 @@
       <p class="hint">Closed trips stop showing when you add expenses. Deleting a trip keeps its expenses, just without the tag.</p>`;
   }
 
+  // the 12 months ending at the viewed month, tap one to open it
+  function yearTrend(off) {
+    const t = today0(), months = [];
+    for (let i = 11; i >= 0; i--) {
+      const s = new Date(t.getFullYear(), t.getMonth() + off - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
+      months.push({ o: off - i, label: MON[s.getMonth()][0], full: `${MONTH[s.getMonth()]} ${s.getFullYear()}`, v: sumRange(ymd(s), ymd(e)) });
+    }
+    const max = Math.max(...months.map((m) => m.v), 0);
+    if (!max) return '';
+    const avg = months.filter((m) => m.v).reduce((a, m) => a + m.v, 0) / months.filter((m) => m.v).length;
+    return `<h3>Last 12 months</h3><div class="card">
+      <div class="chart-top"><span>Average ${money(Math.round(avg))} a month</span><span class="num">Peak ${money(Math.round(max))}</span></div>
+      <div class="chart year">${months.map((m, i) => `<button class="b ${m.v ? '' : 'zero'} ${m.o === off ? 'today' : ''}" data-act="goto-month" data-o="${m.o}" aria-label="${m.full}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / max) * 100)}%;--i:${i}"></span><i>${m.label}</i></button>`).join('')}</div>
+    </div>`;
+  }
+
   function statsView() {
     if (ui.statsMode === 'trips') return tripsView();
     const mode = ui.statsMode, off = ui.statsOffset;
