@@ -251,6 +251,47 @@
   }
   const isFav = (d) => (S.favs || []).some((f) => favKey(f.name) === favKey(d.note || (d.catId ? catOf(d.catId).name : '')));
 
+  /* ----- voice add: "auto 197 split 2" ----- */
+  let listening = null;
+  function stopVoice() { if (listening) { try { listening.stop(); } catch (e) { /* already stopped */ } } }
+  function startVoice() {
+    const V = window.KharchaVoice;
+    if (!V || !V.supported()) { toast('Voice needs Chrome on Android or Safari on iPhone'); return; }
+    if (listening) return;
+    buzz(20);
+    const el = document.createElement('div');
+    el.id = 'listen';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="listen-card"><div class="mic">🎤</div><b>Listening…</b><span>Say something like<br>"auto 197 split 2"</span><small>Tap to stop</small></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', stopVoice);
+    listening = V.listen({
+      lang: 'en-IN',
+      onResult: (text) => {
+        const live = S.categories.filter((c) => !c.archived);
+        const r = V.parse(text, { categories: live, guess: guessCat });
+        if (!r) { toast(`Heard "${text}" but no amount in it`); return; }
+        voiceEntry(r, text);
+      },
+      onError: (code) => {
+        const msg = { denied: 'Allow the microphone to add by voice', nothing: "Didn't catch that. Try again", network: 'Voice needs a connection on this phone', unsupported: 'Voice is not available here' }[code] || 'Voice stopped. Try again';
+        toast(msg);
+      },
+      onEnd: () => { listening = null; el.classList.add('out'); setTimeout(() => el.remove(), 250); },
+    });
+  }
+  function voiceEntry(r, heard) {
+    if (!sheet || sheet.type !== 'add' || sheet.d.id) openAdd();
+    const d = sheet.d;
+    d.amountStr = String(r.amount);
+    if (r.split > 1) { d.split = r.split; d.splitTouched = true; d.custom = null; }
+    if (r.note) d.note = r.note;
+    if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = catOf(r.catId).lastSplit || 1; }
+    d.step = r.catId ? 3 : 2;
+    renderSheet();
+    toast(`Heard "${heard}"`);
+  }
+
   /* ----- saving goals ----- */
   const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
   function goalPace(g, saved) {
