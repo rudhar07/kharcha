@@ -736,12 +736,28 @@
     });
   }
 
+  // the first time entries show on Home, the top row slides over once to show it can be swiped
+  function maybeSwipeHint() {
+    if (S.settings.swipeHinted || ui.tab !== 'home' || sheet) return;
+    const t = $('#toast');
+    if (t && !t.hidden) return; // wait for a quiet moment, not right after a save
+    const row = $('#view [data-swipe]');
+    if (!row) return;
+    S.settings.swipeHinted = true; save();
+    setTimeout(() => {
+      if (!row.isConnected) return;
+      row.classList.add('swipe-hint');
+      row.addEventListener('animationend', () => row.classList.remove('swipe-hint'), { once: true });
+    }, 700);
+  }
+
   function render() {
     document.body.classList.toggle('settings', ui.tab === 'settings');
     document.body.classList.toggle('empty-app', !S.entries.length);
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
     runCounts();
+    if (ui.tab === 'home') { maybeSwipeHint(); setTimeout(checkMilestones, 600); }
     if (ui.enter) { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); ui.enter = false; }
   }
 
