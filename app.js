@@ -1143,8 +1143,13 @@
       const name = `kharcha-${p.from.slice(0, 7)}.png`;
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: `My ${p.label} kharcha` }).catch(() => {});
-        $('#toast').hidden = true;
+        try {
+          await navigator.share({ files: [file], title: `My ${p.label} kharcha` });
+          $('#toast').hidden = true;
+        } catch (err) {
+          if (err && err.name === 'AbortError') $('#toast').hidden = true; // you closed the share sheet
+          else { download(name, blob, 'image/png'); toast('Recap image downloaded'); }
+        }
       } else {
         download(name, blob, 'image/png');
         toast('Recap image downloaded');
