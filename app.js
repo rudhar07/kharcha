@@ -279,8 +279,11 @@
     let collect = '';
     const p = pending();
     if (p.length) {
-      const get = r2(p.filter((e) => e.paidAll).reduce((a, e) => a + e.owedAmt, 0));
-      const owe = r2(p.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
+      // net each person first, like the Balances sheet does
+      const nets = new Map();
+      p.forEach((e) => { const k = personKey(e); nets.set(k, r2((nets.get(k) || 0) + (e.paidAll ? e.owedAmt : -e.owedAmt))); });
+      const get = r2([...nets.values()].filter((v) => v > 0).reduce((a, v) => a + v, 0));
+      const owe = r2(-[...nets.values()].filter((v) => v < 0).reduce((a, v) => a + v, 0));
       const people = new Set(p.map(personKey)).size;
       collect = `<button class="card collect" data-act="collect">
         <span class="em">🤝</span>
