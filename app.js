@@ -45,6 +45,7 @@
     left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6z"/><path d="M13 10l4 4M17 10l-4 4"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .9a4.6 4.6 0 0 1-2.3-2.3l.9-1-1-2z"/></svg>',
     chev: '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   };
 
@@ -89,6 +90,7 @@
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
         lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
+        upi: str(st.upi, 60).trim(),
       },
     };
   }
@@ -376,6 +378,12 @@
         <p class="hint">Tap an emoji to change it. Removing a category keeps your past entries.</p>
       </div>
 
+      <h3>Your UPI ID</h3>
+      <div class="card">
+        <label class="field"><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. yourname@okaxis" data-set="upi" maxlength="60" value="${esc(S.settings.upi || '')}"></label>
+        <p class="hint">Optional. Added to WhatsApp reminders from To collect, so friends know where to pay.</p>
+      </div>
+
       <h3>Look</h3>
       <div class="seg">
         ${['auto', 'light', 'dark'].map((t) => `<button class="${S.settings.theme === t ? 'on' : ''}" data-act="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
@@ -563,7 +571,7 @@
     for (const [k, g] of groups) {
       const tot = r2(g.items.reduce((a, e) => a + e.owedAmt, 0));
       body += `<div class="person">
-        <div class="person-head"><b>${esc(g.name)} · <span class="num">${money(tot)}</span></b>${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">All paid</button>` : ''}</div>
+        <div class="person-head"><b>${esc(g.name)} · <span class="num">${money(tot)}</span></b><span class="ph-btns"><button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">All paid</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
           return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
@@ -712,6 +720,26 @@
     el.hidden = true; el._undo = null;
   }
 
+  /* ================= WhatsApp reminder ================= */
+  function remindText(k) {
+    const items = sorted(pending().filter((e) => ((e.owedBy || '').trim().toLowerCase() || '?') === k)).reverse();
+    if (!items.length) return null;
+    const name = k === '?' ? '' : items[0].owedBy.trim();
+    const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0));
+    const lines = items.map((e) => {
+      const what = e.note || catOf(e.catId).name;
+      const when = dayLabel(e.date);
+      return `• ${what} (${when === 'Today' || when === 'Yesterday' ? when.toLowerCase() : when}): ${money(e.owedAmt)}`;
+    });
+    const upi = (S.settings.upi || '').trim();
+    return [
+      `Hey${name ? ' ' + name : ''}! Quick reminder about the money from our split${items.length > 1 ? 's' : ''}:`,
+      ...lines,
+      items.length > 1 ? `Total: ${money(tot)}` : '',
+      upi ? `UPI me at ${upi} whenever you can 🙂` : 'Send it on UPI whenever you can 🙂',
+    ].filter(Boolean).join('\n');
+  }
+
   /* ================= data ================= */
   function download(name, text, type) {
     const a = document.createElement('a');
@@ -823,6 +851,11 @@
         S.entries.push({ ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false });
         commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
+      case 'remind': {
+        const text = remindText(b.dataset.k);
+        if (text) window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+        break;
+      }
       case 'undo': undo(); break;
       case 'restore-draft':
         $('#toast').hidden = true;
@@ -873,6 +906,11 @@
       const v = t.value && t.value <= ymd(today0()) ? t.value : ymd(today0());
       sheet.d.date = v; sheet.keepScroll = true; renderSheet(); return;
     }
+    if (t.dataset.set === 'upi') {
+      S.settings.upi = t.value.trim().slice(0, 60); save();
+      toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
+      return;
+    }
     if (t.dataset.set === 'budget') {
       S.settings.budget = Math.max(0, Math.round(Number(t.value) || 0)); save();
       toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
@@ -910,7 +948,7 @@
 
   // physical keyboard on the amount step (handy on desktop, harmless on phones)
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.set === 'budget') { ev.target.blur(); return; }
+    if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.set) { ev.target.blur(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
     if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
