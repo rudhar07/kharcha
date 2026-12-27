@@ -872,7 +872,7 @@
           id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date,
           payer: entry.paidAll ? 'me' : entry.iOwe ? 'friend' : 'each', owedBy: entry.owedBy || '', settled: !!entry.settled,
           custom: entry.custom || null, exactStr: entry.custom === 'exact' ? String(entry.share) : '',
-          partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3,
+          partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3, tripId: entry.tripId || null,
         }
         : {
           amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()),
