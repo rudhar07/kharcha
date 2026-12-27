@@ -26,6 +26,8 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 **Seeing**
 - Home: today, this week, this month, a 7-day sparkline and your logging streak.
 - Stats by day, week and month, with a calendar heatmap, a 12-month trend and insights.
+- Custom range: pick any From and To dates (say 26 to 30 Dec) for the total, average a day, categories and every entry, with CSV export.
+- Saving goals with progress rings, the weekly pace to hit a date, and a history of what you put aside.
 - Monthly budget and per-category budgets with warnings at 80%.
 - Shareable monthly recap image.
 - Search by description, category, name, amount or trip.
@@ -33,7 +35,8 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 **Everyday**
 - Monthly repeats for rent, subscriptions and the gym.
 - Daily reminder added to your calendar, plus an evening nudge.
-- Swipe left to delete, with Undo everywhere.
+- Swipe left to delete, with Undo everywhere; a one-time hint shows how.
+- Confetti when you reach a goal, hit a 7, 30 or 100-day streak, or end a month under budget.
 - Light, dark and five accent colours.
 - CSV export, backup and restore.
 
