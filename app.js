@@ -1212,6 +1212,12 @@
         const i = $(`[data-cat-name="${c.id}"]`); if (i) { i.focus(); i.select(); }
         break;
       }
+      case 'rec-del': {
+        const snap = JSON.stringify(S);
+        const r = (S.recurring || []).find((x) => x.id === b.dataset.id);
+        S.recurring = (S.recurring || []).filter((x) => x.id !== b.dataset.id);
+        commit(snap, `Stopped repeating ${r ? r.note || catOf(r.catId).name : 'it'}`); break;
+      }
       case 'cat-del': {
         const snap = JSON.stringify(S);
         const id = b.dataset.id;
