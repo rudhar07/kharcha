@@ -275,6 +275,17 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .owe-box p b { color: var(--accent); }
 
 .person { margin-bottom: 14px; }
+.neg { color: var(--bad); }
+.item .owe.neg { color: var(--bad); }
+.collect .bal { display: flex; gap: 22px; flex-wrap: wrap; }
+.splits { grid-template-columns: repeat(4, 1fr) !important; }
+.splits button { height: 60px; }
+.custom-box { margin-top: 10px; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; text-align: center; }
+.parts .stepper { gap: 10px; margin-top: 6px; }
+.parts .stepper button { width: 40px; height: 40px; font-size: 20px; }
+.parts .stepper b { min-width: 28px; font-size: 20px; }
+.seg.payer button { font-size: 14px; }
 .person-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
 .person-head b { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-btns { display: flex; gap: 6px; flex: none; }
