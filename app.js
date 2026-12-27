@@ -1315,6 +1315,10 @@
         break;
       }
       case 'recap': shareRecap(); break;
+      case 'reminder':
+        download('kharcha-daily-reminder.ics', reminderIcs(), 'text/calendar;charset=utf-8');
+        toast('Open the file and tap Add to put it in your calendar');
+        break;
       case 'undo': undo(); break;
       case 'restore-draft':
         $('#toast').hidden = true;
