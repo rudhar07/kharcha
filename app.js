@@ -139,7 +139,7 @@
         ? `<span class="owe done">Collected</span>`
         : `<span class="owe">+${money(e.owedAmt)} to collect</span>`;
     }
-    return `<button class="item" data-act="edit" data-id="${e.id}">
+    return `<button class="item" data-act="edit" data-id="${e.id}" data-swipe="1">
       <span class="em">${esc(c.emoji)}</span>
       <span class="grow"><span class="t">${esc(c.name)}</span>${e.note ? `<span class="desc">${esc(e.note)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></span>
       <span class="amt num">${money(e.share)}${owe}</span>
@@ -746,7 +746,25 @@
     if (cat) cat.lastSplit = d.split;
     S.settings.lastMode = d.mode;
     closeSheet();
+    buzz();
     commit(snap, i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`);
+  }
+
+  const buzz = (ms = 12) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* no haptics */ } };
+  function deleteEntry(id) {
+    const e = S.entries.find((x) => x.id === id);
+    if (!e) return;
+    const snap = JSON.stringify(S);
+    S.entries = S.entries.filter((x) => x.id !== id);
+    buzz(18);
+    commit(snap, `Deleted ${money(e.share)} · ${catOf(e.catId).name}`);
+  }
+  function duplicateEntry(id) {
+    const src = S.entries.find((x) => x.id === id);
+    if (!src) return;
+    const snap = JSON.stringify(S);
+    S.entries.push({ ...src, id: uid(), ts: Date.now(), date: ymd(today0()), settled: false });
+    commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name} for today`);
   }
 
   /* ================= toast + undo ================= */
@@ -1035,6 +1053,12 @@
   if (history.state && history.state.kh) history.replaceState(null, '');
   applyTheme();
   render();
+  if (window.KharchaGestures) {
+    window.KharchaGestures.attach($('#view'), {
+      onSwipeDelete: (el) => deleteEntry(el.dataset.id),
+      onLongPress: (el) => duplicateEntry(el.dataset.id),
+    });
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
