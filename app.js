@@ -506,7 +506,7 @@
           ${d.paidAll ? `<div class="owe-box">
             <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="Who owes you? (optional)" list="kh-names" maxlength="40" autocomplete="off">
             <datalist id="kh-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
-            <p>${d.split === 2 ? `They owe you <b class="num">${money(others)}</b>` : `Each owes <b class="num">${money(share)}</b> · <b class="num">${money(others)}</b> in total`}</p>
+            <p>${d.split === 2 ? `They owe you <b class="num">${money(others)}</b>` : `The others owe you <b class="num">${money(others)}</b> · about ${money(share)} each`}</p>
           </div>` : ''}
         </div>` : ''}
 
