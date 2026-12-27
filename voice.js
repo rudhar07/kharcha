@@ -1,0 +1,398 @@
+/* Kharcha voice add: speech -> text in the browser (no server), then text -> entry fields.
+   KharchaVoice.supported() -> boolean
+   KharchaVoice.listen({ lang, onResult(text), onError(code), onEnd() }) -> { stop() }
+     error codes: 'denied' | 'nothing' | 'network' | 'unsupported' | 'other'
+   KharchaVoice.parse(text, { categories: [{ id, name, emoji }], guess(text) -> catId|null })
+     -> { amount, split, catId, note } or null when no amount is heard.
+   Pure parsing, no dependencies. */
+(function (root) {
+  'use strict';
+
+  // ---------- number words ----------
+  var SMALL = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    // Hinglish
+    ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, che: 6,
+    saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, baarah: 12, terah: 13, chaudah: 14,
+    pandrah: 15, solah: 16, satrah: 17, atharah: 18, unnis: 19, bees: 20, tees: 30, chalis: 40,
+    chaalis: 40, pachas: 50, pachaas: 50, saath: 60, sattar: 70, assi: 80, nabbe: 90, nabbey: 90,
+    dedh: 1.5, dhai: 2.5, dhaai: 2.5, sava: 1.25,
+  };
+  // Words that are also ordinary words ("do", "saath" = with): numbers only before sau/hundred/thousand.
+  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, che: 1, sava: 1, dedh: 1, dhai: 1, dhaai: 1, a: 1 };
+  var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, k: 1000, lakh: 100000, lakhs: 100000, lac: 100000 };
+
+  function kindOf(v) {
+    if (v < 10) return 'ones';
+    if (v < 20) return 'teen';
+    if (v < 100 && v % 10 === 0) return 'tens';
+    if (v < 100) return 'compound';
+    return 'big';
+  }
+
+  function wordAt(toks, i) {
+    var t = toks[i];
+    var m = /^(\d+(?:\.\d+)?)(k)?$/.exec(t);
+    if (m) {
+      var v = parseFloat(m[1]) * (m[2] ? 1000 : 1);
+      return { v: v, kind: kindOf(v), digit: true };
+    }
+    var nextScale = toks[i + 1] != null && SCALE[toks[i + 1]] != null;
+    if (t === 'a' && nextScale) return { v: 1, kind: 'ones' };
+    if (Object.prototype.hasOwnProperty.call(SMALL, t)) {
+      if (AMBIGUOUS[t] && !nextScale) return null;
+      return { v: SMALL[t], kind: kindOf(SMALL[t]) };
+    }
+    return null;
+  }
+
+  // Longest number phrase starting at i, not crossing blocked tokens. -> { value, end } | null
+  function readNumber(toks, i, blocked) {
+    var total = 0, cur = 0, last = null, lastDigit = false, lastScale = Infinity, colloq = false, j = i;
+    while (j < toks.length && !blocked[j]) {
+      var t = toks[j];
+      if (t === 'and' && last === 'scale' && j + 1 < toks.length && !blocked[j + 1] && wordAt(toks, j + 1)) { j++; continue; }
+      var w = wordAt(toks, j);
+      var sc = SCALE[t];
+      if (w) {
+        if (last === null || last === 'scale') {
+          if (last === 'scale' && w.v >= lastScale) break;
+          cur += w.v;
+          last = w.kind;
+        } else if (lastDigit || w.digit) {
+          break;
+        } else if (last === 'tens' && w.kind === 'ones') {
+          cur += w.v;
+          last = 'compound';
+        } else if (!colloq && cur < 100 && (last === 'ones' || last === 'teen' || last === 'compound') &&
+                   (w.kind === 'tens' || w.kind === 'teen' || w.kind === 'compound')) {
+          // "one ninety seven" = 197, "two fifty" = 250, "fifteen fifty" = 1550
+          cur = cur * 100 + w.v;
+          last = w.kind === 'tens' ? 'tens' : 'compound';
+          colloq = true;
+        } else {
+          break;
+        }
+        lastDigit = !!w.digit;
+      } else if (sc != null && (t !== 'k' || last !== null)) {
+        if (sc === 100) {
+          if (last === 'scale' && lastScale <= 100) break;
+          cur = (cur || 1) * 100;
+        } else {
+          if (last === 'scale' && lastScale <= sc) break;
+          total += (cur || 1) * sc;
+          cur = 0;
+        }
+        last = 'scale';
+        lastScale = sc;
+        lastDigit = false;
+      } else {
+        break;
+      }
+      j++;
+    }
+    if (j === i || last === null) return null;
+    // don't swallow a trailing "and"
+    return { value: total + cur, end: j };
+  }
+
+  // A single-token count, for splits ("2", "two", "teen").
+  function countAt(toks, i, blocked) {
+    if (i >= toks.length || blocked[i]) return null;
+    var t = toks[i];
+    if (/^\d+$/.test(t)) return parseInt(t, 10);
+    if (Object.prototype.hasOwnProperty.call(SMALL, t) && !AMBIGUOUS[t] && Number.isInteger(SMALL[t]) && SMALL[t] > 0) return SMALL[t];
+    if (t === 'do') return 2; // "split do" — fine here, a split count is never a verb
+    return null;
+  }
+
+  // ---------- categories ----------
+  var SYNONYMS = {
+    auto: ['rickshaw', 'rikshaw', 'riksha', 'rick', 'auto', 'tuktuk'],
+    cab: ['uber', 'ola', 'rapido', 'taxi', 'cab'],
+    metro: ['metro', 'train', 'local'],
+    food: ['food', 'lunch', 'dinner', 'breakfast', 'brunch', 'snack', 'snacks', 'biryani', 'pizza', 'burger', 'swiggy', 'zomato', 'khana', 'thali', 'dosa', 'samosa', 'momos'],
+    chai: ['chai', 'tea', 'coffee', 'cutting'],
+    groceries: ['grocery', 'groceries', 'blinkit', 'zepto', 'instamart', 'bigbasket', 'dmart', 'vegetables', 'veggies', 'sabzi', 'sabji', 'milk', 'doodh', 'kirana'],
+    shopping: ['shopping', 'amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'clothes'],
+    fun: ['movie', 'movies', 'netflix', 'pvr', 'inox', 'fun', 'party', 'bookmyshow', 'spotify'],
+    bills: ['bill', 'bills', 'electricity', 'bijli', 'recharge', 'wifi', 'broadband', 'jio', 'airtel', 'rent', 'gas'],
+    health: ['medicine', 'medicines', 'pharmacy', 'chemist', 'doctor', 'apollo', 'hospital', 'dawai', 'gym'],
+  };
+  var SYN_INDEX = {};
+  Object.keys(SYNONYMS).forEach(function (cat) {
+    SYNONYMS[cat].forEach(function (w) { SYN_INDEX[w] = cat; });
+  });
+
+  function singular(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y';
+    if (w.length > 4 && /(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && /[^s]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  function words(s) {
+    return String(s).toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter(Boolean);
+  }
+
+  // ---------- parse ----------
+  var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1 };
+  var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1 };
+  var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, friends: 1, ways: 1, way: 1 };
+
+  function normalize(text) {
+    return String(text)
+      .toLowerCase()
+      .replace(/(\d),(?=\d)/g, '$1')
+      .replace(/₹/g, ' rs ')
+      .replace(/\b(rs|inr)\.?(?=\d)/g, ' rs ')
+      .replace(/÷\s*/g, ' split ')
+      .replace(/\s*\/\s*(?=\d)/g, ' split ')
+      .replace(/\+/g, ' plus ')
+      .replace(/(\d)-(?=[a-z])/g, '$1 ');
+  }
+
+  function tokenize(text) {
+    return normalize(text)
+      .split(/[^a-z0-9.\u0900-\u097f]+/)
+      .map(function (t) { return t.replace(/^\.+|\.+$/g, ''); })
+      .filter(Boolean);
+  }
+
+  // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
+  function findSplit(toks, blocked) {
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i], n = null, used = null, tentative = false;
+      if (t === 'split' || t === 'splitting' || t === 'splits') {
+        var k = i + 1;
+        if (toks[k] === 'by' || toks[k] === 'between' || toks[k] === 'in' || toks[k] === 'into' || toks[k] === 'among') k++;
+        n = countAt(toks, k, blocked);
+        if (n != null) {
+          used = [i, k];
+          if (k > i + 1) used.push(i + 1);
+          if (PEOPLE[toks[k + 1]]) used.push(k + 1);
+        } else {
+          n = 2; // "split it" with no number: two ways
+          used = [i];
+        }
+      } else if ((t === 'divided' || t === 'divide') && toks[i + 1] === 'by') {
+        n = countAt(toks, i + 2, blocked);
+        if (n != null) used = [i, i + 1, i + 2];
+      } else if (t === 'between' || t === 'among' || t === 'amongst') {
+        n = countAt(toks, i + 1, blocked);
+        if (n != null) {
+          used = [i, i + 1];
+          if (PEOPLE[toks[i + 2]]) used.push(i + 2);
+        }
+      } else if (t === 'for') {
+        n = countAt(toks, i + 1, blocked);
+        if (n != null) {
+          used = [i, i + 1];
+          if (PEOPLE[toks[i + 2]]) used.push(i + 2);
+          else tentative = true; // "chai for 20" is an amount, "dinner for two 900" a split
+        }
+      } else if (t === 'half' || t === 'aadha' || t === 'adha' || t === 'aadhe' || t === 'adhe' || t === 'aadhaa') {
+        n = 2;
+        used = [i];
+        if (toks[i + 1] === 'of') used.push(i + 1);
+      } else if (PEOPLE[t] && (t === 'ways' || t === 'way') && i > 0) {
+        n = countAt(toks, i - 1, blocked);
+        if (n != null) used = [i - 1, i];
+      }
+      if (used) {
+        used.forEach(function (x) { blocked[x] = true; });
+        return { split: Math.max(1, Math.min(50, n)), tokens: used, tentative: tentative };
+      }
+    }
+    return null;
+  }
+
+  var CURRENCY_BEFORE = { rs: 1, inr: 1, rupees: 1, rupee: 1 };
+  var CURRENCY_AFTER = { rs: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, bucks: 1, inr: 1, only: 1 };
+
+  function findAmount(toks, blocked) {
+    var best = null;
+    for (var i = 0; i < toks.length; i++) {
+      if (blocked[i]) continue;
+      var r = readNumber(toks, i, blocked);
+      if (!r) continue;
+      var value = r.value, end = r.end;
+      while (toks[end] === 'plus' && !blocked[end]) {
+        var r2 = readNumber(toks, end + 1, blocked);
+        if (!r2) break;
+        value += r2.value;
+        end = r2.end;
+      }
+      var cand = {
+        value: value, start: i, end: end,
+        currency: !!(CURRENCY_BEFORE[toks[i - 1]] || CURRENCY_AFTER[toks[end]]),
+      };
+      if (value > 0 && (!best || (cand.currency && !best.currency) ||
+          (cand.currency === best.currency && cand.value > best.value))) best = cand;
+      i = end - 1;
+    }
+    return best;
+  }
+
+  function findCategory(raw, toks, blocked, cats) {
+    if (!cats.length) return null;
+    var byName = {};
+    var named = cats.map(function (c) {
+      var ws = words(c.name).map(singular);
+      if (ws.length) byName[ws.join(' ')] = c;
+      return { cat: c, ws: ws };
+    });
+    for (var e = 0; e < cats.length; e++) {
+      if (cats[e].emoji && String(raw).indexOf(cats[e].emoji) !== -1) return { cat: cats[e], tokens: [] };
+    }
+    for (var i = 0; i < toks.length; i++) {
+      if (blocked[i]) continue;
+      for (var c = 0; c < named.length; c++) {
+        var ws = named[c].ws, ok = ws.length > 0;
+        for (var k = 0; ok && k < ws.length; k++) {
+          if (i + k >= toks.length || blocked[i + k] || singular(toks[i + k]) !== ws[k]) ok = false;
+        }
+        if (ok) {
+          var idx = [];
+          for (var q = 0; q < ws.length; q++) idx.push(i + q);
+          return { cat: named[c].cat, tokens: idx };
+        }
+      }
+      var syn = SYN_INDEX[toks[i]] || SYN_INDEX[singular(toks[i])];
+      if (syn && byName[singular(syn)]) return { cat: byName[singular(syn)], tokens: [] }; // keep "Uber", "Biryani" in the note
+    }
+    return null;
+  }
+
+  function parse(text, opts) {
+    if (typeof text !== 'string' || !text.trim()) return null;
+    opts = opts || {};
+    var cats = Array.isArray(opts.categories) ? opts.categories.filter(function (c) { return c && c.id != null; }) : [];
+    var toks = tokenize(text);
+    var blocked = {};
+
+    var sp = findSplit(toks, blocked);
+    var amt = findAmount(toks, blocked);
+    if (!amt && sp && sp.tentative) {
+      sp.tokens.forEach(function (x) { delete blocked[x]; });
+      sp = null;
+      amt = findAmount(toks, blocked);
+    }
+    if (!amt) return null;
+    for (var a = amt.start; a < amt.end; a++) blocked[a] = true;
+
+    var found = findCategory(text, toks, blocked, cats);
+    var catId = null;
+    if (found) {
+      catId = found.cat.id;
+      found.tokens.forEach(function (x) { blocked[x] = true; });
+    } else if (typeof opts.guess === 'function') {
+      try {
+        var g = opts.guess(text);
+        catId = g == null || g === '' ? null : g;
+      } catch (err) { catId = null; }
+    }
+
+    var rest = [];
+    for (var i = 0; i < toks.length; i++) {
+      if (blocked[i] || FILLER[toks[i]] || toks[i] === 'only' || toks[i] === 'of' && toks[i - 1] === 'half') continue;
+      rest.push(toks[i]);
+    }
+    while (rest.length && EDGE[rest[0]]) rest.shift();
+    while (rest.length && EDGE[rest[rest.length - 1]]) rest.pop();
+    var note = rest.join(' ');
+    if (note) note = note.charAt(0).toUpperCase() + note.slice(1);
+    if (note.length > 60) note = note.slice(0, 60).replace(/\s+\S*$/, '') || note.slice(0, 60);
+
+    return {
+      amount: Math.round(amt.value * 100) / 100,
+      split: sp ? sp.split : 1,
+      catId: catId,
+      note: note,
+    };
+  }
+
+  // ---------- speech ----------
+  function Recognition() {
+    var w = typeof window !== 'undefined' ? window : root;
+    return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+  }
+
+  function supported() { return !!Recognition(); }
+
+  var ERRORS = {
+    'not-allowed': 'denied', 'service-not-allowed': 'denied',
+    'no-speech': 'nothing', 'network': 'network',
+    'language-not-supported': 'unsupported', 'audio-capture': 'other',
+  };
+
+  function listen(o) {
+    o = o || {};
+    var onResult = typeof o.onResult === 'function' ? o.onResult : function () {};
+    var onError = typeof o.onError === 'function' ? o.onError : function () {};
+    var onEnd = typeof o.onEnd === 'function' ? o.onEnd : function () {};
+    var R = Recognition();
+    if (!R) {
+      setTimeout(function () { onError('unsupported'); onEnd(); }, 0);
+      return { stop: function () {} };
+    }
+    var rec, stopped = false, got = false, failed = false, ended = false;
+    try {
+      rec = new R();
+      rec.lang = o.lang || 'en-IN';
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.maxAlternatives = 3;
+    } catch (err) {
+      setTimeout(function () { onError('unsupported'); onEnd(); }, 0);
+      return { stop: function () {} };
+    }
+    rec.onresult = function (ev) {
+      if (got) return;
+      var res = ev.results && ev.results[ev.resultIndex || 0];
+      if (!res || !res.length) return;
+      var pick = '';
+      for (var i = 0; i < res.length; i++) {
+        var t = res[i] && res[i].transcript ? String(res[i].transcript).trim() : '';
+        if (!t) continue;
+        if (!pick) pick = t;
+        if (parse(t, {})) { pick = t; break; }
+      }
+      if (!pick) return;
+      got = true;
+      onResult(pick);
+    };
+    rec.onerror = function (ev) {
+      var code = ev && ev.error;
+      if (code === 'aborted' && stopped) return;
+      failed = true;
+      onError(ERRORS[code] || 'other');
+    };
+    rec.onend = function () {
+      if (ended) return;
+      ended = true;
+      if (!got && !failed) onError('nothing');
+      onEnd();
+    };
+    try {
+      rec.start();
+    } catch (err) {
+      failed = true;
+      setTimeout(function () { onError('other'); if (!ended) { ended = true; onEnd(); } }, 0);
+    }
+    return {
+      stop: function () {
+        if (stopped) return;
+        stopped = true;
+        try { rec.stop(); } catch (err) { /* already stopped */ }
+      },
+    };
+  }
+
+  var api = { supported: supported, listen: listen, parse: parse };
+  root.KharchaVoice = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
