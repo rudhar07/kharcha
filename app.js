@@ -361,6 +361,7 @@
           ${cmp}
         </div>
         ${chart}
+        ${mode === 'month' && n && window.KharchaRecap ? `<button class="btn full small" data-act="recap">📤 Share ${MONTH[p.start.getMonth()]} recap</button>` : ''}
       </div>
       ${insights}
       ${catHtml}
@@ -767,6 +768,51 @@
     commit(snap, `Duplicated ${money(src.share)} · ${catOf(src.catId).name} for today`);
   }
 
+  /* ================= monthly recap image ================= */
+  async function shareRecap() {
+    const p = period('month', ui.statsOffset);
+    const entries = inRange(p.from, p.to);
+    const total = r2(entries.reduce((a, e) => a + e.share, 0));
+    const prev = period('month', ui.statsOffset - 1);
+    const prevTo = p.current ? ymd(addDays(prev.start, Math.min(p.elapsed, prev.days))) : prev.to;
+    const prevTot = sumRange(prev.from, prevTo);
+    let compare = null;
+    if (prevTot && total) {
+      const pct = Math.round(((total - prevTot) / prevTot) * 100);
+      compare = `${pct > 0 ? '↑' : pct < 0 ? '↓' : '='} ${Math.abs(pct)}% vs ${MONTH[prev.start.getMonth()]}${p.current ? ' (same days)' : ''}`;
+    }
+    const byDay = new Map(), byCat = new Map();
+    entries.forEach((e) => {
+      byDay.set(e.date, (byDay.get(e.date) || 0) + e.share);
+      byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share);
+    });
+    const [bigDay, bigAmt] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+    const stats = [
+      { label: 'Entries', value: String(entries.length) },
+      { label: 'Avg a day', value: money(Math.round(total / Math.max(1, p.elapsed))) },
+    ];
+    if (bigDay) stats.push({ label: 'Biggest day', value: `${shortDate(parseYmd(bigDay))} · ${money(Math.round(bigAmt))}` });
+    const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => {
+      const c = catOf(id);
+      return { emoji: c.emoji, name: c.name, amount: money(Math.round(v)), pct: total ? Math.round((v / total) * 100) : 0 };
+    });
+    const dark = document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    toast('Making your recap…');
+    try {
+      const blob = await window.KharchaRecap.image({ month: p.label, total: money(Math.round(total)), compare, stats, cats, theme: dark ? 'dark' : 'light' });
+      const name = `kharcha-${p.from.slice(0, 7)}.png`;
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `My ${p.label} kharcha` }).catch(() => {});
+        $('#toast').hidden = true;
+      } else {
+        download(name, blob, 'image/png');
+        toast('Recap image downloaded');
+      }
+    } catch (e) { toast('Could not make the recap image'); }
+  }
+
   /* ================= toast + undo ================= */
   let toastTimer = null;
   function toast(msg, undoSnap, action) {
@@ -936,6 +982,7 @@
         if (text) window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
         break;
       }
+      case 'recap': shareRecap(); break;
       case 'undo': undo(); break;
       case 'restore-draft':
         $('#toast').hidden = true;
