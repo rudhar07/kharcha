@@ -580,7 +580,7 @@
           ${cmp}
         </div>
         ${chart}
-        ${mode === 'month' && n && window.KharchaRecap ? `<button class="btn full small" data-act="recap">📤 Share ${MONTH[p.start.getMonth()]} recap</button>` : ''}
+        ${mode === 'month' && n && window.KharchaRecap ? `<button class="btn full small" data-act="recap"><span aria-hidden="true">📤</span>Share ${MONTH[p.start.getMonth()]} recap</button>` : ''}
       </div>
       ${mode === 'month' ? yearTrend(off) : ''}
       ${insights}
@@ -630,7 +630,7 @@
       <h3>Daily reminder</h3>
       <div class="card">
         <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:150px"></label>
-        <button class="btn full dark" data-act="reminder" style="margin-top:10px">⏰ Add to my calendar</button>
+        <button class="btn full dark" data-act="reminder" style="margin-top:10px"><span aria-hidden="true">⏰</span>Add to my calendar</button>
         <p class="hint">Adds a repeating alarm "Log today's kharcha" to your phone's calendar that opens Kharcha. Remove it from your calendar any time.</p>
       </div>
 
