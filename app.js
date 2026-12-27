@@ -939,6 +939,7 @@
       if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
       else if (pct >= 80) msg = `Heads up: ${cat.name} is at ${pct}% of its ${money(cat.budget)} budget`;
     }
+    if (!d.id && d.repeat) msg += ' · repeats monthly';
     commit(snap, msg);
   }
 
