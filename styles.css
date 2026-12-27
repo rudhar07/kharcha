@@ -205,6 +205,10 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .paste-btn { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 99px; }
 .paste-btn:active { background: var(--press); }
 
+.swatches { display: flex; gap: 14px; padding: 4px 4px 2px; }
+.swatch { width: 40px; height: 40px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px var(--bg), 0 0 0 2px var(--bg); transition: transform .15s, box-shadow .15s; }
+.swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--sw); transform: scale(1.05); }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
