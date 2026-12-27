@@ -90,6 +90,7 @@
           paidAll, iOwe, owedBy: paidAll || iOwe ? str(e.owedBy, 40) : '',
           owedAmt: paidAll ? r2(total - share) : iOwe ? share : 0, settled: (paidAll || iOwe) && !!e.settled,
         };
+        if (idOk(e.recurringId)) out.recurringId = e.recurringId;
         if (custom) {
           out.custom = custom;
           if (custom === 'shares' && Array.isArray(e.parts) && splitOk(e.parts[0]) && splitOk(e.parts[1])) out.parts = [e.parts[0], e.parts[1]];
