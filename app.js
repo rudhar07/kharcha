@@ -1216,7 +1216,7 @@
     const sd = (s) => shortDate(parseYmd(s));
     if (R.biggestDay) t.push({ i: '📅', l: 'Biggest day', v: money(Math.round(R.biggestDay.amount)), s: sd(R.biggestDay.date) });
     if (R.longestStreak && R.longestStreak.days > 1) t.push({ i: '🔥', l: 'Longest streak', v: `${R.longestStreak.days} days`, s: `${sd(R.longestStreak.from)} – ${sd(R.longestStreak.to)}` });
-    if (R.topFriend) t.push({ i: '🤝', l: 'Top split buddy', v: R.topFriend.name, s: `${R.topFriend.count} splits` });
+    if (R.topFriend) t.push({ i: '🤝', l: 'Top split buddy', v: R.topFriend.name, s: `${R.topFriend.count} split${R.topFriend.count === 1 ? '' : 's'}` });
     if (R.topPlace) t.push({ i: '📍', l: 'Most repeated', v: R.topPlace.note, s: `${R.topPlace.count} times · ${money(Math.round(R.topPlace.amount))}` });
     if (R.bestMonth) t.push({ i: '📈', l: 'Biggest month', v: MONTH[R.bestMonth.index], s: money(Math.round(R.bestMonth.amount)) });
     if (R.quietestMonth && R.bestMonth && R.quietestMonth.index !== R.bestMonth.index) t.push({ i: '🌿', l: 'Quietest month', v: MONTH[R.quietestMonth.index], s: money(Math.round(R.quietestMonth.amount)) });
