@@ -1380,6 +1380,10 @@
       sheet.d.date = v; sheet.keepScroll = true; renderSheet(); return;
     }
     if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
+    if (t.dataset.set === 'remindAt') {
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; save(); toast(`Reminder time set to ${t.value}`); }
+      return;
+    }
     if (t.dataset.set === 'upi') {
       S.settings.upi = t.value.trim().slice(0, 60); save();
       toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
