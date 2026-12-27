@@ -179,7 +179,8 @@
     const t = last && tripOf(last.tripId);
     return t && !t.closed ? t.id : null;
   }
-  const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || '?';
+  // unnamed people are never lumped together: each unnamed entry is its own person
+  const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || `?${e.id}`;
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
     const from = ymd(addDays(today0(), -30));
