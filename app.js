@@ -1043,6 +1043,7 @@
     }
     const i = S.entries.findIndex((e) => e.id === entry.id);
     if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
+    flash(entry.id);
     const cat = S.categories.find((c) => c.id === d.catId);
     if (cat && !d.custom) cat.lastSplit = d.split;
     S.settings.lastMode = d.mode;
