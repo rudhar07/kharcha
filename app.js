@@ -59,6 +59,7 @@
     v: 1,
     entries: [],
     categories: DEFAULT_CATS.map(([emoji, name]) => ({ id: uid(), emoji, name, lastSplit: 1 })),
+    recurring: [],
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
