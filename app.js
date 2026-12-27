@@ -756,7 +756,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body" style="display:flex;flex-direction:column">
-          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}</div>
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<button class="paste-btn" data-act="paste">📋 Paste from SMS</button></div>
         </div>
         <div class="sh-foot">
           <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
