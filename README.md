@@ -11,7 +11,10 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 **Adding**
 - Type the full bill → pick a category → pick ÷1 to ÷5 (or more). Your share is saved.
 - Keypad sums: `120+77` gives ₹197.
-- 📋 Paste a bank or UPI SMS and the amount and shop fill themselves in.
+- 📋 Paste a bank or UPI SMS and the amount and shop fill themselves in, or share the SMS straight to Kharcha (Android).
+- 🎤 Hold the + button (or tap Say it) and say "auto 197 split 2".
+- Smart category: "Swiggy" picks Food, learned from your own past entries.
+- ⭐ Favourites: a place with its usual amount and split, added in one tap.
 - Add for today, yesterday or any past date.
 - Optional one-line description, with your recent ones as one-tap chips.
 - "Add again" buttons for things you log often; long-press a row to duplicate it.
@@ -26,6 +29,9 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 **Seeing**
 - Home: today, this week, this month, a 7-day sparkline and your logging streak.
 - Stats by day, week and month, with a calendar heatmap, a 12-month trend and insights.
+- Year in review: total, month by month, top categories, longest streak, top split buddy, shareable as an image.
+- Pinch the month heatmap for the whole year; tap a category for its 6-month trend; a donut shows the split.
+- "On pace for ₹X" projection for the month.
 - Custom range: pick any From and To dates (say 26 to 30 Dec) for the total, average a day, categories and every entry, with CSV export.
 - Saving goals with progress rings, the weekly pace to hit a date, and a history of what you put aside.
 - Monthly budget and per-category budgets with warnings at 80%.
@@ -33,12 +39,13 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Search by description, category, name, amount or trip.
 
 **Everyday**
-- Monthly repeats for rent, subscriptions and the gym.
+- Repeats every month or every week, and a nudge to turn a bill you pay every month into a repeat.
+- 12 currencies.
 - Daily reminder added to your calendar, plus an evening nudge.
 - Swipe left to delete, with Undo everywhere; a one-time hint shows how.
 - Confetti when you reach a goal, hit a 7, 30 or 100-day streak, or end a month under budget.
 - Light, dark and five accent colours.
-- CSV export, backup and restore.
+- CSV export, backup and restore; backups go through the share sheet to Drive or Files, with a reminder every two weeks.
 
 ## Install on your phone
 
