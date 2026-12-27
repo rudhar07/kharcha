@@ -1288,7 +1288,9 @@
   }
 
   /* ================= theme ================= */
+  const ACCENTS = { orange: '#E4572E', green: '#1F9D62', blue: '#2F6FED', purple: '#7C4DDB', pink: '#D6407A' };
   function applyTheme() {
+    document.documentElement.style.setProperty('--accent', ACCENTS[S.settings.accent] || ACCENTS.orange);
     const t = S.settings.theme || 'auto';
     if (t === 'auto') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = t;
