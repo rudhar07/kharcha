@@ -13,17 +13,18 @@
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --tabs-h: 68px;
+  --toast-act: #FF8259;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #131311; --card: #1D1C19; --ink: #F3F0E9; --muted: #9D988D;
-    --line: #2D2B27; --press: #26251F; --accent-soft: #3B2219; color-scheme: dark;
+    --line: #2D2B27; --press: #26251F; --accent-soft: #3B2219; --toast-act: #A8361A; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #131311; --card: #1D1C19; --ink: #F3F0E9; --muted: #9D988D;
-  --line: #2D2B27; --press: #26251F; --accent-soft: #3B2219; color-scheme: dark;
+  --line: #2D2B27; --press: #26251F; --accent-soft: #3B2219; --toast-act: #A8361A; color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -126,7 +127,8 @@ body.settings #tabs { display: none; }
 
 /* ---------- segmented / chips ---------- */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--press); border-radius: 12px; padding: 3px; gap: 3px; }
-.seg button { height: 38px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--muted); }
+.seg button { height: 38px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--ink); opacity: .62; }
+.seg button.on { opacity: 1; }
 .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { height: 40px; padding: 0 16px; border-radius: 99px; border: 1.5px solid var(--line); font-weight: 600; font-size: 15px; background: var(--card); }
@@ -269,7 +271,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
   animation: pop .2s ease-out;
 }
 #toast[hidden] { display: none; }
-#toast button { color: var(--accent); font-weight: 800; padding: 0 14px; height: 38px; border-radius: 10px; }
+#toast button { color: var(--toast-act); font-weight: 800; padding: 0 14px; height: 38px; border-radius: 10px; }
 body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } }
 
