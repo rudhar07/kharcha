@@ -1,5 +1,5 @@
 // Kharcha offline cache. Bump VERSION when files are renamed or removed.
-const VERSION = 'kharcha-v5';
+const VERSION = 'kharcha-v6';
 const ASSETS = [
   './',
   './styles.css',
@@ -9,6 +9,8 @@ const ASSETS = [
   './insights.js',
   './gestures.js',
   './recap.js',
+  './voice.js',
+  './review.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
