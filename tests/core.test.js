@@ -1,0 +1,327 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const K = require(path.join(__dirname, '..', 'core.js'));
+
+const { r2, amountValue, isExpr, parseSms, shareOf, clean, fresh, firstGrapheme, ymd, parseYmd, addDays, dayDiff, nextMonthly } = K;
+
+// a small valid saved state
+function sample() {
+  return {
+    v: 1,
+    categories: [
+      { id: 'cat1', emoji: '🍔', name: 'Food', lastSplit: 2, budget: 3000 },
+      { id: 'cat2', emoji: '🛺', name: 'Auto', lastSplit: 1 },
+      { id: 'cat3', emoji: '📦', name: 'Old', lastSplit: 1, archived: true },
+    ],
+    entries: [
+      { id: 'e1', ts: 1, date: '2026-12-01', total: 197, split: 2, share: 98.5, catId: 'cat1', mode: 'upi', note: 'Biryani', paidAll: true, iOwe: false, owedBy: 'Rahul', owedAmt: 98.5, settled: false },
+      { id: 'e2', ts: 2, date: '2026-12-02', total: 80, split: 1, share: 80, catId: 'cat2', mode: 'cash', note: '', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, tripId: 'trip1' },
+      { id: 'e3', ts: 3, date: '2026-12-03', total: 500, split: 5, share: 100, catId: 'cat1', mode: 'card', note: 'Pizza', paidAll: false, iOwe: true, owedBy: 'Riya', owedAmt: 100, settled: true, custom: 'shares', parts: [1, 4] },
+      { id: 'e4', ts: 4, date: '2026-12-04', total: 300, split: 3, share: 120, catId: 'cat1', mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Sam', owedAmt: 180, settled: false, custom: 'exact', recurringId: 'rec1' },
+    ],
+    recurring: [
+      { id: 'rec1', catId: 'cat1', total: 300, split: 3, share: 120, mode: 'upi', note: 'Wifi', paidAll: true, iOwe: false, owedBy: 'Sam', day: 5, next: '2027-01-05', custom: 'exact' },
+    ],
+    trips: [{ id: 'trip1', name: 'Goa', ts: 10, closed: true }],
+    goals: [
+      { id: 'g1', emoji: '✈️', name: 'Trip', target: 20000, ts: 5, by: '2027-06-01', done: 7, log: [{ ts: 6, date: '2026-12-10', amt: 500 }, { ts: 7, date: '2026-12-11', amt: -100.5 }] },
+    ],
+    settings: { budget: 15000, theme: 'dark', lastMode: 'card', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30' },
+  };
+}
+const minimal = (over = {}) => ({ v: 1, entries: [], categories: [{ id: 'c', name: 'X' }], settings: {}, ...over });
+
+/* ---------------- amountValue / isExpr ---------------- */
+test('amountValue: sums and differences on the keypad string', () => {
+  assert.equal(amountValue('120+77'), 197);
+  assert.equal(amountValue('100-30.5'), 69.5);
+  assert.equal(amountValue('120+77-10'), 187);
+  assert.equal(amountValue('0.1+0.2'), 0.3);
+});
+test('amountValue: empty, trailing operator, leading dot', () => {
+  assert.equal(amountValue(''), 0);
+  assert.equal(amountValue(null), 0);
+  assert.equal(amountValue(undefined), 0);
+  assert.equal(amountValue('5+'), 5);
+  assert.equal(amountValue('5-'), 5);
+  assert.equal(amountValue('.5'), 0.5);
+  assert.equal(amountValue('+5'), 5);
+});
+test('amountValue: can go negative (UI clamps it), rounds to paise', () => {
+  assert.equal(amountValue('5-10'), -5);
+  assert.equal(amountValue('10.555'), 10.56);
+  assert.equal(amountValue('1.2.3'), 1.2);
+});
+test('isExpr', () => {
+  assert.equal(isExpr('120+77'), true);
+  assert.equal(isExpr('100-3'), true);
+  assert.equal(isExpr('5+'), true);
+  assert.equal(isExpr('120'), false);
+  assert.equal(isExpr('12.5'), false);
+  assert.equal(isExpr(''), false);
+  assert.equal(isExpr(null), false);
+});
+
+/* ---------------- parseSms ---------------- */
+test('parseSms: bank debit SMS to a merchant', () => {
+  assert.deepEqual(parseSms('Rs.249.00 debited from a/c XX1234 on 12-12-26 to SWIGGY. Ref 634512345678'), { amount: 249, note: 'SWIGGY' });
+});
+test('parseSms: card spend with INR and commas', () => {
+  assert.deepEqual(parseSms('INR 1,240.50 spent on card XX9876 at AMAZON on 12-Dec-26. Avl Lmt INR 50,000'), { amount: 1240.5, note: 'AMAZON' });
+});
+test('parseSms: rupee sign with a space, UPI', () => {
+  assert.deepEqual(parseSms('₹ 80 paid to RAPIDO via UPI'), { amount: 80, note: 'RAPIDO' });
+});
+test('parseSms: multi-word payee stops before "on"', () => {
+  assert.deepEqual(parseSms('Sent Rs.500 to Rahul Kumar on 01-01 UPI Ref 1234'), { amount: 500, note: 'Rahul Kumar' });
+});
+test('parseSms: bare decimal amount with "towards"', () => {
+  assert.deepEqual(parseSms('You have paid 349.00 towards Airtel.'), { amount: 349, note: 'Airtel' });
+});
+test('parseSms: amount only, no payee', () => {
+  assert.deepEqual(parseSms('Rs 1,00,000 debited'), { amount: 100000, note: '' });
+});
+test('parseSms: nothing usable', () => {
+  assert.equal(parseSms(''), null);
+  assert.equal(parseSms(null), null);
+  assert.equal(parseSms('Your a/c is credited'), null);
+  assert.equal(parseSms('Rs. 0 debited'), null);
+  assert.equal(parseSms('Rs.100000000 debited'), null);
+});
+
+/* ---------------- shareOf ---------------- */
+test('shareOf: even split', () => {
+  assert.equal(shareOf({ split: 1 }, 197), 197);
+  assert.equal(shareOf({ split: 2 }, 197), 98.5);
+  assert.equal(shareOf({ split: 3 }, 100), 33.33);
+  assert.equal(shareOf({ split: 7 }, 1000), 142.86);
+});
+test('shareOf: exact custom', () => {
+  assert.equal(shareOf({ custom: 'exact', exactStr: '120', split: 3 }, 300), 120);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '12.345', split: 3 }, 300), 12.35);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '', split: 3 }, 300), 0);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '-5', split: 3 }, 300), 0);
+  assert.equal(shareOf({ custom: 'exact', exactStr: 'abc', split: 3 }, 300), 0);
+});
+test('shareOf: shares custom', () => {
+  assert.equal(shareOf({ custom: 'shares', partsMe: 1, partsOthers: 4, split: 5 }, 500), 100);
+  assert.equal(shareOf({ custom: 'shares', partsMe: 2, partsOthers: 1, split: 3 }, 100), 66.67);
+  assert.equal(shareOf({ custom: 'shares', partsMe: 1, partsOthers: 1, split: 2 }, 197), 98.5);
+});
+
+/* ---------------- penny reconciliation through clean() ---------------- */
+test('clean: paidAll share + owedAmt reconciles to the total, share = r2(total/split)', () => {
+  const cases = [[100, 3], [197, 2], [1000, 7], [0.01, 2], [10, 3], [0.05, 3], [99.99, 4], [1234.56, 9], [1, 50]];
+  for (const [total, split] of cases) {
+    const out = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total, split, paidAll: true, owedBy: 'A' }] }));
+    const e = out.entries[0];
+    assert.equal(e.share, r2(total / split), `share ${total}/${split}`);
+    assert.equal(e.owedAmt, r2(total - e.share), `owed ${total}/${split}`);
+    assert.equal(r2(e.share + e.owedAmt), total, `reconcile ${total}/${split}`);
+    assert.equal(e.paidAll, true);
+  }
+});
+test('clean: reconciliation holds across a sweep of totals and splits', () => {
+  for (let paise = 1; paise <= 5000; paise += 37) {
+    const total = paise / 100 + 100;
+    for (let split = 2; split <= 12; split++) {
+      const e = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total, split, paidAll: true }] })).entries[0];
+      assert.equal(r2(e.share + e.owedAmt), r2(total), `${total}/${split}`);
+    }
+  }
+});
+test('clean: the stored share is ignored for an even split and recomputed', () => {
+  const e = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 100, split: 3, share: 50 }] })).entries[0];
+  assert.equal(e.share, 33.33);
+});
+test('clean: custom exact keeps the given share when valid, else falls back to even', () => {
+  const ok = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 300, split: 3, share: 120, custom: 'exact', paidAll: true }] })).entries[0];
+  assert.equal(ok.share, 120);
+  assert.equal(ok.owedAmt, 180);
+  const bad = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 300, split: 3, share: 400, custom: 'exact' }] })).entries[0];
+  assert.equal(bad.share, 100);
+  // a custom share equal to the total is not "shared", so paidAll is dropped
+  const whole = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 300, split: 3, share: 300, custom: 'exact', paidAll: true, owedBy: 'X' }] })).entries[0];
+  assert.equal(whole.paidAll, false);
+  assert.equal(whole.owedBy, '');
+  assert.equal(whole.owedAmt, 0);
+});
+test('clean: iOwe owes your share; paidAll wins over iOwe', () => {
+  const e = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 100, split: 4, iOwe: true, owedBy: 'Riya' }] })).entries[0];
+  assert.equal(e.iOwe, true);
+  assert.equal(e.owedAmt, 25);
+  const both = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 100, split: 4, iOwe: true, paidAll: true }] })).entries[0];
+  assert.equal(both.paidAll, true);
+  assert.equal(both.iOwe, false);
+  const solo = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 100, split: 1, paidAll: true, settled: true, owedBy: 'Z' }] })).entries[0];
+  assert.deepEqual([solo.paidAll, solo.iOwe, solo.settled, solo.owedBy, solo.owedAmt], [false, false, false, '', 0]);
+});
+
+/* ---------------- clean(): rejection ---------------- */
+test('clean: rejects garbage, null and wrong versions', () => {
+  for (const bad of [null, undefined, 0, '', 'x', [], {}, 42, { v: 2, entries: [], categories: [{ id: 'c' }], settings: {} },
+    { v: '1', entries: [], categories: [{ id: 'c' }], settings: {} },
+    { v: 1, entries: {}, categories: [{ id: 'c' }], settings: {} },
+    { v: 1, entries: [], categories: 'nope', settings: {} },
+    { v: 1, entries: [], categories: [{ id: 'c' }] },
+    { v: 1, entries: [], categories: [{ id: 'c' }], settings: 'dark' },
+    { v: 1, entries: [], categories: [], settings: {} },
+    { v: 1, entries: [], categories: [{ id: 'c', archived: true }], settings: {} },
+    { v: 1, entries: [], categories: [{ id: 'bad id!' }], settings: {} }]) {
+    assert.equal(clean(bad), null, JSON.stringify(bad));
+  }
+});
+test('clean: drops bad entries, keeps good ones', () => {
+  const good = { id: 'ok', catId: 'c', date: '2026-12-01', total: 10, split: 1 };
+  const out = clean(minimal({
+    entries: [
+      good, null, 'x', 5,
+      { ...good, id: '' }, { ...good, id: 'has space' }, { ...good, id: 'x'.repeat(41) },
+      { ...good, catId: undefined }, { ...good, date: '1/12/2026' }, { ...good, date: 20261201 },
+      { ...good, total: 0 }, { ...good, total: -5 }, { ...good, total: '10' }, { ...good, total: NaN }, { ...good, total: Infinity }, { ...good, total: 1e8 },
+      { ...good, split: 0 }, { ...good, split: 51 }, { ...good, split: 1.5 }, { ...good, split: '2' },
+    ],
+  }));
+  assert.equal(out.entries.length, 1);
+  assert.equal(out.entries[0].id, 'ok');
+});
+test('clean: entry fields get safe defaults', () => {
+  const e = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 10.005, split: 1, mode: 'bitcoin', ts: 'now', note: 7, recurringId: 'bad id', tripId: '', parts: [1, 2] }] })).entries[0];
+  assert.equal(e.total, r2(10.005));
+  assert.equal(e.mode, 'upi');
+  assert.equal(e.ts, 0);
+  assert.equal(e.note, '');
+  assert.equal('recurringId' in e, false);
+  assert.equal('tripId' in e, false);
+  assert.equal('custom' in e, false);
+  assert.equal('parts' in e, false);
+});
+test('clean: shares parts kept only when valid', () => {
+  const base = { id: 'e', catId: 'c', date: '2026-12-01', total: 500, split: 5, share: 100, custom: 'shares' };
+  assert.deepEqual(clean(minimal({ entries: [{ ...base, parts: [1, 4, 9] }] })).entries[0].parts, [1, 4]);
+  assert.equal('parts' in clean(minimal({ entries: [{ ...base, parts: [0, 4] }] })).entries[0], false);
+  assert.equal('parts' in clean(minimal({ entries: [{ ...base, parts: 'x' }] })).entries[0], false);
+  assert.equal('parts' in clean(minimal({ entries: [{ ...base, custom: 'exact', parts: [1, 4] }] })).entries[0], false);
+});
+
+/* ---------------- clean(): settings enums ---------------- */
+test('clean: clamps settings enums and values', () => {
+  const s = clean(minimal({ settings: { budget: -5, theme: 'neon', lastMode: 'cheque', upi: '  ' + 'u'.repeat(80), accent: 'red', swipeHinted: 'yes', cel: ['ok:1', 5, 'bad cel', ...Array.from({ length: 70 }, (_, i) => `c${i}`)], remindAt: '24:00' } })).settings;
+  assert.equal(s.budget, 0);
+  assert.equal(s.theme, 'auto');
+  assert.equal(s.lastMode, 'upi');
+  assert.equal(s.upi, 'u'.repeat(58));
+  assert.equal(s.accent, 'orange');
+  assert.equal(s.swipeHinted, true);
+  assert.equal(s.cel.length, 60);
+  assert.equal(s.cel[59], 'c69');
+  assert.ok(s.cel.every((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)));
+  assert.equal(s.remindAt, '22:00');
+  assert.deepEqual(Object.keys(s).sort(), ['accent', 'budget', 'cel', 'lastBackup', 'lastBackupCount', 'lastMode', 'remindAt', 'swipeHinted', 'theme', 'upi']);
+});
+test('clean: keeps valid settings', () => {
+  const s = clean(minimal({ settings: { budget: 15000.6, theme: 'light', lastMode: 'cash', accent: 'purple', remindAt: '07:05', junk: 1 } })).settings;
+  assert.equal(s.budget, 15001);
+  assert.equal(s.theme, 'light');
+  assert.equal(s.lastMode, 'cash');
+  assert.equal(s.accent, 'purple');
+  assert.equal(s.remindAt, '07:05');
+  assert.equal('junk' in s, false);
+  for (const t of ['9:00', '12:60', 'noon', 900]) assert.equal(clean(minimal({ settings: { remindAt: t } })).settings.remindAt, '22:00');
+});
+
+/* ---------------- clean(): goals, recurring, trips, categories ---------------- */
+test('clean: goals keep valid fields and drop bad ones', () => {
+  const out = clean(minimal({
+    goals: [
+      { id: 'g1', target: 1000.4, emoji: '', name: '   ', log: [{ amt: 100, date: '2026-12-01', ts: 1 }, { amt: 0, date: '2026-12-01' }, { amt: 5, date: 'today' }, { amt: 1e8, date: '2026-12-01' }, null, { amt: -20.555, date: '2026-12-02' }], by: 'soon', done: 'yes' },
+      { id: 'g2', target: 0 }, { id: 'g3', target: 1e8 }, { id: 'bad id', target: 5 }, null,
+      ...Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, target: 10 })),
+    ],
+  }));
+  assert.equal(out.goals.length, 30);
+  const g = out.goals[0];
+  assert.deepEqual(g, { id: 'g1', emoji: '🎯', name: 'My goal', target: 1000, ts: 0, log: [{ ts: 1, date: '2026-12-01', amt: 100 }, { ts: 0, date: '2026-12-02', amt: r2(-20.555) }] });
+  const kept = clean(minimal({ goals: [{ id: 'g', target: 50, by: '2027-01-01', done: 123 }] })).goals[0];
+  assert.equal(kept.by, '2027-01-01');
+  assert.equal(kept.done, 123);
+});
+test('clean: recurring keeps valid fields and drops bad ones', () => {
+  const r = { id: 'r1', catId: 'c', total: 600, split: 2, share: 300, day: 5, next: '2027-01-05', mode: 'card', paidAll: true, iOwe: true, owedBy: 'Sam', custom: 'shares', parts: [1, 1] };
+  const out = clean(minimal({
+    recurring: [r, { ...r, id: 'r2', day: 29 }, { ...r, id: 'r3', day: 0 }, { ...r, id: 'r4', share: 700 }, { ...r, id: 'r5', next: 'Jan 5' }, { ...r, id: 'r6', share: 0 }, { ...r, id: 'r7', split: 0 }, null],
+  }));
+  assert.equal(out.recurring.length, 1);
+  assert.deepEqual(out.recurring[0], { id: 'r1', catId: 'c', total: 600, split: 2, share: 300, mode: 'card', note: '', paidAll: true, iOwe: false, owedBy: 'Sam', day: 5, next: '2027-01-05', custom: 'shares', parts: [1, 1] });
+  assert.equal(clean(minimal({ recurring: 'nope' })).recurring.length, 0);
+  assert.equal(clean(minimal({ recurring: [{ ...r, mode: 'x', custom: 'weird' }] })).recurring[0].mode, 'upi');
+  assert.equal('custom' in clean(minimal({ recurring: [{ ...r, custom: 'weird' }] })).recurring[0], false);
+});
+test('clean: categories and trips', () => {
+  const out = clean(minimal({
+    categories: [{ id: 'c', emoji: '🍕🍔', name: '  Pizza  ', lastSplit: 99, budget: -1 }, { id: 'd', budget: 499.5, archived: 1 }, { name: 'no id' }],
+    trips: [{ id: 't', name: '', ts: 'x', closed: 0 }, { id: 'bad id' }],
+  }));
+  assert.deepEqual(out.categories, [{ id: 'c', emoji: '🍕', name: 'Pizza', lastSplit: 1 }, { id: 'd', emoji: '📦', name: 'Category', lastSplit: 1, budget: 500, archived: true }]);
+  assert.deepEqual(out.trips, [{ id: 't', name: 'Trip', ts: 0 }]);
+});
+test('clean: HTML in names stays a plain string, sliced to its max length', () => {
+  const evil = '<img src=x onerror=alert(1)>'.repeat(10);
+  const out = clean(minimal({
+    categories: [{ id: 'c', name: evil, emoji: '<b>' }],
+    entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 10, split: 2, paidAll: true, note: evil, owedBy: evil }],
+    trips: [{ id: 't', name: evil }],
+    goals: [{ id: 'g', target: 5, name: evil }],
+  }));
+  assert.equal(out.categories[0].name, evil.slice(0, 24));
+  assert.equal(out.categories[0].emoji, '<');
+  assert.equal(out.entries[0].note, evil.slice(0, 140));
+  assert.equal(out.entries[0].owedBy, evil.slice(0, 40));
+  assert.equal(out.trips[0].name, evil.slice(0, 30));
+  assert.equal(out.goals[0].name, evil.slice(0, 30));
+  assert.equal(typeof out.entries[0].note, 'string');
+});
+
+/* ---------------- clean(): round trips ---------------- */
+test('clean: a valid state passes through unchanged', () => {
+  const s = sample();
+  assert.deepEqual(clean(s), s);
+});
+test('clean: idempotent, also through JSON', () => {
+  for (const input of [sample(), fresh(), minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 100, split: 3, paidAll: true, junk: 1 }] })]) {
+    const once = clean(input);
+    assert.ok(once);
+    assert.deepEqual(clean(once), once);
+    assert.deepEqual(clean(JSON.parse(JSON.stringify(once))), once);
+  }
+});
+test('fresh(): a new state is valid and has the default categories', () => {
+  const f = clean(fresh());
+  assert.equal(f.categories.length, K.DEFAULT_CATS.length);
+  assert.equal(f.entries.length, 0);
+});
+
+/* ---------------- small helpers ---------------- */
+test('dates: ymd / parseYmd / addDays / dayDiff / nextMonthly', () => {
+  assert.equal(ymd(new Date(2026, 0, 5)), '2026-01-05');
+  assert.equal(ymd(parseYmd('2026-12-28')), '2026-12-28');
+  assert.equal(ymd(addDays(parseYmd('2026-12-31'), 1)), '2027-01-01');
+  assert.equal(ymd(addDays(parseYmd('2027-03-01'), -1)), '2027-02-28');
+  assert.equal(dayDiff(parseYmd('2027-01-01'), parseYmd('2026-12-25')), 7);
+  assert.equal(nextMonthly('2026-12-05', 5), '2027-01-05');
+  assert.equal(nextMonthly('2027-01-31', 28), '2027-02-28');
+  assert.equal(ymd(K.weekStart(parseYmd('2026-12-27'))), '2026-12-21'); // Sunday → Monday before
+});
+test('firstGrapheme keeps whole emoji', () => {
+  assert.equal(firstGrapheme('👨‍👩‍👧 fam'), '👨‍👩‍👧');
+  assert.equal(firstGrapheme('🛍️x'), '🛍️');
+  assert.equal(firstGrapheme('  '), '');
+  assert.equal(firstGrapheme(null), '');
+});
+test('r2 rounds to paise', () => {
+  assert.equal(r2(1.005 * 100 / 100), r2(1.005));
+  assert.equal(r2(33.333), 33.33);
+  assert.equal(r2(0.1 + 0.2), 0.3);
+});
