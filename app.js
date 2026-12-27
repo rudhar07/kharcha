@@ -712,6 +712,8 @@
         <p class="hint">${(S.goals || []).length ? `${S.goals.length} goal${S.goals.length > 1 ? 's' : ''} on Home. Tap one there to add money or edit it.` : 'Save up for a trip, a phone or a rainy day, and watch the ring fill up on Home.'}</p>
       </div>
 
+      ${(S.favs || []).length ? `<h3>Favourites</h3><div class="card" style="padding:4px 14px">${S.favs.map((f) => `<div class="rec-row"><span class="em" style="--c:${catColor(catOf(f.catId))}">${esc(catOf(f.catId).emoji)}</span><span class="grow"><b>${esc(f.name)}</b><small class="num">${money(f.total)}${f.split > 1 ? ` ÷ ${f.split}` : ''} · your share ${money(f.share)}</small></span><button class="x" data-act="fav-del" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('')}<p class="hint">Star an entry while adding it to save it here.</p></div>` : ''}
+
       <h3>Daily reminder</h3>
       <div class="card">
         <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:150px"></label>
@@ -1685,6 +1687,12 @@
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'fav-del': {
+        const snap = JSON.stringify(S);
+        const f = (S.favs || []).find((x) => x.id === b.dataset.id);
+        S.favs = (S.favs || []).filter((x) => x.id !== b.dataset.id);
+        commit(snap, `Removed ${f ? f.name : 'favourite'}`); break;
+      }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
       case 'fav-add': addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
       case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
