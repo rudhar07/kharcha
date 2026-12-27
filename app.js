@@ -977,6 +977,7 @@
   function goNext() {
     const d = sheet.d;
     if (!(amountValue(d.amountStr) > 0)) return;
+    if (amountValue(d.amountStr) >= 1e8) { toast('That amount is too big'); return; }
     if (isExpr(d.amountStr)) d.amountStr = String(amountValue(d.amountStr)); // keep the result, not the sum
     d.step = d.id && d.catId ? 3 : 2;
     renderSheet();
