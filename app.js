@@ -308,7 +308,7 @@
       <div class="stack">
         <div class="card hero">
           <div class="label">Spent today</div>
-          <div class="big num">${money(todayTot)}</div>
+          <div class="big num" data-count="today" data-v="${todayTot}">${money(todayTot)}</div>
           <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}</div>
           <div class="row2">
             <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num">${money(week)}</div></button>
