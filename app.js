@@ -1231,7 +1231,7 @@
   /* ================= navigation ================= */
   function goTab(tab) {
     if (ui.tab === 'settings' && history.state && history.state.kh === 'settings') history.replaceState(null, '');
-    ui.tab = tab; eraseArmed = false;
+    ui.tab = tab; eraseArmed = false; ui.enter = true;
     render(); window.scrollTo(0, 0);
   }
   function openSettings() {
