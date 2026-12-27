@@ -222,6 +222,20 @@
     </button>`;
   }
 
+  // tiny 7-day trend for the Today card
+  function spark7() {
+    const t = today0(), vals = [];
+    for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); vals.push(sumRange(ymd(d), ymd(addDays(d, 1)))); }
+    const max = Math.max(...vals, 1), W = 100, H = 38, step = W / 6;
+    const pts = vals.map((v, i) => [i * step, H - 3 - (v / max) * (H - 8)]);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+    return `<button class="spark" data-act="jump" data-mode="week" aria-label="Last 7 days, open this week">
+      <svg viewBox="-5 -5 ${W + 10} ${H + 10}" width="${W + 10}" height="${H + 10}" aria-hidden="true">
+        <path d="${line}L${W},${H}L0,${H}Z" class="spark-area"/><path d="${line}" class="spark-line"/>
+        ${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === 6 ? 4 : 2.2}" class="${i === 6 ? 'spark-now' : 'spark-dot'}"/>`).join('')}
+      </svg><span>Last 7 days</span></button>`;
+  }
+
   /* ================= home ================= */
   function homeView() {
     const t = today0(), td = ymd(t);
