@@ -121,6 +121,7 @@
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
         lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
         upi: str(st.upi, 60).trim(),
+        remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',
       },
     };
   }
