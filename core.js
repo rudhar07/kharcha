@@ -31,6 +31,7 @@
     recurring: [],
     trips: [],
     goals: [],
+    favs: [],
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
@@ -99,9 +100,17 @@
         if (num(g.done)) out.done = g.done;
         return out;
       });
+    const favs = (Array.isArray(d.favs) ? d.favs : [])
+      .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && f.total > 0 && f.total < 1e8 && splitOk(f.split) && num(f.share) && f.share > 0 && f.share <= f.total).slice(0, 20)
+      .map((f) => {
+        const out = { id: f.id, name: str(f.name, 60).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
+        if (f.custom === 'exact' || f.custom === 'shares') out.custom = f.custom;
+        if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
+        return out;
+      });
     const st = d.settings;
     return {
-      v: 1, entries, categories, recurring, trips, goals,
+      v: 1, entries, categories, recurring, trips, goals, favs,
       settings: {
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
