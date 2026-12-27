@@ -667,7 +667,7 @@
     const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
     const catMax = cats.length ? cats[0][1] : 0;
     const catHtml = cats.length
-      ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => {
+      ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.length > 1 && mode !== 'day' ? donut(cats, total) : ''}${cats.map(([id, v]) => {
         const c = catOf(id);
         return `<button class="cat-row" data-act="cat-open" data-id="${id}" aria-label="${esc(c.name)}: ${money(v)}, open its trend">
           <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
@@ -1158,6 +1158,23 @@
       <div class="btn-grid" style="margin-top:12px"><button class="btn" data-act="goal-take">Take out</button><button class="btn accent" data-act="goal-add">Add to goal</button></div>
       ${log.length ? `<h3>History</h3><div class="list">${log.map((l) => `<div class="item"><span class="em">${l.amt > 0 ? '💰' : '↩️'}</span><span class="grow"><span class="t">${l.amt > 0 ? 'Added' : 'Took out'}</span><span class="m">${dayLabel(l.date)}</span></span><span class="amt num ${l.amt < 0 ? 'neg' : 'pos'}">${l.amt > 0 ? '+' : '−'}${money(Math.abs(l.amt))}</span></div>`).join('')}</div>` : `<p class="hint" style="text-align:center;margin-top:16px">Each time you put money aside for this, add it here.</p>`}
       <div style="height:24px"></div></div>`;
+  }
+
+  // where the money went, at a glance: a donut of the top categories, the rest as Other
+  function donut(cats, total) {
+    const top = cats.slice(0, 5), rest = r2(cats.slice(5).reduce((a, [, v]) => a + v, 0));
+    const segs = top.map(([id, v]) => ({ v, c: catColor(catOf(id)), l: catOf(id).name }));
+    if (rest > 0) segs.push({ v: rest, c: 'var(--line)', l: 'Other' });
+    const R = 42, C = 2 * Math.PI * R;
+    let acc = 0;
+    const arcs = segs.map((s, i) => {
+      const len = (s.v / total) * C, gap = segs.length > 1 ? Math.min(2, len / 3) : 0;
+      const out = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${s.c}" stroke-width="16" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${(C - len + gap).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 60 60)" style="--i:${i}"><title>${esc(s.l)}: ${money(s.v)}</title></circle>`;
+      acc += len;
+      return out;
+    }).join('');
+    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Share by category">${arcs}<text x="60" y="57" text-anchor="middle" class="d-l">Total</text><text x="60" y="74" text-anchor="middle" class="d-v">${esc(money(Math.round(total)))}</text></svg>
+      <div class="d-legend">${segs.map((s) => `<span><i style="background:${s.c}"></i>${esc(s.l)} <b>${Math.round((s.v / total) * 100)}%</b></span>`).join('')}</div></div>`;
   }
 
   /* ----- one category: its trend and its entries ----- */
