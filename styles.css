@@ -166,6 +166,11 @@ body.settings #tabs { display: none; }
 .cat-row .v { font-weight: 700; min-width: 64px; text-align: right; }
 h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 
+.insights { padding: 6px 16px; }
+.ins { display: flex; gap: 12px; align-items: center; padding: 10px 0; font-size: 15px; font-weight: 500; }
+.ins + .ins { border-top: 1px solid var(--line); }
+.ins-i { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--bg); display: grid; place-items: center; font-size: 17px; }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
