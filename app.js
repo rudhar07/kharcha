@@ -577,8 +577,15 @@
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
     history.pushState({ kh: 'sheet' }, '');
   }
+  let lastDraft = null;
   function hideSheet() {
+    const was = sheet;
     sheet = null;
+    // closing a new, unsaved entry with an amount typed: keep it so it can be brought back
+    if (was && was.type === 'add' && !was.done && !was.d.id && amountValue(was.d.amountStr) > 0) {
+      lastDraft = was.d;
+      toast(`Entry of ${money(amountValue(was.d.amountStr))} discarded`, null, { label: 'Restore', act: 'restore-draft' });
+    }
     const el = $('#sheet');
     el.classList.remove('open');
     document.body.classList.remove('locked');
@@ -638,6 +645,7 @@
       settled: paidAll ? !!d.settled : false,
     };
     const snap = JSON.stringify(S);
+    sheet.done = true;
     const i = S.entries.findIndex((e) => e.id === entry.id);
     if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
     const cat = S.categories.find((c) => c.id === d.catId);
@@ -649,14 +657,16 @@
 
   /* ================= toast + undo ================= */
   let toastTimer = null;
-  function toast(msg, undoSnap) {
+  function toast(msg, undoSnap, action) {
     const el = $('#toast');
-    el.innerHTML = `<span>${esc(msg)}</span>${undoSnap ? '<button data-act="undo">Undo</button>' : ''}`;
+    const btn = undoSnap ? '<button data-act="undo">Undo</button>'
+      : action ? `<button data-act="${action.act}">${esc(action.label)}</button>` : '';
+    el.innerHTML = `<span>${esc(msg)}</span>${btn}`;
     el._undo = undoSnap || null;
     el.hidden = false;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; }, undoSnap ? 5000 : 2600);
+    toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; }, undoSnap || action ? 5000 : 2600);
   }
   function commit(snap, msg) {
     save(); render(); renderSheetKeep(); toast(msg, snap);
@@ -781,6 +791,10 @@
         commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
       case 'undo': undo(); break;
+      case 'restore-draft':
+        $('#toast').hidden = true;
+        if (lastDraft && !sheet) { sheet = { type: 'add', d: lastDraft }; lastDraft = null; showSheet(); }
+        break;
       case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; render(); break;
       case 'sprev': ui.statsOffset--; render(); break;
       case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
