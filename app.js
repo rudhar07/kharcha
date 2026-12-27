@@ -1360,7 +1360,7 @@
         $('#toast').hidden = true;
         if (lastDraft && !sheet) { sheet = { type: 'add', d: lastDraft }; lastDraft = null; showSheet(); }
         break;
-      case 'smode': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; ui.tripId = null; render(); break;
+      case 'smode': ui.enter = true; ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; ui.tripId = null; render(); break;
       case 'undrill': if (ui.drillFrom) { ui.statsMode = ui.drillFrom.mode; ui.statsOffset = ui.drillFrom.offset; ui.drillFrom = null; render(); } break;
       case 'sprev': ui.statsOffset--; render(); break;
       case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
