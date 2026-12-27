@@ -412,6 +412,11 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+/* ---------- heatmap zoom ---------- */
+.heat-zoom { touch-action: pan-y; }
+.heat-seg { width: 120px; padding: 2px; border-radius: 9px; }
+.heat-seg button { height: 26px; font-size: 12px; border-radius: 7px; }
+
 /* ---------- voice ---------- */
 #fab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .amt-tools { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
