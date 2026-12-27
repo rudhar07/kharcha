@@ -598,6 +598,9 @@
         ${['auto', 'light', 'dark'].map((t) => `<button class="${S.settings.theme === t ? 'on' : ''}" data-act="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
       </div>
 
+      <h3>Accent colour</h3>
+      <div class="swatches">${Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch ${(S.settings.accent || 'orange') === k ? 'on' : ''}" style="--sw:${c}" data-act="accent" data-accent="${k}" aria-label="${k}"></button>`).join('')}</div>
+
       <h3>Your data</h3>
       <div class="card stack">
         <div class="btn-grid">
