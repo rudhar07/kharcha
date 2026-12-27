@@ -1349,6 +1349,7 @@
         delete copy.recurringId;
         if (copy.tripId && copy.tripId !== activeTripId()) delete copy.tripId;
         S.entries.push(copy);
+        flash(copy.id);
         commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
       }
       case 'remind': {
