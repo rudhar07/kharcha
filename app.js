@@ -62,6 +62,7 @@
     categories: DEFAULT_CATS.map(([emoji, name]) => ({ id: uid(), emoji, name, lastSplit: 1 })),
     recurring: [],
     trips: [],
+    goals: [],
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
@@ -115,15 +116,31 @@
       });
     const trips = (Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
       .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; });
+    const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    const goals = (Array.isArray(d.goals) ? d.goals : [])
+      .filter((g) => g && idOk(g.id) && num(g.target) && g.target > 0 && g.target < 1e8).slice(0, 30)
+      .map((g) => {
+        const out = {
+          id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
+          target: Math.round(g.target), ts: num(g.ts) ? g.ts : 0,
+          log: (Array.isArray(g.log) ? g.log : []).filter((l) => l && num(l.amt) && l.amt !== 0 && Math.abs(l.amt) < 1e8 && dateOk(l.date))
+            .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
+        };
+        if (dateOk(g.by)) out.by = g.by;
+        if (num(g.done)) out.done = g.done;
+        return out;
+      });
     const st = d.settings;
     return {
-      v: 1, entries, categories, recurring, trips,
+      v: 1, entries, categories, recurring, trips, goals,
       settings: {
         budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
         lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
         upi: str(st.upi, 60).trim(),
         accent: ['orange', 'green', 'blue', 'purple', 'pink'].includes(st.accent) ? st.accent : 'orange',
+        swipeHinted: !!st.swipeHinted,
+        cel: Array.isArray(st.cel) ? st.cel.filter((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)).slice(-60) : [],
         remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',
       },
     };
