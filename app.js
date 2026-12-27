@@ -230,7 +230,7 @@
         : `<span class="owe neg">you owe ${money(e.owedAmt)}</span>`;
     }
     return `<button class="item ${e.id === ui.flashId ? 'flash' : ''}" data-act="edit" data-id="${e.id}" data-swipe="1">
-      <span class="em">${esc(c.emoji)}</span>
+      <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
       <span class="grow"><span class="t">${esc(c.name)}</span>${e.note ? `<span class="desc">${esc(e.note)}</span>` : ''}<span class="m">${meta.join(' · ')}</span></span>
       <span class="amt num">${money(e.share)}${owe}</span>
     </button>`;
@@ -282,7 +282,7 @@
         const spent = monthCatSpend(c.id), pct = (spent / c.budget) * 100;
         const cls = pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '';
         return `<div class="cb-row ${cls}">
-          <span class="em">${esc(c.emoji)}</span>
+          <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
           <div class="cb-main"><div class="cb-line"><b>${esc(c.name)}</b><span class="num">${money(spent)} <span class="label">of ${money(c.budget)}</span></span></div>
           <div class="track"><i style="width:${Math.min(100, pct)}%"></i></div></div>
         </div>`;
@@ -414,7 +414,7 @@
         <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'} · full bills ${money(bills)}</div>
       </div>
       ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
-      ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
+      ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
       ${es.length ? `<h3>Entries</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
       <div class="btn-grid" style="margin-top:16px">
         <button class="btn" data-act="trip-close" data-id="${t.id}">${t.closed ? 'Reopen trip' : 'Close trip'}</button>
@@ -502,7 +502,7 @@
       ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => {
         const c = catOf(id);
         return `<div class="cat-row">
-          <span class="em">${esc(c.emoji)}</span>
+          <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
           <div><div class="nm">${esc(c.name)} <span>${Math.round((v / total) * 100)}%${mode === 'month' && c.budget ? ` · budget ${money(c.budget)}` : ''}</span></div><div class="track"><i style="width:${(v / catMax) * 100}%"></i></div></div>
           <span class="v num">${money(v)}</span>
         </div>`;
@@ -579,7 +579,7 @@
 
       ${(S.recurring || []).length ? `<h3>Monthly repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
         const c = catOf(r.catId);
-        return `<div class="rec-row"><span class="em">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>Every month on the ${ordinal(r.day)} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
+        return `<div class="rec-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>Every month on the ${ordinal(r.day)} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
       }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
       <h3>Daily reminder</h3>
@@ -778,7 +778,7 @@
         </div>
         <div class="sh-body">
           <div class="ask"><div class="num">${money(amountValue(d.amountStr))}</div><p>What was it for?</p></div>
-          <div class="cat-grid">${catOrder().map((c, i) => `<button style="--i:${i}" class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+          <div class="cat-grid">${catOrder().map((c, i) => `<button style="--i:${i}" class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
         </div>`;
     }
     // step 3
@@ -815,7 +815,7 @@
       <div class="sh-body">
         <div class="card summary-row" style="padding:0">
           <button class="summary" data-act="step" data-step="2" aria-label="Change category">
-            <span class="em">${esc(c.emoji)}</span>
+            <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
             <span class="grow"><b>${esc(c.name)}</b><span class="edit" style="display:block">Change</span></span>
           </button>
           <button class="summary" data-act="step" data-step="1" aria-label="Change amount">
@@ -921,7 +921,7 @@
           const c = catOf(e.catId);
           const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(displayName(personKey(e), 'they'))} paid ${money(e.total)}`;
           return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
-            <span class="em">${esc(c.emoji)}</span>
+            <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
             <span class="grow"><span class="t">${esc(e.note || c.name)}</span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
             <span class="amt num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span>
             <button class="settle" data-act="settle" data-id="${e.id}">Settled</button>
