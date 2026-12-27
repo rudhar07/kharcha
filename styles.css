@@ -412,6 +412,7 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+.cat-hint { margin-top: 8px; height: 34px; font-size: 13px; border-style: dashed; color: var(--accent-ink); }
 .rep-prompt { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
 .rep-prompt .grow { flex: 1; min-width: 0; }
 .rp-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
