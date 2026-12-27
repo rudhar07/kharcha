@@ -104,6 +104,16 @@ body.settings #tabs { display: none; }
 .budget .line { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .budget b { font-size: 17px; }
 
+.cat-budgets { padding: 14px 16px 8px; }
+.cb-row { display: flex; gap: 12px; align-items: center; padding: 7px 0; }
+.cb-row .em { width: 34px; height: 34px; font-size: 17px; border-radius: 10px; }
+.cb-main { flex: 1; min-width: 0; }
+.cb-line { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.cb-row .track { height: 6px; border-radius: 99px; background: var(--press); margin-top: 6px; overflow: hidden; }
+.cb-row .track i { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+.cb-row.warn .track i { background: #E0A020; }
+.cb-row.over .track i { background: var(--bad); }
+.cb-row.over .cb-line .num { color: var(--bad); }
 .collect { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--accent-soft); border-color: transparent; }
 .collect .em { background: var(--card); }
 .collect .grow { flex: 1; min-width: 0; }
