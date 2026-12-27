@@ -1139,6 +1139,7 @@
         sheet.keepScroll = true; renderSheet(); break;
       }
       case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
+      case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
       case 'cmode': d.custom = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
