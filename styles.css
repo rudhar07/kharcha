@@ -214,6 +214,9 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 
 .streak { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
 
+.weekly { display: block; width: 100%; text-align: left; margin-top: 10px; background: linear-gradient(135deg, var(--accent-soft), var(--card) 70%); }
+.pos { color: var(--good); }
+
 /* ---------- settings ---------- */
 .field { display: flex; align-items: center; gap: 10px; }
 .field input, .txt {
