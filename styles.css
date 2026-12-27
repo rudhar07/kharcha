@@ -6,7 +6,7 @@
   --line: #E6E2D8;
   --press: #EEEAE1;
   --accent: #E4572E;
-  --accent-soft: #FBE4DB;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, #FFFFFF);
   --good: #2F7D52;
   --bad: #C8361C;
   --r: 18px;
