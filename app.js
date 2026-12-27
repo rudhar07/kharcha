@@ -209,7 +209,7 @@
 
     return `
       <div class="top">
-        <h1>Kharcha<small>${DOW[t.getDay()]}, ${shortDate(t)}</small></h1>
+        <h1>Kharcha<button class="h1-date" data-act="home-date" aria-label="Add for another date">${DOW[t.getDay()]}, ${shortDate(t)} <span>· add for a past day</span></button><input type="date" id="kh-home-date" class="vh" max="${td}" tabindex="-1" aria-hidden="true"></h1>
         <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
       </div>
       <div class="stack">
@@ -320,7 +320,8 @@
       : `<div class="empty"><div class="e">🌿</div><b>Nothing spent</b>${p.current ? 'Nothing logged yet in this period.' : 'No entries in this period.'}</div>`;
 
     let listHtml = '';
-    if (mode === 'day' && n) listHtml = `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
+    if (mode === 'day') listHtml = `<button class="btn full small" data-act="add" data-date="${p.from}" style="margin-top:12px">+ Add for ${p.label === 'Today' ? 'today' : p.label === 'Yesterday' ? 'yesterday' : p.label}</button>`;
+    if (mode === 'day' && n) listHtml += `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
     else if (n > 1) listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
 
     return `
@@ -456,8 +457,23 @@
     return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">₹</span>${shown}</div>`;
   }
 
+  // header date button + the one hidden date input it opens (showPicker where supported)
   function dateChip(d) {
-    return `<label class="date-chip">📅 ${dayLabel(d.date)}<input type="date" data-field="date" value="${d.date}" max="${ymd(today0())}" aria-label="Date"></label>`;
+    return `<button class="date-chip" data-act="pick-date" aria-label="Change date">📅 ${dayLabel(d.date)}</button>
+      <input type="date" id="kh-date" class="vh" data-field="date" value="${d.date}" max="${ymd(today0())}" tabindex="-1" aria-hidden="true">`;
+  }
+  function dateRow(d) {
+    const t = today0();
+    const opts = [0, 1, 2].map((n) => ymd(addDays(t, -n)));
+    const custom = !opts.includes(d.date);
+    const lab = (k, i) => (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : `${DOW[parseYmd(k).getDay()]} ${parseYmd(k).getDate()}`);
+    return `<div class="chips date-row">${opts.map((k, i) => `<button class="chip ${d.date === k ? 'on' : ''}" data-act="set-date" data-date="${k}">${lab(k, i)}</button>`).join('')}<button class="chip ${custom ? 'on' : ''}" data-act="pick-date">📅 ${custom ? dayLabel(d.date) : 'Other date'}</button></div>`;
+  }
+  function pickDate() {
+    const i = $('#kh-date');
+    if (!i) return;
+    try { if (i.showPicker) { i.showPicker(); return; } } catch (e) { /* fall back below */ }
+    i.focus(); i.click();
   }
 
   function sheetAdd() {
@@ -472,7 +488,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body" style="display:flex;flex-direction:column">
-          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p></div>
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}</div>
         </div>
         <div class="sh-foot">
           <div class="keypad">${keys.map((k) => `<button data-act="key" data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k}">${k === 'del' ? ICON.del : k}</button>`).join('')}</div>
@@ -634,13 +650,13 @@
     if (viaHistory) { ignorePop = true; history.back(); }
   }
 
-  function openAdd(entry) {
+  function openAdd(entry, date) {
     dropUndo();
     sheet = {
       type: 'add',
       d: entry
         ? { id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date, paidAll: !!entry.paidAll, owedBy: entry.owedBy || '', settled: !!entry.settled, step: 3 }
-        : { amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: ymd(today0()), paidAll: false, owedBy: '', step: 1 },
+        : { amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()), paidAll: false, owedBy: '', step: 1 },
     };
     showSheet();
   }
@@ -799,7 +815,10 @@
     if (b.closest('#sheet') && !sheet) return;
     switch (act) {
       case 'tab': goTab(b.dataset.tab); break;
-      case 'add': openAdd(); break;
+      case 'add': openAdd(null, b.dataset.date); break;
+      case 'pick-date': pickDate(); break;
+      case 'set-date': d.date = b.dataset.date; sheet.keepScroll = true; renderSheet(); break;
+      case 'home-date': { const i = $('#kh-home-date'); try { i.showPicker(); } catch (e) { i.focus(); i.click(); } break; }
       case 'settings': openSettings(); break;
       case 'back': history.state && history.state.kh === 'settings' ? history.back() : goTab(ui.prevTab); break;
       case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; goTab('stats'); break;
@@ -906,6 +925,7 @@
       const v = t.value && t.value <= ymd(today0()) ? t.value : ymd(today0());
       sheet.d.date = v; sheet.keepScroll = true; renderSheet(); return;
     }
+    if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
     if (t.dataset.set === 'upi') {
       S.settings.upi = t.value.trim().slice(0, 60); save();
       toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
