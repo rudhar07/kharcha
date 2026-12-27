@@ -690,6 +690,7 @@
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
+        ${d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat every month</b><small>${d.repeat ? `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month` : 'For rent, subscriptions, gym, SIPs'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button></div>`}
         ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
