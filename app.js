@@ -672,6 +672,12 @@
         return `<div class="rec-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>Every month on the ${ordinal(r.day)} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
       }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
+      <h3>Saving goals</h3>
+      <div class="card">
+        <button class="btn full" data-act="goal-new">🎯 New saving goal</button>
+        <p class="hint">${(S.goals || []).length ? `${S.goals.length} goal${S.goals.length > 1 ? 's' : ''} on Home. Tap one there to add money or edit it.` : 'Save up for a trip, a phone or a rainy day, and watch the ring fill up on Home.'}</p>
+      </div>
+
       <h3>Daily reminder</h3>
       <div class="card">
         <label class="field"><span style="flex:1;font-weight:600">Remind me at</span><input type="time" data-set="remindAt" value="${S.settings.remindAt || '22:00'}" style="flex:none;width:150px"></label>
