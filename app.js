@@ -289,6 +289,7 @@
         <span class="em">🤝</span>
         <span class="grow bal">
           ${get ? `<span><span class="label">To collect</span><span class="mid num" style="display:block">${money(get)}</span></span>` : ''}
+          ${!get && !owe ? '<span><span class="label">Balances</span><span class="mid" style="display:block">All even</span></span>' : ''}
           ${owe ? `<span><span class="label">You owe</span><span class="mid num neg" style="display:block">${money(owe)}</span></span>` : ''}
         </span>
         <span class="label">${people === 1 ? '1 person' : `${people} people`}</span>${ICON.chev}
