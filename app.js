@@ -38,6 +38,7 @@
   };
   const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
 
+  const MARK = '<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#17160F"/><path d="M238 116a150 150 0 0 0 0 300z" fill="#E4572E" transform="translate(-6 14)"/><path d="M274 96a150 150 0 0 1 0 300z" fill="#F6F4EF" transform="translate(6 6)"/></svg>';
   const ICON = {
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
