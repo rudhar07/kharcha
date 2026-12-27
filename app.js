@@ -39,6 +39,7 @@
   const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
 
   const ICON = {
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -230,7 +231,7 @@
     return `
       <div class="top">
         <h1>Kharcha<button class="h1-date" data-act="home-date" aria-label="Add for another date">${DOW[t.getDay()]}, ${shortDate(t)} <span>· add for a past day</span></button><input type="date" id="kh-home-date" class="vh" max="${td}" tabindex="-1" aria-hidden="true"></h1>
-        <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
+        <span class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ICON.search}</button><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></span>
       </div>
       <div class="stack">
         <div class="card hero">
@@ -709,12 +710,43 @@
       <div class="sh-body">${body}<p class="hint" style="text-align:center;margin:6px 0 20px">+ they owe you · − you owe them</p></div>`;
   }
 
+  /* ----- search ----- */
+  function searchResults(q) {
+    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return `<div class="empty"><div class="e">🔍</div><b>Find any kharcha</b>Search by description, category, a friend's name or an amount, like "biryani", "Rahul" or "197".</div>`;
+    const hits = sorted(S.entries.filter((e) => {
+      const c = catOf(e.catId);
+      const hay = [e.note, c.name, e.owedBy, String(e.total), String(e.share), MODES[e.mode], dayLabel(e.date), e.date].join(' ').toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    }));
+    if (!hits.length) return `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>`;
+    const tot = r2(hits.reduce((a, e) => a + e.share, 0));
+    const shown = hits.slice(0, 150);
+    let html = `<div class="day-head" style="margin-top:6px"><h2>${hits.length} ${hits.length === 1 ? 'entry' : 'entries'}</h2><span class="num">${money(tot)} in all</span></div><div class="list">`;
+    let last = '';
+    shown.forEach((e) => {
+      if (e.date !== last) { html += `<div class="sr-date">${dayLabel(e.date)}</div>`; last = e.date; }
+      html += itemRow(e);
+    });
+    html += '</div>';
+    if (hits.length > shown.length) html += `<p class="hint" style="text-align:center">Showing the latest ${shown.length}. Add another word to narrow it down.</p>`;
+    return html;
+  }
+  function sheetSearch() {
+    return `
+      <div class="sh-top">
+        <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
+        <input class="txt search-in" id="kh-search" type="search" value="${esc(sheet.q || '')}" placeholder="Search kharcha" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div class="sh-body" id="sr-results">${searchResults(sheet.q || '')}<div style="height:20px"></div></div>`;
+  }
+
   function renderSheet() {
     if (!sheet) return;
     const el = $('#sheet');
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
-    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheetCollect();
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheetCollect();
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     sheet.keepScroll = false;
@@ -1016,6 +1048,7 @@
       case 'back': history.state && history.state.kh === 'settings' ? history.back() : goTab(ui.prevTab); break;
       case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; goTab('stats'); break;
       case 'collect': sheet = { type: 'collect' }; showSheet(); break;
+      case 'search': { sheet = { type: 'search', q: '' }; showSheet(); const i = $('#kh-search'); if (i) i.focus(); break; }
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
         if (e) openAdd(e);
@@ -1117,6 +1150,11 @@
 
   document.addEventListener('input', (ev) => {
     const t = ev.target;
+    if (t.id === 'kh-search' && sheet && sheet.type === 'search') {
+      sheet.q = t.value;
+      $('#sr-results').innerHTML = searchResults(sheet.q) + '<div style="height:20px"></div>';
+      return;
+    }
     if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') {
       sheet.d[t.dataset.field] = t.value;
       if (t.dataset.field === 'exactStr' || t.dataset.field === 'owedBy') updateShareUI();
@@ -1198,6 +1236,10 @@
   render();
   if (window.KharchaGestures) {
     window.KharchaGestures.attach($('#view'), {
+      onSwipeDelete: (el) => deleteEntry(el.dataset.id),
+      onLongPress: (el) => duplicateEntry(el.dataset.id),
+    });
+    window.KharchaGestures.attach($('#sheet'), {
       onSwipeDelete: (el) => deleteEntry(el.dataset.id),
       onLongPress: (el) => duplicateEntry(el.dataset.id),
     });
