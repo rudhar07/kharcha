@@ -1360,7 +1360,7 @@
         S.entries.forEach((e) => {
           const hit = act === 'settle' ? e.id === b.dataset.id
             : (e.paidAll || e.iOwe) && !e.settled && personKey(e) === b.dataset.k;
-          if (hit) { e.settled = true; amt += e.owedAmt; }
+          if (hit) { e.settled = true; amt += e.paidAll ? e.owedAmt : -e.owedAmt; }
         });
         commit(snap, `Settled ${money(amt)}`); break;
       }
