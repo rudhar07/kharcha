@@ -791,6 +791,12 @@
         ${['auto', 'light', 'dark'].map((t) => `<button class="${S.settings.theme === t ? 'on' : ''}" data-act="theme" data-theme="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
       </div>
 
+      <h3>Currency</h3>
+      <div class="card">
+        <label class="field"><select data-set="currency" aria-label="Currency" class="cur-select">${Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}" ${(S.settings.currency || 'INR') === k ? 'selected' : ''}>${esc(c.sym.trim())} · ${esc(c.name)}</option>`).join('')}</select></label>
+        <p class="hint">Changes the symbol and number format only. Amounts you've logged stay as they are.</p>
+      </div>
+
       <h3>Accent colour</h3>
       <div class="swatches">${Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch ${(S.settings.accent || 'orange') === k ? 'on' : ''}" style="--sw:${c}" data-act="accent" data-accent="${k}" aria-label="${k}"></button>`).join('')}</div>
 
@@ -2094,6 +2100,10 @@
     if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
     if (t.dataset.set === 'remindAt') {
       if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; save(); toast(`Reminder time set to ${t.value}`); }
+      return;
+    }
+    if (t.dataset.set === 'currency') {
+      if (CURRENCIES[t.value]) { S.settings.currency = t.value; save(); applyTheme(); render(); toast(`Showing amounts in ${CURRENCIES[t.value].name}s`); }
       return;
     }
     if (t.dataset.set === 'upi') {
