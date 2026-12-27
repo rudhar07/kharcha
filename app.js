@@ -173,6 +173,8 @@
     if (n) save();
     return n;
   }
+  const CAT_COLORS = ['#E4572E', '#2F9E6B', '#3B7BE8', '#8A5CDB', '#D6407A', '#D99A1E', '#17A2B8', '#7A8B2E', '#B8562E', '#5B6CE0', '#C2410C', '#0F9488'];
+  function catColor(c) { const i = S.categories.findIndex((x) => x.id === c.id); return CAT_COLORS[(i < 0 ? 0 : i) % CAT_COLORS.length]; }
   const tripOf = (id) => (S.trips || []).find((t) => t.id === id);
   // keep tagging the trip you used in the last 3 days, so a Goa trip needs one tap to start
   function activeTripId() {
