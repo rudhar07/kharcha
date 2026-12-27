@@ -591,6 +591,7 @@
   }
 
   function openAdd(entry) {
+    dropUndo();
     sheet = {
       type: 'add',
       d: entry
@@ -657,6 +658,11 @@
   }
   function commit(snap, msg) {
     save(); render(); renderSheetKeep(); toast(msg, snap);
+  }
+  // a later change (or a new entry being typed) makes the last Undo unsafe, so drop it
+  function dropUndo() {
+    const el = $('#toast');
+    if (el._undo) { el.hidden = true; el._undo = null; }
   }
   function renderSheetKeep() { if (sheet) { sheet.keepScroll = true; renderSheet(); } }
   function undo() {
@@ -777,8 +783,9 @@
       case 'sprev': ui.statsOffset--; render(); break;
       case 'snext': if (ui.statsOffset < 0) { ui.statsOffset++; render(); } break;
       case 'drill': ui.statsMode = 'day'; ui.statsOffset = dayDiff(parseYmd(b.dataset.date), today0()); render(); window.scrollTo(0, 0); break;
-      case 'theme': S.settings.theme = b.dataset.theme; save(); applyTheme(); render(); break;
+      case 'theme': dropUndo(); S.settings.theme = b.dataset.theme; save(); applyTheme(); render(); break;
       case 'cat-add': {
+        dropUndo();
         const c = { id: uid(), emoji: '🏷️', name: 'New category', lastSplit: 1 };
         S.categories.push(c); save(); render();
         const i = $(`[data-cat-name="${c.id}"]`); if (i) { i.focus(); i.select(); }
@@ -824,13 +831,13 @@
     if (t.dataset.catName) {
       const c = S.categories.find((x) => x.id === t.dataset.catName);
       const v = t.value.trim();
-      if (c) { if (v) c.name = v; else t.value = c.name; save(); }
+      if (c) { dropUndo(); if (v) c.name = v; else t.value = c.name; save(); }
       return;
     }
     if (t.dataset.catEmoji) {
       const c = S.categories.find((x) => x.id === t.dataset.catEmoji);
       const v = firstGrapheme(t.value);
-      if (c) { if (v) c.emoji = v; t.value = c.emoji; save(); }
+      if (c) { dropUndo(); if (v) c.emoji = v; t.value = c.emoji; save(); }
       return;
     }
     if (t.dataset.actFile === 'restore' && t.files[0]) {
