@@ -338,7 +338,53 @@
     return { start, end, from: ymd(start), to: ymd(end), label, days, current, elapsed };
   }
 
+  function tripsView() {
+    const tabs = `<div class="top"><h1>Stats</h1><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></div>
+      <div class="seg" role="tablist">${['day', 'week', 'month', 'trips'].map((m) => `<button class="${m === 'trips' ? 'on' : ''}" data-act="smode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>`;
+    const trips = (S.trips || []).slice().sort((a, b) => b.ts - a.ts);
+    const t = ui.tripId && tripOf(ui.tripId);
+    if (!t) {
+      if (!trips.length) return tabs + `<div class="empty"><div class="e">🧳</div><b>No trips yet</b>When adding an expense, tap "+ New" under Trip or event to start one, like "Goa trip".</div>`;
+      return tabs + `<h3>Your trips and events</h3><div class="list">${trips.map((x) => {
+        const es = S.entries.filter((e) => e.tripId === x.id);
+        const mine = r2(es.reduce((a, e) => a + e.share, 0)), bills = r2(es.reduce((a, e) => a + e.total, 0));
+        const dates = es.map((e) => e.date).sort();
+        const range = dates.length ? (dates[0] === dates[dates.length - 1] ? dayLabel(dates[0]) : `${shortDate(parseYmd(dates[0]))} – ${shortDate(parseYmd(dates[dates.length - 1]))}`) : 'No entries yet';
+        return `<button class="item" data-act="trip-open" data-id="${x.id}"><span class="em">🧳</span><span class="grow"><span class="t">${esc(x.name)}${x.closed ? ' · closed' : ''}</span><span class="m">${range} · ${es.length} ${es.length === 1 ? 'entry' : 'entries'} · bills ${money(bills)}</span></span><span class="amt num">${money(mine)}</span></button>`;
+      }).join('')}</div>`;
+    }
+    const es = sorted(S.entries.filter((e) => e.tripId === t.id));
+    const mine = r2(es.reduce((a, e) => a + e.share, 0)), bills = r2(es.reduce((a, e) => a + e.total, 0));
+    const people = new Map();
+    es.filter((e) => (e.paidAll || e.iOwe) && !e.settled).forEach((e) => {
+      const k = personKey(e);
+      const g = people.get(k) || { name: (e.owedBy || '').trim() || 'Not named', net: 0 };
+      g.net = r2(g.net + (e.paidAll ? e.owedAmt : -e.owedAmt));
+      people.set(k, g);
+    });
+    const bal = [...people.values()].filter((g) => g.net);
+    const byCat = new Map();
+    es.forEach((e) => byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share));
+    const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+    return tabs + `
+      <div class="pnav"><button class="icon-btn" data-act="trip-back" aria-label="All trips">${ICON.left}</button><b>🧳 ${esc(t.name)}</b><span style="width:44px"></span></div>
+      <div class="card hero">
+        <div class="label">You spent</div>
+        <div class="big num">${money(mine)}</div>
+        <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'} · full bills ${money(bills)}</div>
+      </div>
+      ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
+      ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
+      ${es.length ? `<h3>Entries</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
+      <div class="btn-grid" style="margin-top:16px">
+        <button class="btn" data-act="trip-close" data-id="${t.id}">${t.closed ? 'Reopen trip' : 'Close trip'}</button>
+        <button class="btn danger" data-act="trip-del" data-id="${t.id}">Delete trip</button>
+      </div>
+      <p class="hint">Closed trips stop showing when you add expenses. Deleting a trip keeps its expenses, just without the tag.</p>`;
+  }
+
   function statsView() {
+    if (ui.statsMode === 'trips') return tripsView();
     const mode = ui.statsMode, off = ui.statsOffset;
     const p = period(mode, off);
     const entries = inRange(p.from, p.to);
