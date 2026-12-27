@@ -1185,6 +1185,30 @@
     commit(snap, msg);
   }
 
+  /* ================= celebration ================= */
+  function celebrate(emoji, title, sub) {
+    if ($('#party')) $('#party').remove();
+    buzz([20, 60, 30]);
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = ['var(--accent)', '#F2C14E', '#3FA34D', '#3B82F6', '#E0457B', '#8B5CF6'];
+    let bits = '';
+    if (!still) {
+      for (let i = 0; i < 80; i++) {
+        const w = 6 + Math.random() * 6;
+        bits += `<i style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${Math.round((Math.random() * 2 - 1) * 140)}px;--r:${Math.round(Math.random() * 900 - 450)}deg;width:${w.toFixed(1)}px;height:${(w * 0.45).toFixed(1)}px;background:${colors[i % colors.length]};animation-duration:${(1.8 + Math.random() * 1.4).toFixed(2)}s;animation-delay:${(Math.random() * 0.5).toFixed(2)}s"></i>`;
+      }
+    }
+    const el = document.createElement('div');
+    el.id = 'party';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `${bits}<div class="party-card"><div class="party-e">${esc(emoji || '🎉')}</div><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}<small>Tap to close</small></div>`;
+    document.body.appendChild(el);
+    let gone = false;
+    const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.addEventListener('click', done);
+    setTimeout(done, 4200);
+  }
+
   function flash(id) { ui.flashId = id; setTimeout(() => { if (ui.flashId === id) ui.flashId = null; }, 1600); }
   const buzz = (ms = 12) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* no haptics */ } };
   function deleteEntry(id) {
