@@ -1953,12 +1953,24 @@
   if (history.state && history.state.kh) history.replaceState(null, '');
   // app icon shortcuts: ?add=1 opens the keypad, ?tab=stats opens Stats
   const launch = new URLSearchParams(location.search);
-  if (launch.has('add') || launch.has('tab')) history.replaceState(null, '', location.pathname);
+  const sharedText = ['title', 'text', 'url'].map((k) => launch.get(k) || '').filter(Boolean).join(' ').slice(0, 2000);
+  if (launch.has('add') || launch.has('tab') || sharedText) history.replaceState(null, '', location.pathname);
   if (launch.get('tab') === 'stats') ui.tab = 'stats';
   applyTheme();
   const repeatsAdded = runRecurring();
   render();
   if (launch.has('add')) openAdd();
+  else if (sharedText) {
+    // something was shared into Kharcha: an SMS or notification text becomes a pre-filled entry
+    openAdd();
+    const r = parseSms(sharedText);
+    if (r && sheet && sheet.d) {
+      sheet.d.amountStr = String(r.amount);
+      if (r.note) sheet.d.note = r.note;
+      renderSheet();
+      toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from what you shared`);
+    } else toast('No amount found in what you shared');
+  }
   if (repeatsAdded) toast(`Added ${repeatsAdded} monthly repeat${repeatsAdded > 1 ? 's' : ''}`);
   if (window.KharchaGestures) {
     window.KharchaGestures.attach($('#view'), {
