@@ -109,6 +109,7 @@
           note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
         };
         if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
+        if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
         return out;
       });
     const trips = (Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
