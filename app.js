@@ -1062,6 +1062,7 @@
     commit(snap, msg);
   }
 
+  function flash(id) { ui.flashId = id; setTimeout(() => { if (ui.flashId === id) ui.flashId = null; }, 1600); }
   const buzz = (ms = 12) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* no haptics */ } };
   function deleteEntry(id) {
     const e = S.entries.find((x) => x.id === id);
