@@ -412,6 +412,8 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 }
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
+.cur-select { flex: 1; font: inherit; font-weight: 600; font-size: 16px; color: var(--ink); background: transparent; border: 0; height: 44px; }
+
 /* ---------- category drill-down + donut ---------- */
 button.cat-row { width: 100%; text-align: left; border-radius: 10px; }
 button.cat-row:active { background: var(--press); }
