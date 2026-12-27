@@ -855,7 +855,7 @@
   document.addEventListener('keydown', (ev) => {
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
-    if (sheet.type !== 'add' || ev.target.matches('input')) return;
+    if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
     const d = sheet.d;
     if (d.step === 1) {
       if (/^[0-9.]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
