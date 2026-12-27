@@ -381,6 +381,10 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
 .spark .spark-line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw .9s .1s ease-out forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
+.brand-row { display: flex; align-items: center; gap: 9px; }
+.mark { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+.e-mark .mark { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto; box-shadow: 0 10px 24px -10px rgba(0,0,0,.35); }
+
 @media (max-width: 350px) {
   .big { font-size: 40px; }
   .amount { font-size: 54px; }
