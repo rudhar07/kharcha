@@ -162,6 +162,7 @@
           owedAmt: r.paidAll ? r2(r.total - r.share) : r.iOwe ? r.share : 0, settled: false, recurringId: r.id,
         };
         if (r.custom) e.custom = r.custom;
+        if (r.parts) e.parts = r.parts.slice();
         S.entries.push(e); n++;
         r.next = nextMonthly(r.next, r.day);
       }
