@@ -809,6 +809,7 @@
     if (!sheet || !sheet.d) return;
     sheet.d.amountStr = String(r.amount);
     if (r.note && !sheet.d.note) sheet.d.note = r.note;
+    if (!sheet.d.catId) { const g = guessCat(sheet.d.note); if (g) { sheet.d.catId = g; sheet.d.catGuess = true; } }
     renderSheet();
     toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from the message`);
   }
@@ -848,7 +849,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body">
-          <div class="ask"><div class="num">${money(amountValue(d.amountStr))}</div><p>What was it for?</p></div>
+          <div class="ask"><div class="num">${money(amountValue(d.amountStr))}</div><p>${d.catGuess && d.catId ? `Looks like ${esc(catOf(d.catId).emoji)} ${esc(catOf(d.catId).name)}. Tap it, or pick another` : 'What was it for?'}</p></div>
           <div class="cat-grid">${catOrder().map((c, i) => `<button style="--i:${i}" class="${c.id === d.catId ? 'on' : ''}" data-act="pick" data-id="${c.id}"><span class="e" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
         </div>`;
     }
@@ -1928,6 +1929,8 @@
     if (r && sheet && sheet.d) {
       sheet.d.amountStr = String(r.amount);
       if (r.note) sheet.d.note = r.note;
+      const g = guessCat(sheet.d.note);
+      if (g) { sheet.d.catId = g; sheet.d.catGuess = true; }
       renderSheet();
       toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from what you shared`);
     } else toast('No amount found in what you shared');
