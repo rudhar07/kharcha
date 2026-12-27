@@ -1027,7 +1027,10 @@
       if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
       else if (pct >= 80) msg = `Heads up: ${cat.name} is at ${pct}% of its ${money(cat.budget)} budget`;
     }
-    if (!d.id && d.repeat) msg += ' · repeats monthly';
+    if (!d.id && d.repeat) {
+      const caught = runRecurring(); // a backdated repeat fills in the months since, under the same Undo
+      msg += caught ? ` · repeats monthly (+${caught} past month${caught > 1 ? 's' : ''})` : ' · repeats monthly';
+    }
     commit(snap, msg);
   }
 
