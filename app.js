@@ -78,7 +78,7 @@
         const total = r2(e.total), share = r2(total / e.split), paidAll = !!e.paidAll && e.split > 1;
         return {
           id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: e.catId,
-          mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 80),
+          mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 140),
           paidAll, owedBy: paidAll ? str(e.owedBy, 40) : '', owedAmt: paidAll ? r2(total - share) : 0, settled: paidAll && !!e.settled,
         };
       });
@@ -419,6 +419,29 @@
   }
 
   const amountValue = (s) => r2(parseFloat(s) || 0);
+  // example text that fits the category, so it's obvious what to write
+  function notePlaceholder(name) {
+    const n = name.toLowerCase();
+    if (/food|eat|lunch|dinner|break|snack|swigg|zomato|restau|cafe/.test(n)) return 'e.g. Biryani at Paradise with college friends';
+    if (/chai|tea|coffee/.test(n)) return 'e.g. Chai break with the team';
+    if (/auto|cab|uber|ola|metro|bus|train|travel|fuel|petrol|rapido/.test(n)) return 'e.g. Office to home';
+    if (/shop|cloth|amazon|flipkart/.test(n)) return 'e.g. Sneakers from the mall';
+    if (/fun|movie|party|outing|trip/.test(n)) return "e.g. Movie night for Riya's birthday";
+    if (/grocer|veg|milk|kirana|blinkit|zepto/.test(n)) return 'e.g. Weekly veggies and milk';
+    if (/bill|rent|recharge|electric|wifi/.test(n)) return 'e.g. Phone recharge for the month';
+    if (/health|med|doctor|gym/.test(n)) return 'e.g. Cough syrup from the chemist';
+    return 'e.g. What it was, where, or the occasion';
+  }
+  // your last few different descriptions for this category, newest first
+  function recentNotes(catId) {
+    const out = [];
+    for (const e of sorted(S.entries)) {
+      const n = (e.note || '').trim();
+      if (e.catId === catId && n && !out.includes(n)) out.push(n);
+      if (out.length === 3) break;
+    }
+    return out;
+  }
   function amountHtml(s) {
     if (!s) return `<div class="amount num ph"><span class="rs">₹</span>0</div>`;
     const [i, f] = s.split('.');
@@ -497,6 +520,13 @@
         </div>
         ${more ? `<div class="stepper"><button data-act="split" data-n="${d.split - 1}" aria-label="Fewer people">−</button><b class="num">${d.split} people</b><button data-act="split" data-n="${Math.min(50, d.split + 1)}" aria-label="More people">+</button></div>` : ''}
 
+        <div class="sec-label">Description <span class="opt">optional</span></div>
+        <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" maxlength="140" autocomplete="off" enterkeyhint="done">
+        ${(() => {
+          const recent = recentNotes(d.catId).filter((n) => n !== d.note.trim());
+          return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
+        })()}
+
         <div class="sec-label">Paid by</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
@@ -512,9 +542,6 @@
             <p>${d.split === 2 ? `They owe you <b class="num">${money(others)}</b>` : `The others owe you <b class="num">${money(others)}</b> · about ${money(share)} each`}</p>
           </div>` : ''}
         </div>` : ''}
-
-        <div class="sec-label">Note</div>
-        <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="Optional — e.g. office to home" maxlength="80" autocomplete="off">
 
         ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
@@ -766,6 +793,12 @@
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'use-note': {
+        d.note = b.dataset.note;
+        const i = $('[data-field="note"]');
+        if (i) i.value = d.note;
+        sheet.keepScroll = true; renderSheet(); break;
+      }
       case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
       case 'paidall': d.paidAll = !d.paidAll; sheet.keepScroll = true; renderSheet(); if (d.paidAll) { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'save': saveDraft(); break;

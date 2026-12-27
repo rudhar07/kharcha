@@ -246,6 +246,10 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
 .stepper button { width: 48px; height: 48px; border-radius: 50%; background: var(--press); font-size: 24px; font-weight: 600; }
 .stepper b { font-size: 22px; min-width: 70px; text-align: center; }
+.sec-label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .8; margin-left: 4px; }
+.note-chips { flex-wrap: nowrap; overflow-x: auto; margin: 8px -18px 0; padding: 0 18px; scrollbar-width: none; }
+.note-chips::-webkit-scrollbar { display: none; }
+.note-chips .chip { flex: none; height: 34px; font-size: 14px; font-weight: 500; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 18px 2px 8px; text-transform: uppercase; letter-spacing: .04em; }
 .toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; text-align: left; padding: 14px; }
 .toggle .grow small { display: block; color: var(--muted); font-size: 13px; }
