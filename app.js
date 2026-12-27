@@ -1303,8 +1303,10 @@
       const day = Math.min(28, parseYmd(entry.date).getDate());
       const rule = {
         id: uid(), catId: entry.catId, total, split: entry.split, share, mode: entry.mode, note: entry.note,
-        paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day, next: nextMonthly(entry.date, day),
+        paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day,
+        next: d.repeatFreq === 'weekly' ? ymd(addDays(parseYmd(entry.date), 7)) : nextMonthly(entry.date, day),
       };
+      if (d.repeatFreq === 'weekly') rule.freq = 'weekly';
       if (entry.custom) rule.custom = entry.custom;
       if (entry.parts) rule.parts = entry.parts.slice();
       entry.recurringId = rule.id;
@@ -1327,7 +1329,8 @@
     }
     if (!d.id && d.repeat) {
       const caught = runRecurring(); // a backdated repeat fills in the months since, under the same Undo
-      msg += caught ? ` · repeats monthly (+${caught} past month${caught > 1 ? 's' : ''})` : ' · repeats monthly';
+      const unit = d.repeatFreq === 'weekly' ? 'week' : 'month';
+      msg += caught ? ` · repeats ${unit}ly (+${caught} past ${unit}${caught > 1 ? 's' : ''})` : ` · repeats ${unit}ly`;
     }
     commit(snap, msg);
   }
