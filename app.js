@@ -1546,6 +1546,10 @@
 
   /* ================= boot ================= */
   if (history.state && history.state.kh) history.replaceState(null, '');
+  // app icon shortcuts: ?add=1 opens the keypad, ?tab=stats opens Stats
+  const launch = new URLSearchParams(location.search);
+  if (launch.has('add') || launch.has('tab')) history.replaceState(null, '', location.pathname);
+  if (launch.get('tab') === 'stats') ui.tab = 'stats';
   applyTheme();
   const repeatsAdded = runRecurring();
   render();
