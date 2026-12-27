@@ -59,9 +59,41 @@
     categories: DEFAULT_CATS.map(([emoji, name]) => ({ id: uid(), emoji, name, lastSplit: 1 })),
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
-  const valid = (d) => d && d.v === 1 && Array.isArray(d.entries) && Array.isArray(d.categories) && d.settings;
+  // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
+  function clean(d) {
+    if (!d || d.v !== 1 || !Array.isArray(d.entries) || !Array.isArray(d.categories) || !d.settings || typeof d.settings !== 'object') return null;
+    const idOk = (x) => typeof x === 'string' && /^[\w-]{1,40}$/.test(x);
+    const num = (x) => typeof x === 'number' && Number.isFinite(x);
+    const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+    const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
+    const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
+      const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
+      if (c.archived) out.archived = true;
+      return out;
+    });
+    if (!categories.some((c) => !c.archived)) return null;
+    const entries = d.entries
+      .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && e.total > 0 && e.total < 1e8 && splitOk(e.split))
+      .map((e) => {
+        const total = r2(e.total), share = r2(total / e.split), paidAll = !!e.paidAll && e.split > 1;
+        return {
+          id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: e.catId,
+          mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 80),
+          paidAll, owedBy: paidAll ? str(e.owedBy, 40) : '', owedAmt: paidAll ? r2(total - share) : 0, settled: paidAll && !!e.settled,
+        };
+      });
+    const st = d.settings;
+    return {
+      v: 1, entries, categories,
+      settings: {
+        budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
+        theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
+        lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
+      },
+    };
+  }
   let S = (() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) return d; } catch (e) { /* fall through */ }
+    try { const d = clean(JSON.parse(localStorage.getItem(KEY))); if (d) return d; } catch (e) { /* fall through */ }
     return fresh();
   })();
   const save = () => {
@@ -804,8 +836,8 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const d = JSON.parse(reader.result);
-          if (!valid(d)) throw new Error('bad');
+          const d = clean(JSON.parse(reader.result));
+          if (!d) throw new Error('bad');
           const snap = JSON.stringify(S);
           S = d; applyTheme(); commit(snap, `Restored ${d.entries.length} entries`);
         } catch (e) { toast('That file is not a Kharcha backup'); }
