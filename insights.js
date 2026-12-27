@@ -212,7 +212,7 @@
       });
       if (topCat != null && topDays >= 3 && catSum[topCat] > 0) {
         add(10 + Math.min(topDays, 20) / 4, catIcon(topCat, '🧾'),
-          'On ' + catLabel(topCat) + ' days you spend ' + money(catSum[topCat] / topDays) + ' on it');
+          'A typical ' + catLabel(topCat) + ' day costs ' + money(catSum[topCat] / topDays));
       }
     }
 
