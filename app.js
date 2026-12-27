@@ -4,11 +4,12 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf, CURRENCIES } = window.KharchaCore;
+  let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   const money = (n) => {
     n = r2(n);
     const frac = Math.round(Math.abs(n) * 100) % 100 !== 0;
-    return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
+    return CUR.sym + n.toLocaleString(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
   };
 
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1787,6 +1788,8 @@
   /* ================= theme ================= */
   const ACCENTS = { orange: '#E4572E', green: '#1F9D62', blue: '#2F6FED', purple: '#7C4DDB', pink: '#D6407A' };
   function applyTheme() {
+    CUR = CURRENCIES[S.settings.currency] || CURRENCIES.INR;
+    window.KharchaCur = CUR;
     document.documentElement.style.setProperty('--accent', ACCENTS[S.settings.accent] || ACCENTS.orange);
     const t = S.settings.theme || 'auto';
     if (t === 'auto') delete document.documentElement.dataset.theme;
