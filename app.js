@@ -521,6 +521,7 @@
 
   function statsView() {
     if (ui.statsMode === 'trips') return tripsView();
+    if (ui.statsMode === 'range' && !ui.range) ui.range = { from: ymd(addDays(today0(), -6)), to: ymd(today0()) };
     const mode = ui.statsMode, off = ui.statsOffset;
     const p = period(mode, off);
     const entries = inRange(p.from, p.to);
@@ -530,8 +531,8 @@
     const prev = period(mode, off - 1);
     let prevTo = prev.to;
     const unit = mode === 'day' ? 'day' : mode === 'week' ? 'week' : 'month';
-    let cmpText = mode === 'day' ? (off === 0 ? 'yesterday' : 'the day before') : `the ${unit} before`;
-    if (p.current && mode !== 'day') {
+    let cmpText = mode === 'day' ? (off === 0 ? 'yesterday' : 'the day before') : mode === 'range' ? `the ${p.days === 1 ? 'day' : `${p.days} days`} before` : `the ${unit} before`;
+    if (p.current && mode !== 'day' && mode !== 'range') {
       prevTo = ymd(addDays(prev.start, Math.min(p.elapsed, prev.days)));
       cmpText = `by this point last ${unit}`;
     }
@@ -554,7 +555,7 @@
 
     // daily bars
     let chart = '';
-    if (mode !== 'day') {
+    if (mode !== 'day' && (mode !== 'range' || (p.days > 1 && p.days <= 62))) {
       const td = ymd(today0());
       const vals = [];
       for (let i = 0; i < p.days; i++) {
@@ -564,7 +565,7 @@
       const max = Math.max(...vals.map((x) => x.v), 0);
       const bars = vals.map((x, i) => {
         const h = max ? Math.max(2, (x.v / max) * 100) : 2;
-        const lab = mode === 'week' ? 'MTWTFSS'[i] : (i === 0 || (i + 1) % 5 === 0 ? x.d.getDate() : '');
+        const lab = mode === 'week' ? 'MTWTFSS'[i] : mode === 'range' && p.days <= 14 ? x.d.getDate() : (i === 0 || (i + 1) % 5 === 0 ? x.d.getDate() : '');
         const future = x.k > td;
         return `<button class="b ${x.v ? '' : 'zero'} ${x.k === td ? 'today' : ''}" data-act="drill" data-date="${x.k}" ${future ? 'disabled' : ''} aria-label="${dayLabel(x.k)}: ${money(x.v)}"><span style="height:${h}%;--i:${i}"></span><i>${lab}</i></button>`;
       }).join('');
@@ -582,7 +583,7 @@
       } catch (e) { /* keep the bars */ }
     }
     let insights = '';
-    if (mode !== 'day' && window.KharchaInsights) {
+    if (mode !== 'day' && mode !== 'range' && window.KharchaInsights) {
       try {
         const list = window.KharchaInsights.compute({ entries: S.entries, categories: S.categories, today: ymd(today0()), from: p.from, to: p.to, mode });
         if (list.length) insights = `<h3>Insights</h3><div class="card insights">${list.map((i) => `<div class="ins"><span class="ins-i">${esc(i.icon)}</span><span>${esc(i.text)}</span></div>`).join('')}</div>`;
