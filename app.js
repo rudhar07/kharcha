@@ -1235,7 +1235,7 @@
     render(); window.scrollTo(0, 0);
   }
   function openSettings() {
-    ui.prevTab = ui.tab; ui.tab = 'settings'; eraseArmed = false;
+    ui.prevTab = ui.tab; ui.tab = 'settings'; eraseArmed = false; ui.enter = true;
     history.pushState({ kh: 'settings' }, '');
     render(); window.scrollTo(0, 0);
   }
