@@ -537,7 +537,7 @@
         <div class="person-head"><b>${esc(g.name)} · <span class="num">${money(tot)}</span></b>${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">All paid</button>` : ''}</div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
-          return `<div class="item">
+          return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
             <span class="em">${esc(c.emoji)}</span>
             <span class="grow"><span class="t">${esc(c.name)} · <span class="num">${money(e.owedAmt)}</span></span><span class="m">${dayLabel(e.date)} · bill ${money(e.total)} ÷ ${e.split}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
             <button class="settle" data-act="settle" data-id="${e.id}">Paid</button>
