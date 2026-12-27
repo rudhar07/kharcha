@@ -181,6 +181,16 @@
     return t && !t.closed ? t.id : null;
   }
   // unnamed people are never lumped together: each unnamed entry is its own person
+  // the nicest spelling of a person's name across entries ("Rahul" over "rahul")
+  function displayName(k, fallback) {
+    let best = '';
+    for (const e of S.entries) {
+      const n = (e.owedBy || '').trim();
+      if (!n || personKey(e) !== k) continue;
+      if (!best || (best === best.toLowerCase() && n !== n.toLowerCase())) best = n;
+    }
+    return best || fallback;
+  }
   const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || `?${e.id}`;
   // expenses you log again and again (same category, bill and split) in the last 30 days
   function repeats() {
