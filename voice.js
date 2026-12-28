@@ -204,7 +204,7 @@
       }
       if (used) {
         used.forEach(function (x) { blocked[x] = true; });
-        return { split: Math.max(1, Math.min(50, n)), tokens: used, tentative: tentative };
+        return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative };
       }
     }
     return null;
@@ -276,7 +276,8 @@
 
     var sp = findSplit(toks, blocked);
     var amt = findAmount(toks, blocked);
-    if (!amt && sp && sp.tentative) {
+    // "2 samosas for 40": the number after "for" is the price when it is bigger than the rest
+    if (sp && sp.tentative && (!amt || sp.n > 50 || amt.value <= sp.n)) {
       sp.tokens.forEach(function (x) { delete blocked[x]; });
       sp = null;
       amt = findAmount(toks, blocked);
