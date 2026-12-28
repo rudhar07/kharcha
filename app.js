@@ -1584,8 +1584,9 @@
     const name = (g.name || '').trim().slice(0, 30) || 'My goal';
     const emoji = firstGrapheme((g.emoji || '').trim()) || '🎯';
     const by = /^\d{4}-\d{2}-\d{2}$/.test(g.by || '') ? g.by : '';
-    const snap = JSON.stringify(S);
     let goal = g.id && S.goals.find((x) => x.id === g.id);
+    if (!goal && S.goals.length >= 30) { toast('You can keep up to 30 goals. Remove one first'); return; }
+    const snap = JSON.stringify(S);
     if (goal) Object.assign(goal, { name, emoji, target });
     else { goal = { id: uid(), emoji, name, target, ts: Date.now(), log: [] }; S.goals.push(goal); }
     if (by) goal.by = by; else delete goal.by;
