@@ -67,9 +67,10 @@
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  function compact(n) {
+  function compact(n, cell) {
     n = Math.round(n);
     var sym = (window.KharchaCur && window.KharchaCur.sym) || '₹';
+    if (cell && sym.trim().length > 1) sym = ''; // "AED ", "Rs " or "S$" won't fit in a day square: the number alone does
     if (n < 1000) return sym + n;
     var k = n / 1000;
     var s = k >= 100 ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, '');
@@ -116,7 +117,7 @@
       out += '<button type="button" class="' + cls + '" data-act="drill" data-date="' + key + '"' +
         ' data-level="' + lv + '" aria-label="' + label + '"' + (future ? ' disabled' : '') + '>' +
         '<span class="hm-n">' + d + '</span>' +
-        (v > 0 ? '<span class="hm-amt">' + compact(v) + '</span>' : '') +
+        (v > 0 ? '<span class="hm-amt">' + compact(v, true) + '</span>' : '') +
         '</button>';
     }
     out += '</div><div class="hm-foot"><span class="hm-peak">' +
