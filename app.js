@@ -289,6 +289,7 @@
     if (!text) return;
     const r = V && V.parse(text, { categories: S.categories.filter((c) => !c.archived), guess: guessCat });
     if (!r) { voiceUI('type', `Heard "${text}" but no amount in it`); const i = $('#kh-say'); if (i) i.value = text; return; }
+    if (r.amount >= 1e8) { voiceUI('type', `Heard "${text}" but that amount is too big`); const i = $('#kh-say'); if (i) i.value = text; return; }
     closeVoice();
     voiceEntry(r, text);
   }
