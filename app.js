@@ -253,32 +253,65 @@
   const isFav = (d) => (S.favs || []).some((f) => favKey(f.name) === favKey(d.note || (d.catId ? catOf(d.catId).name : '')));
 
   /* ----- voice add: "auto 197 split 2" ----- */
-  let listening = null;
+  let listening = null, voiceEl = null, voiceSkip = false;
   function stopVoice() { if (listening) { try { listening.stop(); } catch (e) { /* already stopped */ } } }
+  // one overlay with three states: ready (holding +), listening, and type-or-dictate (always works on iPhone)
+  function voiceUI(state, msg) {
+    if (!voiceEl) {
+      voiceEl = document.createElement('div');
+      voiceEl.id = 'listen';
+      voiceEl.setAttribute('role', 'dialog');
+      voiceEl.setAttribute('aria-label', 'Add by voice');
+      document.body.appendChild(voiceEl);
+    }
+    const ex = '"auto 197 split 2"';
+    const body = {
+      ready: `<div class="mic">🎤</div><b>Let go, then speak</b><span>Say something like<br>${ex}</span>`,
+      listening: `<div class="mic live">🎤</div><b>Listening…</b><span id="listen-heard">Say something like<br>${ex}</span>
+        <div class="l-btns"><button class="btn small accent" data-act="voice-done">Done</button><button class="btn small" data-act="voice-type">⌨️ Type instead</button></div>`,
+      type: `<div class="mic still">⌨️</div><b>${esc(msg || 'Type or dictate it')}</b><span>Tap the box, then the 🎤 on your keyboard, and say ${ex}</span>
+        <div class="say-row"><input class="txt" id="kh-say" placeholder="auto 197 split 2" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn small accent" data-act="voice-say">Add</button></div>
+        <div class="l-btns"><button class="btn small" data-act="voice-retry">🎤 Try voice again</button></div>`,
+    }[state];
+    voiceEl.innerHTML = `<div class="listen-card"><button class="icon-btn l-x" data-act="voice-close" aria-label="Close">${ICON.close}</button>${body}</div>`;
+  }
+  function closeVoice() {
+    voiceSkip = true; stopVoice();
+    if (voiceEl) { const el = voiceEl; voiceEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 250); }
+  }
+  function handleSaid(text) {
+    const V = window.KharchaVoice;
+    text = String(text || '').trim();
+    if (!text) return;
+    const r = V && V.parse(text, { categories: S.categories.filter((c) => !c.archived), guess: guessCat });
+    if (!r) { voiceUI('type', `Heard "${text}" but no amount in it`); const i = $('#kh-say'); if (i) i.value = text; return; }
+    closeVoice();
+    voiceEntry(r, text);
+  }
   function startVoice() {
     const V = window.KharchaVoice;
-    if (!V || !V.supported()) { toast('Voice needs Chrome on Android or Safari on iPhone'); return; }
+    if (!V) return;
+    if (!V.supported()) { voiceUI('type', "Voice isn't available in this browser"); return; }
     if (listening) return;
     buzz(20);
-    const el = document.createElement('div');
-    el.id = 'listen';
-    el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="listen-card"><div class="mic">🎤</div><b>Listening…</b><span>Say something like<br>"auto 197 split 2"</span><small>Tap to stop</small></div>`;
-    document.body.appendChild(el);
-    el.addEventListener('click', stopVoice);
+    voiceSkip = false;
+    voiceUI('listening');
     listening = V.listen({
       lang: 'en-IN',
-      onResult: (text) => {
-        const live = S.categories.filter((c) => !c.archived);
-        const r = V.parse(text, { categories: live, guess: guessCat });
-        if (!r) { toast(`Heard "${text}" but no amount in it`); return; }
-        voiceEntry(r, text);
-      },
+      onHear: (t) => { const h = $('#listen-heard'); if (h) h.textContent = `"${t}"`; },
+      onResult: (text) => { if (!voiceSkip) handleSaid(text); },
       onError: (code) => {
-        const msg = { denied: 'Allow the microphone to add by voice', nothing: "Didn't catch that. Try again", network: 'Voice needs a connection on this phone', unsupported: 'Voice is not available here' }[code] || 'Voice stopped. Try again';
-        toast(msg);
+        if (voiceSkip) return;
+        const msg = {
+          denied: 'Microphone is blocked. Allow it in Settings → Safari → Microphone',
+          dictation: 'Turn on Dictation: Settings → General → Keyboard → Enable Dictation',
+          nothing: "Didn't hear anything",
+          network: 'Voice needs an internet connection',
+          unsupported: "Voice isn't available here",
+        }[code] || 'Voice stopped';
+        voiceUI('type', msg);
       },
-      onEnd: () => { listening = null; el.classList.add('out'); setTimeout(() => el.remove(), 250); },
+      onEnd: () => { listening = null; },
     });
   }
   function voiceEntry(r, heard) {
