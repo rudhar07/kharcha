@@ -1873,7 +1873,13 @@
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
-      case 'voice-done': stopVoice(); break;
+      case 'voice-done': {
+        const l = listening;
+        if (!l) break;
+        l.stop(); // hands over what was heard; if nothing was, don't wait on Safari
+        setTimeout(() => { if (listening === l) { listening = null; voiceUI('type', "Didn't hear anything"); } }, 1500);
+        break;
+      }
       case 'voice-type': voiceSkip = true; stopVoice(); voiceUI('type'); break;
       case 'voice-retry': startVoice(); break;
       case 'voice-say': { const i = $('#kh-say'); handleSaid(i ? i.value : ''); break; }
