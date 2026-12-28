@@ -517,7 +517,8 @@
       label = offset === 0 ? 'Today' : offset === -1 ? 'Yesterday' : dayLabel(ymd(start));
     } else if (mode === 'week') {
       start = addDays(weekStart(t), offset * 7); end = addDays(start, 7);
-      label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(start)} – ${shortDate(addDays(end, -1))}`;
+      const last = addDays(end, -1);
+      label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(start)} – ${shortDate(last)}${last.getFullYear() !== t.getFullYear() ? ` ${last.getFullYear()}` : ''}`;
     } else if (mode === 'range') {
       // your own dates, like 26 to 30 Dec; an offset steps back by the same number of days
       const r = ui.range || { from: ymd(addDays(t, -6)), to: ymd(t) };
