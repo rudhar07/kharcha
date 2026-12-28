@@ -2205,7 +2205,7 @@
           const d = clean(JSON.parse(reader.result));
           if (!d) throw new Error('bad');
           const snap = JSON.stringify(S);
-          S = d; applyTheme(); commit(snap, `Restored ${d.entries.length} entries`);
+          S = d; applyTheme(); const caught = runRecurring(); commit(snap, `Restored ${d.entries.length} entries${caught ? ` · added ${caught} repeat${caught > 1 ? 's' : ''} that came due` : ''}`);
         } catch (e) { toast('That file is not a Kharcha backup'); }
         t.value = '';
       };
