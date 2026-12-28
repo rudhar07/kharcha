@@ -118,7 +118,7 @@ test('listen() picks the first alternative with an amount', () => {
     V.listen({ onResult: (t) => out.push(t), onError: (c) => out.push('err:' + c), onEnd: () => out.push('end') });
     const rec = made[0];
     assert.equal(rec.lang, 'en-IN');
-    assert.equal(rec.interimResults, false);
+    assert.equal(rec.interimResults, true);
     assert.equal(rec.maxAlternatives, 3);
     rec.onresult({ resultIndex: 0, results: [[{ transcript: 'order key' }, { transcript: 'auto 197' }, { transcript: 'auto 190' }]] });
     rec.onend();
@@ -134,7 +134,7 @@ test('listen() maps errors', () => {
       V.listen({ onError: (c) => codes.push(c) });
       made[made.length - 1].onerror({ error: e });
     }
-    assert.deepEqual(codes, ['denied', 'denied', 'nothing', 'network', 'unsupported', 'other']);
+    assert.deepEqual(codes, ['denied', 'dictation', 'nothing', 'network', 'unsupported', 'other']);
   } finally { delete globalThis.SpeechRecognition; }
 });
 test('listen() with no result reports nothing; own stop() swallows aborted', () => {
@@ -152,3 +152,54 @@ test('listen() with no result reports nothing; own stop() swallows aborted', () 
     assert.deepEqual(out2, ['nothing', 'end']);
   } finally { delete globalThis.SpeechRecognition; }
 });
+
+test('listen() uses interim words when iPhone never marks a result final', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.webkitSpeechRecognition = R;
+  try {
+    const out = [];
+    V.listen({ onResult: (t) => out.push(t), onError: (c) => out.push('err:' + c), onEnd: () => out.push('end') });
+    const rec = made[0];
+    rec.onresult({ resultIndex: 0, results: [[{ transcript: 'auto' }]] });
+    rec.onresult({ resultIndex: 0, results: [[{ transcript: 'auto 197 split 2' }]] });
+    rec.onend();
+    assert.deepEqual(out, ['auto 197 split 2', 'end']);
+  } finally { delete globalThis.webkitSpeechRecognition; }
+});
+test('listen() delivers at once on a final result and stops listening', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.webkitSpeechRecognition = R;
+  try {
+    const out = [];
+    V.listen({ onResult: (t) => out.push(t), onEnd: () => out.push('end') });
+    const res = [{ transcript: 'chai 20' }]; res.isFinal = true;
+    made[0].onresult({ resultIndex: 0, results: [res] });
+    assert.equal(made[0].stopped, true);
+    assert.deepEqual(out, ['chai 20', 'end']);
+  } finally { delete globalThis.webkitSpeechRecognition; }
+});
+test('listen() delivers after a pause even if the browser never ends', async () => {
+  const { R, made } = fakeRecognition();
+  globalThis.webkitSpeechRecognition = R;
+  try {
+    const out = [];
+    V.listen({ pauseMs: 20, onResult: (t) => out.push(t), onEnd: () => out.push('end') });
+    made[0].stop = function () { this.stopped = true; }; // a browser that never fires onend
+    made[0].onresult({ resultIndex: 0, results: [[{ transcript: 'uber 340' }]] });
+    await new Promise((r) => setTimeout(r, 40));
+    assert.deepEqual(out, ['uber 340']);
+    assert.equal(made[0].stopped, true);
+  } finally { delete globalThis.webkitSpeechRecognition; }
+});
+test('listen() joins results split into pieces', () => {
+  const { R, made } = fakeRecognition();
+  globalThis.webkitSpeechRecognition = R;
+  try {
+    const out = [];
+    V.listen({ onResult: (t) => out.push(t) });
+    made[0].onresult({ resultIndex: 1, results: [[{ transcript: 'lunch with rahul' }], [{ transcript: '600 between 3' }]] });
+    made[0].onend();
+    assert.deepEqual(out, ['lunch with rahul 600 between 3']);
+  } finally { delete globalThis.webkitSpeechRecognition; }
+});
+
