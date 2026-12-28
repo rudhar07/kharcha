@@ -52,13 +52,13 @@
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
     const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
       const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
-      if (num(c.budget) && c.budget > 0) out.budget = Math.round(c.budget);
+      if (num(c.budget) && Math.round(c.budget) > 0) out.budget = Math.round(c.budget);
       if (c.archived) out.archived = true;
       return out;
     });
     if (!categories.some((c) => !c.archived)) return null;
     const entries = d.entries
-      .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && e.total > 0 && e.total < 1e8 && splitOk(e.split))
+      .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
       .map((e) => {
         const total = r2(e.total);
         const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
@@ -80,8 +80,8 @@
         return out;
       });
     const recurring = (Array.isArray(d.recurring) ? d.recurring : [])
-      .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r.total > 0 && r.total < 1e8 && splitOk(r.split)
-        && num(r.share) && r.share > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
+      .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
+        && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
       .map((r) => {
         const out = {
@@ -97,12 +97,12 @@
       .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; });
     const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
     const goals = (Array.isArray(d.goals) ? d.goals : [])
-      .filter((g) => g && idOk(g.id) && num(g.target) && g.target > 0 && g.target < 1e8).slice(0, 30)
+      .filter((g) => g && idOk(g.id) && num(g.target) && Math.round(g.target) > 0 && Math.round(g.target) < 1e8).slice(0, 30)
       .map((g) => {
         const out = {
           id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
           target: Math.round(g.target), ts: num(g.ts) ? g.ts : 0,
-          log: (Array.isArray(g.log) ? g.log : []).filter((l) => l && num(l.amt) && l.amt !== 0 && Math.abs(l.amt) < 1e8 && dateOk(l.date))
+          log: (Array.isArray(g.log) ? g.log : []).filter((l) => l && num(l.amt) && r2(l.amt) !== 0 && Math.abs(r2(l.amt)) < 1e8 && dateOk(l.date))
             .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
         };
         if (dateOk(g.by)) out.by = g.by;
@@ -110,7 +110,7 @@
         return out;
       });
     const favs = (Array.isArray(d.favs) ? d.favs : [])
-      .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && f.total > 0 && f.total < 1e8 && splitOk(f.split) && num(f.share) && f.share > 0 && f.share <= f.total).slice(0, 20)
+      .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total).slice(0, 20)
       .map((f) => {
         const out = { id: f.id, name: str(f.name, 60).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
         if (f.custom === 'exact' || f.custom === 'shares') out.custom = f.custom;
