@@ -2108,7 +2108,7 @@
         const name = catOf(id).name;
         const used = S.entries.some((e) => e.catId === id) || (S.recurring || []).some((r) => r.catId === id);
         if (used) S.categories.find((c) => c.id === id).archived = true;
-        else S.categories = S.categories.filter((c) => c.id !== id);
+        else { S.categories = S.categories.filter((c) => c.id !== id); S.favs = (S.favs || []).filter((f) => f.catId !== id); }
         commit(snap, `Removed ${name}`); break;
       }
       case 'csv':
