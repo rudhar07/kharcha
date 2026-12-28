@@ -103,6 +103,7 @@
   function countAt(toks, i, blocked) {
     if (i >= toks.length || blocked[i]) return null;
     var t = toks[i];
+    if (toks[i + 1] != null && SCALE[toks[i + 1]] != null) return null; // "two hundred" is an amount, not two people
     if (/^\d+$/.test(t)) return parseInt(t, 10);
     if (Object.prototype.hasOwnProperty.call(SMALL, t) && !AMBIGUOUS[t] && Number.isInteger(SMALL[t]) && SMALL[t] > 0) return SMALL[t];
     if (t === 'do') return 2; // "split do" — fine here, a split count is never a verb
