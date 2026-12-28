@@ -420,7 +420,7 @@
       p.forEach((e) => { const k = personKey(e); nets.set(k, r2((nets.get(k) || 0) + (e.paidAll ? e.owedAmt : -e.owedAmt))); });
       const get = r2([...nets.values()].filter((v) => v > 0).reduce((a, v) => a + v, 0));
       const owe = r2(-[...nets.values()].filter((v) => v < 0).reduce((a, v) => a + v, 0));
-      const people = new Set(p.map(personKey)).size;
+      const people = [...nets.values()].filter((v) => v !== 0).length || new Set(p.map(personKey)).size;
       collect = `<button class="card collect" data-act="collect">
         <span class="em">🤝</span>
         <span class="grow bal">
