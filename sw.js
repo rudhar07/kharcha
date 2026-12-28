@@ -8,7 +8,7 @@ const ASSETS = [
   './js/heatmap.js',
   './js/insights.js',
   './js/gestures.js',
-  './recap.js',
+  './js/recap.js',
   './voice.js',
   './review.js',
   './manifest.webmanifest',
