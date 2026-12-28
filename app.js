@@ -2206,6 +2206,7 @@
         } catch (e) { toast('That file is not a Kharcha backup'); }
         t.value = '';
       };
+      reader.onerror = () => { toast('Could not read that file'); t.value = ''; };
       reader.readAsText(t.files[0]);
     }
   });
