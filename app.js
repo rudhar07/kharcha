@@ -322,6 +322,8 @@
       },
       onEnd: forget,
     });
+    // if Safari never reports back at all, don't leave Listening… on screen
+    setTimeout(() => { if (listening === mine) { stopVoice(); voiceUI('type', "Didn't hear anything"); } }, 12000);
   }
   function voiceEntry(r, heard) {
     if (!sheet || sheet.type !== 'add' || sheet.d.id) openAdd();
