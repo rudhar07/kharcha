@@ -347,3 +347,17 @@ test('clean: currency falls back to INR unless it is one Kharcha knows', () => {
   assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: '<b>' } }).settings.currency, 'INR');
 });
 
+
+test('clean: amounts that round to zero or to the limit are dropped at once, so a second clean changes nothing', () => {
+  const d = { ...sample(),
+    categories: [...sample().categories, { id: 'tiny', name: 'T', emoji: '🍔', budget: 0.4 }],
+    entries: [{ id: 'e1', catId: 'cat1', date: '2026-12-01', total: 0.004, split: 1 }, { id: 'e2', catId: 'cat1', date: '2026-12-01', total: 99999999.999, split: 1 }],
+    goals: [{ id: 'g1', name: 'G', target: 0.4, log: [] }, { id: 'g2', name: 'H', target: 100, log: [{ date: '2026-12-01', amt: 0.001 }, { date: '2026-12-01', amt: 99999999.999 }] }],
+  };
+  const once = clean(d);
+  assert.equal(once.categories.find((c) => c.id === 'tiny').budget, undefined);
+  assert.deepEqual(once.entries, []);
+  assert.deepEqual(once.goals.map((g) => g.id), ['g2']);
+  assert.deepEqual(once.goals[0].log, []);
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(once))), once);
+});
