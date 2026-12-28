@@ -287,7 +287,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .ask { text-align: center; margin: 4px 0 18px; }
 .ask .num { font-size: 34px; font-weight: 750; }
 .ask p { color: var(--muted); font-size: 15px; }
-.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 20px; }
+.cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-bottom: 20px; }
 .cat-grid button { aspect-ratio: 1 / .9; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 14px; padding: 4px; }
 .cat-grid button .e { font-size: 30px; line-height: 1; }
 .cat-grid button.on { border-color: var(--ink); }
