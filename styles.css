@@ -495,7 +495,7 @@ button.cat-row:active { background: var(--press); }
 /* ---------- saving goals ---------- */
 .h3-row { display: flex; align-items: baseline; justify-content: space-between; }
 .h3-row .link { color: var(--accent-ink); font-weight: 700; font-size: 14px; padding: 8px 4px; }
-.goals { display: grid; gap: 8px; }
+.goals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .goal, .goal-start { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px 14px; }
 .goal-start { margin-top: 10px; border-style: dashed; }
 .goal .grow, .goal-start .grow { flex: 1; min-width: 0; }
