@@ -1072,7 +1072,7 @@
 
         <div class="share-box">
           <div class="label">${shared ? 'Your share' : 'Your expense'}</div>
-          <div class="big num" id="sh-share">${money(share)}</div>
+          <div class="big num" id="sh-share" style="--len:${money(share).length}">${money(share)}</div>
           <div class="sub num" id="sh-sub">${shareSub(d, total, share)}</div>
         </div>
 
@@ -1136,6 +1136,7 @@
     const total = amountValue(d.amountStr), share = shareOf(d, total);
     const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
     set('#sh-share', money(share));
+    { const el = $('#sh-share'); if (el) el.style.setProperty('--len', money(share).length); }
     set('#sh-sub', shareSub(d, total, share));
     set('#sh-owe', oweText(d, total, share));
     const btn = $('#sh-save');
