@@ -52,7 +52,7 @@ self.addEventListener('fetch', (e) => {
     e.waitUntil(net);
     if (isShell) {
       const res = await Promise.race([net, wait(3000).then(() => null)]);
-      if (res) return res;
+      if (res && (res.ok || !cached)) return res;
       if (cached) return cached;
       return (await net) || Response.error();
     }
