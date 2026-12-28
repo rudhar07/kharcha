@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const K = require(path.join(__dirname, '..', 'core.js'));
+const K = require(path.join(__dirname, '..', 'js', 'core.js'));
 
 const { r2, amountValue, isExpr, parseSms, shareOf, clean, fresh, firstGrapheme, ymd, parseYmd, addDays, dayDiff, nextMonthly } = K;
 
