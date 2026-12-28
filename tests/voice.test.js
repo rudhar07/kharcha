@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const V = require('../voice.js');
+const V = require('../js/voice.js');
 
 const NAMES = [['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
   ['🛍️', 'Shopping'], ['🎬', 'Fun'], ['💡', 'Bills'], ['💊', 'Health'], ['📦', 'Other']];

@@ -9,7 +9,7 @@ const ASSETS = [
   './js/insights.js',
   './js/gestures.js',
   './js/recap.js',
-  './voice.js',
+  './js/voice.js',
   './review.js',
   './manifest.webmanifest',
   './icons/icon.svg',
