@@ -1868,6 +1868,11 @@
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
       case 'pick-date': pickDate(); break;
       case 'voice': startVoice(); break;
+      case 'voice-done': stopVoice(); break;
+      case 'voice-type': voiceSkip = true; stopVoice(); voiceUI('type'); break;
+      case 'voice-retry': startVoice(); break;
+      case 'voice-say': { const i = $('#kh-say'); handleSaid(i ? i.value : ''); break; }
+      case 'voice-close': closeVoice(); break;
       case 'cat-open': {
         const p = ui.statsMode === 'trips' ? period('month', 0) : period(ui.statsMode, ui.statsOffset);
         dropUndo(); sheet = { type: 'cat', catId: b.dataset.id, p: { from: p.from, to: p.to, label: p.label } }; showSheet(); break;
