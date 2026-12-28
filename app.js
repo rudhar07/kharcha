@@ -1458,6 +1458,7 @@
     const d = sheet.d;
     const total = amountValue(d.amountStr);
     if (!(total > 0) || !d.catId) return;
+    if (total >= 1e8) { toast('That amount is too big'); return; }
     const share = shareOf(d, total);
     if (!(share > 0) || share > total) { toast(`Your share has to be more than ${money(0)} and at most the full bill`); return; }
     const payer = isShared(d, total, share) ? d.payer : 'each';
