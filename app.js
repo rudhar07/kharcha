@@ -918,7 +918,7 @@
   }
 
   // the keypad string may be a sum like "120+77-10"
-  const fmtTerm = (t) => { const [i, f] = t.split('.'); return (i === '' && f === undefined) ? '' : Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : ''); };
+  const fmtTerm = (t) => { const [i, f] = t.split('.'); return (i === '' && f === undefined) ? '' : Number(i || 0).toLocaleString(CUR.loc) + (f !== undefined ? '.' + f : ''); };
   // example text that fits the category, so it's obvious what to write
   function notePlaceholder(name) {
     const n = name.toLowerCase();
@@ -951,7 +951,7 @@
       return `<div class="expr num">${expr}</div><div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''} ${v > 0 ? '' : 'ph'}"><span class="rs">=${CUR.sym.trim()}</span>${shown}</div>`;
     }
     const [i, f] = s.split('.');
-    const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
+    const shown = Number(i || 0).toLocaleString(CUR.loc) + (f !== undefined ? '.' + f : '');
     return `<div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''}"><span class="rs">${CUR.sym.trim()}</span>${shown}</div>`;
   }
 
