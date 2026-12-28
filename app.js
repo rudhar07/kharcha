@@ -1464,7 +1464,7 @@
     const orig = d.id && S.entries.find((e) => e.id === d.id);
     const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
     const entry = {
-      id: d.id || uid(), ts: d.ts || Date.now(), date: d.date, total, split: d.custom ? Math.max(2, d.split) : d.split, share,
+      id: d.id || uid(), ts: d.id ? (d.ts || 0) : Date.now(), date: d.date, total, split: d.custom ? Math.max(2, d.split) : d.split, share,
       catId: d.catId, mode: d.mode, note: d.note.trim(),
       paidAll: payer === 'me', iOwe: payer === 'friend', owedBy: payer !== 'each' ? d.owedBy.trim() : '',
       owedAmt: payer === 'me' ? r2(total - share) : payer === 'friend' ? share : 0,
