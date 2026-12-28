@@ -1237,7 +1237,7 @@
   /* ----- one category: its trend and its entries ----- */
   function sheetCat() {
     const c = catOf(sheet.catId), p = sheet.p;
-    const t = today0(), months = [];
+    const t = addDays(parseYmd(p.to), -1), months = []; // the six months ending with the one you're looking at
     for (let i = 5; i >= 0; i--) {
       const s = new Date(t.getFullYear(), t.getMonth() - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
       months.push({ label: MON[s.getMonth()], v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === c.id).reduce((a, x) => a + x.share, 0)) });
