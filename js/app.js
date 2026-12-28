@@ -1863,6 +1863,9 @@
   /* ================= navigation ================= */
   function goTab(tab) {
     if (ui.tab === 'settings' && history.state && history.state.kh === 'settings') history.replaceState(null, '');
+    // Stats is one step away from Home, so the phone's Back comes home instead of leaving the app
+    if (tab === 'stats' && ui.tab !== 'stats' && !(history.state && history.state.kh === 'tab')) history.pushState({ kh: 'tab' }, '');
+    if (tab === 'home' && history.state && history.state.kh === 'tab') { ignorePop = true; history.back(); }
     ui.tab = tab; eraseArmed = false; ui.enter = true;
     render(); window.scrollTo(0, 0);
   }
@@ -1875,7 +1878,8 @@
     if (ignorePop) { ignorePop = false; return; }
     if (sheet && sheet.backTo) { backToSearch(sheet.backTo.q); history.pushState({ kh: 'sheet' }, ''); return; }
     if (sheet) { hideSheet(); return; }
-    if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); }
+    if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); return; }
+    if (ui.tab === 'stats') { ui.tab = 'home'; ui.enter = true; render(); window.scrollTo(0, 0); }
   });
 
   /* ================= events ================= */
