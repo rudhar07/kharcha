@@ -125,7 +125,7 @@
   function itemRow(e) {
     const c = catOf(e.catId);
     const meta = [];
-    if (e.recurringId) meta.push('🔁 monthly');
+    if (e.recurringId) { const r = (S.recurring || []).find((x) => x.id === e.recurringId); meta.push(r && r.freq === 'weekly' ? '🔁 weekly' : '🔁 monthly'); }
     if (e.tripId && tripOf(e.tripId)) meta.push(`🧳 ${esc(tripOf(e.tripId).name)}`);
     if (e.custom) meta.push(`${money(e.total)} · custom split`);
     else if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
@@ -2290,7 +2290,7 @@
       toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from what you shared`);
     } else toast('No amount found in what you shared');
   }
-  if (repeatsAdded) toast(`Added ${repeatsAdded} monthly repeat${repeatsAdded > 1 ? 's' : ''}`);
+  if (repeatsAdded) toast(`Added ${repeatsAdded} repeating ${repeatsAdded > 1 ? 'entries' : 'entry'}`);
   if (window.KharchaGestures) {
     window.KharchaGestures.attach($('#view'), {
       onSwipeDelete: (el) => deleteEntry(el.dataset.id),
