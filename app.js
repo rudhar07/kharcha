@@ -2117,7 +2117,7 @@
         const id = b.dataset.id;
         if (S.categories.filter((c) => !c.archived).length <= 1) { toast('Keep at least one category'); break; }
         const name = catOf(id).name;
-        const used = S.entries.some((e) => e.catId === id) || (S.recurring || []).some((r) => r.catId === id);
+        const used = S.entries.some((e) => e.catId === id) || (S.recurring || []).some((r) => r.catId === id) || (S.favs || []).some((f) => f.catId === id);
         if (used) S.categories.find((c) => c.id === id).archived = true;
         else { S.categories = S.categories.filter((c) => c.id !== id); S.favs = (S.favs || []).filter((f) => f.catId !== id); }
         commit(snap, `Removed ${name}`); break;
