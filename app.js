@@ -329,7 +329,8 @@
     if (!sheet || sheet.type !== 'add' || sheet.d.id) openAdd();
     const d = sheet.d;
     d.amountStr = String(r.amount);
-    if (r.split > 1) { d.split = r.split; d.splitTouched = true; d.custom = null; }
+    d.custom = null; d.exactStr = '';
+    if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
     if (r.note) d.note = r.note;
     if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = catOf(r.catId).lastSplit || 1; }
     d.step = r.catId ? 3 : 2;
