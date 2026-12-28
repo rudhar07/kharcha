@@ -43,8 +43,8 @@
     return fresh();
   })();
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); }
-    catch (e) { toast('Could not save — phone storage may be full'); }
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+    catch (e) { toast('Could not save — phone storage may be full'); return false; }
   };
 
   const ui = { tab: 'home', prevTab: 'home', statsMode: 'week', statsOffset: 0, range: null };
@@ -1722,7 +1722,7 @@
     toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; }, undoSnap || action ? 5000 : 2600);
   }
   function commit(snap, msg) {
-    save(); render(); renderSheetKeep(); toast(msg, snap);
+    const ok = save(); render(); renderSheetKeep(); toast(ok ? msg : 'Could not save — phone storage may be full', snap);
   }
   // a later change (or a new entry being typed) makes the last Undo unsafe, so drop it
   function dropUndo() {
@@ -2154,21 +2154,21 @@
     }
     if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
     if (t.dataset.set === 'remindAt') {
-      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; save(); toast(`Reminder time set to ${t.value}`); }
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; if (save()) toast(`Reminder time set to ${t.value}`); }
       return;
     }
     if (t.dataset.set === 'currency') {
-      if (CURRENCIES[t.value]) { S.settings.currency = t.value; save(); applyTheme(); render(); toast(`Showing amounts in ${CURRENCIES[t.value].name}s`); }
+      if (CURRENCIES[t.value]) { S.settings.currency = t.value; const ok = save(); applyTheme(); render(); if (ok) toast(`Showing amounts in ${CURRENCIES[t.value].name}s`); }
       return;
     }
     if (t.dataset.set === 'upi') {
-      S.settings.upi = t.value.trim().slice(0, 60); save();
-      toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
+      S.settings.upi = t.value.trim().slice(0, 60);
+      if (save()) toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
       return;
     }
     if (t.dataset.set === 'budget') {
-      S.settings.budget = Math.max(0, Math.round(Number(t.value) || 0)); save();
-      toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
+      S.settings.budget = Math.max(0, Math.round(Number(t.value) || 0));
+      if (save()) toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
       return;
     }
     if (t.dataset.catBudget) {
@@ -2177,7 +2177,7 @@
         dropUndo();
         const v = Math.max(0, Math.round(Number(t.value) || 0));
         if (v) c.budget = v; else delete c.budget;
-        save(); toast(v ? `${c.name} budget: ${money(v)} a month` : `${c.name} budget removed`);
+        if (save()) toast(v ? `${c.name} budget: ${money(v)} a month` : `${c.name} budget removed`);
       }
       return;
     }
