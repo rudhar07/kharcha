@@ -159,7 +159,10 @@
     const amount = r2(parseFloat(m[1].replace(/,/g, '')));
     if (!(amount > 0) || amount >= 1e8) return null;
     const mm = t.match(/\b(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|refno|upi|using|from|for|a\/c)\b|[.,]|$)/i);
-    return { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+    const out = { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+    // money coming in (salary, a friend paying you back, a refund) is not a spend
+    if (/\b(?:credited|received|deposited|refund(?:ed)?)\b/i.test(t) && !/\b(?:debited|debit|spent|paid|sent|withdrawn|purchase)\b/i.test(t)) out.credit = true;
+    return out;
   }
 
   // ----- split maths shared by the sheet and saving

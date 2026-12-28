@@ -976,6 +976,7 @@
     try { txt = await navigator.clipboard.readText(); } catch (e) { toast('Copy the bank or UPI SMS first, then allow paste'); return; }
     const r = parseSms(txt);
     if (!r) { toast('No amount found in what you copied'); return; }
+    if (r.credit) { toast(`That message is ${money(r.amount)} coming in, not a spend`); return; }
     if (!sheet || !sheet.d) return;
     sheet.d.amountStr = String(r.amount);
     if (r.note && !sheet.d.note) sheet.d.note = r.note;
@@ -2288,7 +2289,8 @@
     // something was shared into Kharcha: an SMS or notification text becomes a pre-filled entry
     openAdd();
     const r = parseSms(sharedText);
-    if (r && sheet && sheet.d) {
+    if (r && r.credit) toast(`That message is ${money(r.amount)} coming in, not a spend`);
+    else if (r && sheet && sheet.d) {
       sheet.d.amountStr = String(r.amount);
       if (r.note) sheet.d.note = r.note;
       const g = guessCat(sheet.d.note);
