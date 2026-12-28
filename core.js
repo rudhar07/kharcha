@@ -151,7 +151,9 @@
   // pull the amount (and shop name) out of a copied bank / UPI SMS
   function parseSms(t) {
     if (!t) return null;
-    const m = t.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/\b(\d[\d,]*\.\d{2})\b/);
+    // skip the balance or card limit the bank adds ("Avl Bal Rs 12,000"): that is not what you spent
+    const notBal = (x) => !/(?:bal|balance|lmt|limit)\W*(?:is\W*)?(?:rs\.?|inr|₹)?\W*$/i.test(t.slice(Math.max(0, x.index - 20), x.index));
+    const m = [...t.matchAll(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/gi)].find(notBal) || [...t.matchAll(/\b(\d[\d,]*\.\d{2})\b/g)].find(notBal);
     if (!m) return null;
     const amount = r2(parseFloat(m[1].replace(/,/g, '')));
     if (!(amount > 0) || amount >= 1e8) return null;
