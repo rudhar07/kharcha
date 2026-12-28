@@ -112,7 +112,7 @@
     const favs = (Array.isArray(d.favs) ? d.favs : [])
       .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total).slice(0, 20)
       .map((f) => {
-        const out = { id: f.id, name: str(f.name, 60).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
+        const out = { id: f.id, name: str(f.name, 140).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
         if (f.custom === 'exact' || f.custom === 'shares') out.custom = f.custom;
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
