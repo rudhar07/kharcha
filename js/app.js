@@ -2176,7 +2176,7 @@
     }
     if (t.id === 'kh-home-date' && t.value) { const v = t.value; t.value = ''; openAdd(null, v); return; }
     if (t.dataset.set === 'remindAt') {
-      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; if (save()) toast(`Reminder time set to ${t.value}`); }
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) { S.settings.remindAt = t.value; if (save()) { const [h, m] = t.value.split(':').map(Number); toast(`Reminder time set to ${new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`); } }
       return;
     }
     if (t.dataset.set === 'currency') {
