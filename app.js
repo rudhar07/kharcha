@@ -2238,9 +2238,14 @@
   (() => {
     const fab = $('#fab');
     if (!fab) return;
+    // iPhone only lets the mic start from a touch, not a timer: holding shows the mic, letting go starts it
+    let armed = false;
     const cancel = () => clearTimeout(fabTimer);
-    fab.addEventListener('pointerdown', () => { fabHeld = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; startVoice(); }, 450); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => fab.addEventListener(t, cancel));
+    fab.addEventListener('pointerdown', () => { fabHeld = false; armed = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; armed = true; buzz(15); voiceUI('ready'); }, 450); });
+    const release = () => { cancel(); if (armed) { armed = false; startVoice(); } };
+    fab.addEventListener('touchend', release);
+    fab.addEventListener('pointerup', release);
+    ['pointerleave', 'pointercancel'].forEach((t) => fab.addEventListener(t, cancel));
     fab.addEventListener('contextmenu', (e) => e.preventDefault());
   })();
 
