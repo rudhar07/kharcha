@@ -297,13 +297,16 @@
     buzz(20);
     voiceSkip = false;
     voiceUI('listening');
-    listening = V.listen({
+    let mine = null;
+    const forget = () => { if (listening === mine) listening = null; };
+    mine = listening = V.listen({
       lang: 'en-IN',
-      onHear: (t) => { const h = $('#listen-heard'); if (h) h.textContent = `"${t}"`; },
-      onResult: (text) => { listening = null; if (!voiceSkip) handleSaid(text); },
+      onHear: (t) => { if (listening !== mine) return; const h = $('#listen-heard'); if (h) h.textContent = `"${t}"`; },
+      onResult: (text) => { const live = listening === mine; forget(); if (live && !voiceSkip) handleSaid(text); },
       onError: (code) => {
-        listening = null;
-        if (voiceSkip) return;
+        const live = listening === mine;
+        forget();
+        if (!live || voiceSkip) return;
         const msg = {
           denied: 'Microphone is blocked. Allow it in Settings → Safari → Microphone',
           dictation: 'Turn on Dictation: Settings → General → Keyboard → Enable Dictation',
@@ -313,7 +316,7 @@
         }[code] || 'Voice stopped';
         voiceUI('type', msg);
       },
-      onEnd: () => { listening = null; },
+      onEnd: forget,
     });
   }
   function voiceEntry(r, heard) {
