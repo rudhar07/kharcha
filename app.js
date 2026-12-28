@@ -39,7 +39,10 @@
   /* ================= state ================= */
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
   let S = (() => {
-    try { const d = clean(JSON.parse(localStorage.getItem(KEY))); if (d) return d; } catch (e) { /* fall through */ }
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); const d = clean(JSON.parse(raw)); if (d) return d; } catch (e) { /* fall through */ }
+    // saved data that can't be read is kept aside, never overwritten, so it can still be rescued
+    if (raw) { try { localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ } }
     return fresh();
   })();
   const save = () => {
