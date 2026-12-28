@@ -324,61 +324,93 @@
   function supported() { return !!Recognition(); }
 
   var ERRORS = {
-    'not-allowed': 'denied', 'service-not-allowed': 'denied',
+    'not-allowed': 'denied', 'service-not-allowed': 'dictation',
     'no-speech': 'nothing', 'network': 'network',
     'language-not-supported': 'unsupported', 'audio-capture': 'other',
   };
 
+  // iPhone Safari quirks this works around:
+  // - it often never marks a result final when interimResults is off, so the words were lost:
+  //   we ask for interim results, keep the latest words and use them when you pause or it ends
+  // - it can keep listening forever: a short pause, or 10 seconds in all, stops it
   function listen(o) {
     o = o || {};
     var onResult = typeof o.onResult === 'function' ? o.onResult : function () {};
     var onError = typeof o.onError === 'function' ? o.onError : function () {};
     var onEnd = typeof o.onEnd === 'function' ? o.onEnd : function () {};
+    var onHear = typeof o.onHear === 'function' ? o.onHear : function () {};
+    var pauseMs = o.pauseMs || 1400, maxMs = o.maxMs || 10000;
     var R = Recognition();
     if (!R) {
       setTimeout(function () { onError('unsupported'); onEnd(); }, 0);
       return { stop: function () {} };
     }
     var rec, stopped = false, got = false, failed = false, ended = false;
+    var latest = '', alts = [], pauseT = null, capT = null;
     try {
       rec = new R();
       rec.lang = o.lang || 'en-IN';
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 3;
     } catch (err) {
       setTimeout(function () { onError('unsupported'); onEnd(); }, 0);
       return { stop: function () {} };
     }
-    rec.onresult = function (ev) {
-      if (got) return;
-      var res = ev.results && ev.results[ev.resultIndex || 0];
-      if (!res || !res.length) return;
-      var pick = '';
-      for (var i = 0; i < res.length; i++) {
-        var t = res[i] && res[i].transcript ? String(res[i].transcript).trim() : '';
-        if (!t) continue;
-        if (!pick) pick = t;
-        if (parse(t, {})) { pick = t; break; }
-      }
-      if (!pick) return;
+    function clearTimers() { clearTimeout(pauseT); clearTimeout(capT); }
+    function halt() { try { rec.stop(); } catch (err) { /* already stopped */ } }
+    function deliver() {
+      if (got || !latest) return;
       got = true;
+      clearTimers();
+      var pick = latest;
+      for (var i = 0; i < alts.length; i++) { if (alts[i] && parse(alts[i], {})) { pick = alts[i]; break; } }
+      if (!parse(pick, {}) && parse(latest, {})) pick = latest;
       onResult(pick);
+      halt();
+    }
+    rec.onresult = function (ev) {
+      if (got || !ev || !ev.results) return;
+      var text = '', final = false, last = null;
+      for (var i = 0; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        if (!r || !r.length) continue;
+        text += (text ? ' ' : '') + String((r[0] && r[0].transcript) || '').trim();
+        if (r.isFinal) final = true;
+        last = r;
+      }
+      text = text.replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      latest = text;
+      alts = [];
+      if (last && last.length > 1 && ev.results.length === 1) {
+        for (var j = 0; j < last.length; j++) { var t = last[j] && last[j].transcript ? String(last[j].transcript).trim() : ''; if (t) alts.push(t); }
+      }
+      onHear(latest);
+      if (final) { deliver(); return; }
+      clearTimeout(pauseT);
+      pauseT = setTimeout(deliver, pauseMs);
     };
     rec.onerror = function (ev) {
       var code = ev && ev.error;
-      if (code === 'aborted' && stopped) return;
+      if (code === 'aborted' && (stopped || got)) return;
+      if (code === 'no-speech' && latest) return; // words came in anyway; onend uses them
+      if (got) return;
       failed = true;
+      clearTimers();
       onError(ERRORS[code] || 'other');
     };
     rec.onend = function () {
       if (ended) return;
       ended = true;
+      clearTimers();
+      if (!got && !failed && latest) deliver();
       if (!got && !failed) onError('nothing');
       onEnd();
     };
     try {
       rec.start();
+      capT = setTimeout(function () { if (latest) deliver(); else halt(); }, maxMs);
     } catch (err) {
       failed = true;
       setTimeout(function () { onError('other'); if (!ended) { ended = true; onEnd(); } }, 0);
@@ -387,7 +419,7 @@
       stop: function () {
         if (stopped) return;
         stopped = true;
-        try { rec.stop(); } catch (err) { /* already stopped */ }
+        halt();
       },
     };
   }
