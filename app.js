@@ -443,7 +443,7 @@
         weekly = `<button class="card weekly" data-act="jump-lastweek">
           <span class="label">Last week</span>
           <span class="mid num" style="display:block">${money(Math.round(last))}</span>
-          <span class="sub" style="display:block;margin:0">${pct === null ? 'Your first full week' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${money(Math.round(topV))}</span>
+          <span class="sub" style="display:block;margin:0">${pct === null ? 'Your first full week' : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${money(Math.round(topV))}</span>
         </button>`;
       }
     }
