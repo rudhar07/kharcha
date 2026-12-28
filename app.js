@@ -523,7 +523,8 @@
       const r = ui.range || { from: ymd(addDays(t, -6)), to: ymd(t) };
       const s0 = parseYmd(r.from), e0 = addDays(parseYmd(r.to), 1), len = dayDiff(e0, s0);
       start = addDays(s0, offset * len); end = addDays(e0, offset * len);
-      label = r.from === r.to ? dayLabel(r.from) : `${shortDate(s0)} – ${shortDate(parseYmd(r.to))}${s0.getFullYear() !== t.getFullYear() ? ` ${s0.getFullYear()}` : ''}`;
+      const e1 = parseYmd(r.to), y0 = s0.getFullYear(), y1 = e1.getFullYear();
+      label = r.from === r.to ? dayLabel(r.from) : y0 !== y1 ? `${shortDate(s0)} ${y0} – ${shortDate(e1)} ${y1}` : `${shortDate(s0)} – ${shortDate(e1)}${y0 !== t.getFullYear() ? ` ${y0}` : ''}`;
     } else {
       start = new Date(t.getFullYear(), t.getMonth() + offset, 1); end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
       label = `${MONTH[start.getMonth()]} ${start.getFullYear()}`;
