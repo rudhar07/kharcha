@@ -1281,7 +1281,7 @@
     const yr = sheet.year, cur = today0().getFullYear();
     const R = window.KharchaReview ? window.KharchaReview.compute({ entries: S.entries, categories: S.categories, goals: S.goals || [], year: yr }) : null;
     const top = `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
-      <div class="yr-nav"><button class="icon-btn" data-act="rev-year" data-d="-1" aria-label="Previous year">${ICON.left}</button><h2>${yr} in review</h2><button class="icon-btn" data-act="rev-year" data-d="1" aria-label="Next year" ${yr >= cur ? 'disabled' : ''}>${ICON.right}</button></div>
+      <div class="yr-nav"><button class="icon-btn" data-act="rev-year" data-d="-1" aria-label="Previous year" ${S.entries.some((e) => e.date < `${yr}-01-01`) ? '' : 'disabled'}>${ICON.left}</button><h2>${yr} in review</h2><button class="icon-btn" data-act="rev-year" data-d="1" aria-label="Next year" ${yr >= cur ? 'disabled' : ''}>${ICON.right}</button></div>
       <span style="width:44px"></span></div>`;
     if (!R) return top + `<div class="sh-body"><div class="empty"><div class="e">🗓️</div><b>Nothing in ${yr}</b>No entries were logged that year.</div></div>`;
     const mx = Math.max(...R.months, 1);
