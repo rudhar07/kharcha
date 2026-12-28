@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './js/core.js',
   './js/heatmap.js',
-  './insights.js',
+  './js/insights.js',
   './gestures.js',
   './recap.js',
   './voice.js',
