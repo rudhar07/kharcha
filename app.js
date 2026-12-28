@@ -209,7 +209,7 @@
   /* ----- favourites: a place you go often, with its usual amount and split ----- */
   const favKey = (s) => String(s || '').trim().toLowerCase();
   function favList() {
-    const pinned = (S.favs || []).filter((f) => !catOf(f.catId).archived).map((f) => ({ ...f, pinned: true }));
+    const pinned = (S.favs || []).filter((f) => S.categories.some((c) => c.id === f.catId && !c.archived)).map((f) => ({ ...f, pinned: true }));
     const have = new Set(pinned.map((f) => favKey(f.name)));
     // descriptions used 3+ times in the last 90 days become suggestions, using the latest amount
     const from = ymd(addDays(today0(), -90)), m = new Map();
