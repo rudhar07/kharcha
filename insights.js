@@ -177,7 +177,9 @@
     if (periodTotal > 0) {
       var noSpend = 0;
       var startNs = firstDate && firstDate > from ? firstDate : from;
-      for (var x = startNs; x < periodEnd; x = addDays(x, 1)) {
+      // today only counts once something is logged; the day isn't over yet
+      var endNs = isCurrent && !dayCount[todayKey] ? today : periodEnd;
+      for (var x = startNs; x < endNs; x = addDays(x, 1)) {
         if (!dayCount[fmt(x)]) noSpend++;
       }
       var need = mode === 'week' ? 1 : 2;
