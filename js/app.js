@@ -1402,8 +1402,10 @@
     setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
   }
   let ignorePop = false;
+  function backToSearch(q) { sheet = { type: 'search', q }; renderSheet(); }
   function closeSheet() {
     if (!sheet) return;
+    if (sheet.backTo) { backToSearch(sheet.backTo.q); return; } // same history step, just swap back
     const viaHistory = history.state && history.state.kh === 'sheet';
     hideSheet(); // close at once so a second tap can't save or go back twice
     if (viaHistory) { ignorePop = true; history.back(); }
@@ -1871,6 +1873,7 @@
   }
   window.addEventListener('popstate', () => {
     if (ignorePop) { ignorePop = false; return; }
+    if (sheet && sheet.backTo) { backToSearch(sheet.backTo.q); history.pushState({ kh: 'sheet' }, ''); return; }
     if (sheet) { hideSheet(); return; }
     if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); }
   });
@@ -1929,7 +1932,11 @@
       case 'search': { sheet = { type: 'search', q: '' }; showSheet(); const i = $('#kh-search'); if (i) i.focus(); break; }
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
-        if (e) openAdd(e);
+        if (!e) break;
+        // opened from Search: closing or Back returns to the results
+        const backTo = sheet && sheet.type === 'search' ? { q: sheet.q || '' } : null;
+        openAdd(e);
+        if (backTo && sheet) sheet.backTo = backTo;
         break;
       }
       case 'close': closeSheet(); break;
