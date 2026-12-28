@@ -493,8 +493,8 @@
           <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}${(() => { const s = logStreak(); return s >= 2 ? ` <span class="streak">🔥 ${s}-day streak</span>` : ''; })()}</div>
           </div>${S.entries.length ? spark7() : ''}</div>
           <div class="row2">
-            <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num" data-count="week" data-v="${tile(week)}">${money(tile(week))}</div></button>
-            <button class="card" data-act="jump" data-mode="month" style="text-align:left;background:var(--bg)"><div class="label">${MONTH[t.getMonth()]}</div><div class="mid num" data-count="month" data-v="${tile(month)}">${money(tile(month))}</div></button>
+            <button class="card" data-act="jump" data-mode="week" style="text-align:left;background:var(--bg)"><div class="label">This week</div><div class="mid num" style="--len:${money(tile(week)).length}" data-count="week" data-v="${tile(week)}">${money(tile(week))}</div></button>
+            <button class="card" data-act="jump" data-mode="month" style="text-align:left;background:var(--bg)"><div class="label">${MONTH[t.getMonth()]}</div><div class="mid num" style="--len:${money(tile(month)).length}" data-count="month" data-v="${tile(month)}">${money(tile(month))}</div></button>
           </div>
         </div>
         ${budget}
