@@ -456,6 +456,13 @@ button.cat-row:active { background: var(--press); }
 .listen-card b { font-size: 20px; }
 .listen-card span { color: var(--muted); font-size: 15px; }
 .listen-card small { color: var(--muted); font-size: 12px; margin-top: 10px; }
+.listen-card { position: relative; width: min(340px, 90vw); background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px 20px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.16); }
+.listen-card .l-x { position: absolute; top: 6px; right: 6px; }
+.listen-card .mic.still { animation: none; background: var(--press); }
+.listen-card #listen-heard { color: var(--ink); font-weight: 600; min-height: 40px; }
+.l-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.say-row { display: flex; gap: 8px; width: 100%; margin-top: 12px; }
+.say-row .txt { flex: 1; min-width: 0; font-size: 16px; }
 .fav-toggle { margin-top: 10px; height: 36px; font-size: 14px; }
 .fav-toggle.on { border-color: #E0A100; background: color-mix(in srgb, #F2C14E 22%, var(--card)); color: var(--ink); }
 .fav-row { margin-top: 12px; justify-content: center; max-height: 96px; overflow-y: auto; }
