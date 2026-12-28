@@ -361,3 +361,9 @@ test('clean: amounts that round to zero or to the limit are dropped at once, so 
   assert.deepEqual(once.goals[0].log, []);
   assert.deepEqual(clean(JSON.parse(JSON.stringify(once))), once);
 });
+
+test('clean: a favourite keeps a note-length name, so it still matches its entry after a reload', () => {
+  const name = 'x'.repeat(140);
+  const out = clean({ ...sample(), favs: [{ id: 'f', name, catId: 'cat1', total: 20, split: 1, share: 20 }] });
+  assert.equal(out.favs[0].name, name);
+});
