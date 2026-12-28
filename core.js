@@ -155,7 +155,7 @@
     if (!m) return null;
     const amount = r2(parseFloat(m[1].replace(/,/g, '')));
     if (!(amount > 0) || amount >= 1e8) return null;
-    const mm = t.match(/(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|upi|using|from|for|a\/c)\b|[.,]|$)/i);
+    const mm = t.match(/\b(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|upi|using|from|for|a\/c)\b|[.,]|$)/i);
     return { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
   }
 
