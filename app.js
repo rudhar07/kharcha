@@ -1743,7 +1743,7 @@
     const all = sorted(pending().filter((e) => personKey(e) === k)).reverse();
     const items = all.filter((e) => e.paidAll);
     if (!items.length) return null;
-    const name = k === '?' ? '' : items[0].owedBy.trim();
+    const name = k.startsWith('?') ? '' : displayName(k, items[0].owedBy.trim());
     const owe = r2(all.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
     const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0) - owe);
     if (tot <= 0) return null;
