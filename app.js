@@ -254,7 +254,8 @@
 
   /* ----- voice add: "auto 197 split 2" ----- */
   let listening = null, voiceEl = null, voiceSkip = false;
-  function stopVoice() { if (listening) { try { listening.stop(); } catch (e) { /* already stopped */ } } }
+  // Safari sometimes never says it stopped, so never wait on it: forget the session as soon as it's done
+  function stopVoice() { const l = listening; listening = null; if (l) { try { l.stop(); } catch (e) { /* already stopped */ } } }
   // one overlay with three states: ready (holding +), listening, and type-or-dictate (always works on iPhone)
   function voiceUI(state, msg) {
     if (!voiceEl) {
@@ -299,8 +300,9 @@
     listening = V.listen({
       lang: 'en-IN',
       onHear: (t) => { const h = $('#listen-heard'); if (h) h.textContent = `"${t}"`; },
-      onResult: (text) => { if (!voiceSkip) handleSaid(text); },
+      onResult: (text) => { listening = null; if (!voiceSkip) handleSaid(text); },
       onError: (code) => {
+        listening = null;
         if (voiceSkip) return;
         const msg = {
           denied: 'Microphone is blocked. Allow it in Settings → Safari → Microphone',
