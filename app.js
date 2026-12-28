@@ -489,7 +489,7 @@
         <div class="card hero">
           <div class="hero-top"><div style="min-width:0">
           <div class="label">Spent today</div>
-          <div class="big num" data-count="today" data-v="${todayTot}">${money(todayTot)}</div>
+          <div class="big num ${money(todayTot).length > 11 ? 'xlong' : money(todayTot).length > 8 ? 'long' : ''}" data-count="today" data-v="${todayTot}">${money(todayTot)}</div>
           <div class="sub">${todayCount ? `${todayCount} ${todayCount === 1 ? 'entry' : 'entries'}` : 'Nothing yet today'}${(() => { const s = logStreak(); return s >= 2 ? ` <span class="streak">🔥 ${s}-day streak</span>` : ''; })()}</div>
           </div>${S.entries.length ? spark7() : ''}</div>
           <div class="row2">
