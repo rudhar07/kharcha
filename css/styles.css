@@ -360,6 +360,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 #toast button { color: var(--toast-act); font-weight: 800; padding: 0 14px; height: 38px; border-radius: 10px; }
 body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 body.locked #sheet:has(#sh-save) + #toast { bottom: calc(var(--safe-b) + 84px); } /* keep the Save button tappable */
+body.locked #sheet:has(#next) + #toast { top: calc(var(--safe-t) + 64px); bottom: auto; } /* keypad screen: show it at the top, clear of Next */
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ---------- motion ---------- */
