@@ -1927,7 +1927,7 @@
       case 'step': d.step = Number(b.dataset.step); renderSheet(); break;
       case 'pick': {
         const changed = d.catId !== b.dataset.id;
-        d.catId = b.dataset.id;
+        d.catId = b.dataset.id; d.catGuess = false;
         if (!d.id && changed && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1;
         d.step = 3; renderSheet(); break;
       }
