@@ -1230,7 +1230,7 @@
       acc += len;
       return out;
     }).join('');
-    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Share by category">${arcs}<text x="60" y="57" text-anchor="middle" class="d-l">Total</text><text x="60" y="74" text-anchor="middle" class="d-v">${esc(money(Math.round(total)))}</text></svg>
+    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Share by category">${arcs}<text x="60" y="57" text-anchor="middle" class="d-l">Total</text><text x="60" y="74" text-anchor="middle" class="d-v ${money(Math.round(total)).length > 9 ? 'xlong' : money(Math.round(total)).length > 7 ? 'long' : ''}">${esc(money(Math.round(total)))}</text></svg>
       <div class="d-legend">${segs.map((s) => `<span><i style="background:${s.c}"></i>${esc(s.l)} <b>${Math.round((s.v / total) * 100)}%</b></span>`).join('')}</div></div>`;
   }
 
