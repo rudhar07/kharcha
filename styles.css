@@ -431,7 +431,8 @@ button.cat-row:active { background: var(--press); }
 .d-legend { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
 .d-legend span { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .d-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.d-legend b { margin-left: auto; padding-left: 6px; }
+.d-legend b { margin-left: auto; padding-left: 6px; flex: none; }
+.d-legend .d-n { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- year in review ---------- */
 .yr-nav { display: flex; align-items: center; gap: 2px; }
