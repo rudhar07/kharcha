@@ -5,7 +5,7 @@ const ASSETS = [
   './styles.css',
   './app.js',
   './js/core.js',
-  './heatmap.js',
+  './js/heatmap.js',
   './insights.js',
   './gestures.js',
   './recap.js',
