@@ -142,7 +142,10 @@
     function onDown(e) {
       if (e.__khSeen) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (st) return; // second finger: ignore
+      if (st && !e.isPrimary) return; // second finger: ignore
+      // A new first finger means the last touch ended even if its pointerup never reached us
+      // (iPhone sends it to the row a long-press re-render removed): drop it, or gestures stay dead.
+      if (st) { clearLong(); if (st.mode === 'swipe') snapBack(st.el); st = null; }
       var el = rowFrom(e.target, root);
       if (!el) return;
       e.__khSeen = true;
