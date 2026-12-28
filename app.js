@@ -1982,7 +1982,8 @@
         e.recurringId = rule.id;
         S.recurring = (S.recurring || []).concat(rule);
         S.settings.cel = (S.settings.cel || []).concat(b.dataset.k).slice(-60);
-        commit(snap, `${e.note || catOf(e.catId).name} now repeats on the ${ordinal(day)} of every month`); break;
+        const caught = runRecurring(); // fill in any months already missed, under the same Undo
+        commit(snap, `${e.note || catOf(e.catId).name} now repeats on the ${ordinal(day)} of every month${caught ? ` (+${caught} missed month${caught > 1 ? 's' : ''})` : ''}`); break;
       }
       case 'rep-no': {
         const snap = JSON.stringify(S);
