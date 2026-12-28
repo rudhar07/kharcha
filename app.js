@@ -947,8 +947,8 @@
     if (isExpr(s)) {
       const expr = s.split(/([+-])/).map((t) => (t === '+' ? ' + ' : t === '-' ? ' − ' : fmtTerm(t))).join('');
       const v = amountValue(s);
-      const shown = money(Math.max(0, v)).slice(1);
-      return `<div class="expr num">${expr}</div><div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''} ${v > 0 ? '' : 'ph'}"><span class="rs">=₹</span>${shown}</div>`;
+      const shown = money(Math.max(0, v)).slice(CUR.sym.length);
+      return `<div class="expr num">${expr}</div><div class="amount num ${shown.length > 11 ? 'xlong' : shown.length > 8 ? 'long' : ''} ${v > 0 ? '' : 'ph'}"><span class="rs">=${CUR.sym.trim()}</span>${shown}</div>`;
     }
     const [i, f] = s.split('.');
     const shown = Number(i || 0).toLocaleString('en-IN') + (f !== undefined ? '.' + f : '');
