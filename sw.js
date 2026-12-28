@@ -2,7 +2,7 @@
 const VERSION = 'kharcha-v7';
 const ASSETS = [
   './',
-  './styles.css',
+  './css/styles.css',
   './js/app.js',
   './js/core.js',
   './js/heatmap.js',
