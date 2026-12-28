@@ -95,6 +95,24 @@ test('parseSms: nothing usable', () => {
   assert.equal(parseSms('Rs.100000000 debited'), null);
 });
 
+test('parseSms: payee is not the end of a word ("Zomato credited")', () => {
+  assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-24; Zomato credited. UPI:434512345678').note, '');
+});
+test('parseSms: skips the balance named before the amount', () => {
+  assert.deepEqual(parseSms('Avl Bal Rs 12,000.00 after debit of Rs 300.00 at DMART'), { amount: 300, note: 'DMART' });
+  assert.equal(parseSms('Avl Bal: Rs 5,000.00'), null);
+  assert.equal(parseSms('Rs 1,000 debited. Avl Bal Rs 5,000').amount, 1000);
+});
+test('parseSms: SBI UPI debit with no rupee sign, and Rs:', () => {
+  assert.deepEqual(parseSms('Dear UPI user A/C X1234 debited by 200.0 on date 12Dec24 trf to UBER INDIA Refno 434512345678. If not u? call 1800111109. -SBI'), { amount: 200, note: 'UBER INDIA' });
+  assert.equal(parseSms('A/c debited for Rs:450 on 12-12').amount, 450);
+});
+test('parseSms: money coming in is flagged as a credit', () => {
+  assert.equal(parseSms('Dear SBI UPI User, ur A/cX1234 credited by Rs500 on 12Dec24 by (Ref no 434512345678)').credit, true);
+  assert.equal(parseSms('You have received Rs 200 from Rahul on GPay').credit, true);
+  assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-24; Zomato credited.').credit, undefined);
+});
+
 /* ---------------- shareOf ---------------- */
 test('shareOf: even split', () => {
   assert.equal(shareOf({ split: 1 }, 197), 197);

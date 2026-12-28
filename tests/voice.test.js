@@ -203,3 +203,12 @@ test('listen() joins results split into pieces', () => {
   } finally { delete globalThis.webkitSpeechRecognition; }
 });
 
+
+// "for N" is the price, not a split, when N is bigger than the other number
+is('got 2 samosas for 40', { amount: 40, split: 1 });
+is('bought 3 tickets for 900', { amount: 900, split: 1 });
+is('dinner for two 900', { amount: 900, split: 2, catId: 'food' });
+// a count that runs into hundred/thousand is part of the amount
+is('dinner for two hundred', { amount: 200, split: 1, catId: 'food' });
+is('split six hundred dinner', { amount: 600, split: 2, catId: 'food' });
+is('split 3 1200 dinner', { amount: 1200, split: 3 });
