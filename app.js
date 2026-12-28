@@ -333,6 +333,8 @@
 
   /* ----- saving goals ----- */
   const goalSaved = (g) => r2((g.log || []).reduce((a, l) => a + l.amt, 0));
+  // whole percent, counted in paise so 29 of 100 reads 29%, not 28%
+  const goalPct = (g, saved) => Math.min(100, Math.floor(Math.round(saved * 100) / g.target));
   function goalPace(g, saved) {
     if (saved >= g.target) return g.done ? `Reached on ${shortDate(new Date(g.done))} 🎉` : 'Reached 🎉';
     const left = r2(g.target - saved);
@@ -354,7 +356,7 @@
     }
     return `<div class="h3-row"><h3>Saving goals</h3><button class="link" data-act="goal-new">+ New goal</button></div><div class="goals">${gs.map((g) => {
       const saved = goalSaved(g), pct = saved / g.target;
-      return `<button class="card goal ${pct >= 1 ? 'done' : ''}" data-act="goal-open" data-id="${g.id}">${ring(pct, 56, 6, `<span class="ring-e">${esc(g.emoji)}</span>`)}<span class="grow"><b>${esc(g.name)}</b><span class="num gl">${money(Math.round(saved))} <span class="label">of ${money(g.target)} · ${Math.min(100, Math.floor(pct * 100))}%</span></span><span class="sub gs">${goalPace(g, saved)}</span></span>${ICON.chev}</button>`;
+      return `<button class="card goal ${pct >= 1 ? 'done' : ''}" data-act="goal-open" data-id="${g.id}">${ring(pct, 56, 6, `<span class="ring-e">${esc(g.emoji)}</span>`)}<span class="grow"><b>${esc(g.name)}</b><span class="num gl">${money(Math.round(saved))} <span class="label">of ${money(g.target)} · ${goalPct(g, saved)}%</span></span><span class="sub gs">${goalPace(g, saved)}</span></span>${ICON.chev}</button>`;
     }).join('')}</div>`;
   }
 
@@ -1196,7 +1198,7 @@
     const saved = goalSaved(goal), pct = saved / goal.target;
     const log = goal.log.slice().reverse().slice(0, 40);
     return top(`${esc(goal.emoji)} ${esc(goal.name)}`, `<button class="icon-btn txt-btn" data-act="goal-edit">Edit</button>`) + `<div class="sh-body">
-      <div class="goal-big">${ring(pct, 150, 12, `<b class="num">${Math.min(100, Math.floor(pct * 100))}%</b>`)}
+      <div class="goal-big">${ring(pct, 150, 12, `<b class="num">${goalPct(goal, saved)}%</b>`)}
         <div class="mid num">${money(saved)} <span class="label">of ${money(goal.target)}</span></div>
         <div class="sub">${goalPace(goal, saved)}</div></div>
       <div class="sec-label">Put money aside</div>
