@@ -2124,7 +2124,7 @@
       }
       case 'csv':
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
-        exportCsv(); break;
+        exportCsv(); toast(`Exported ${S.entries.length} entries as CSV`); break;
       case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
