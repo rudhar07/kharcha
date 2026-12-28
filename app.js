@@ -1211,7 +1211,7 @@
   function donut(cats, total) {
     const top = cats.slice(0, 5), rest = r2(cats.slice(5).reduce((a, [, v]) => a + v, 0));
     const segs = top.map(([id, v]) => ({ v, c: catColor(catOf(id)), l: catOf(id).name }));
-    if (rest > 0) segs.push({ v: rest, c: 'var(--line)', l: 'Other' });
+    if (rest > 0) segs.push({ v: rest, c: 'var(--line)', l: `${cats.length - 5} more` }); // not 'Other', which is also a default category
     const R = 42, C = 2 * Math.PI * R;
     let acc = 0;
     const arcs = segs.map((s, i) => {
