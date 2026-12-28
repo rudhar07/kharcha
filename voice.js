@@ -416,10 +416,11 @@
       setTimeout(function () { onError('other'); if (!ended) { ended = true; onEnd(); } }, 0);
     }
     return {
+      // stopping keeps what was heard so far, without waiting for the browser to finish
       stop: function () {
         if (stopped) return;
         stopped = true;
-        halt();
+        if (latest && !got) deliver(); else halt();
       },
     };
   }
