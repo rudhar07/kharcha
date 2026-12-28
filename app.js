@@ -2122,7 +2122,7 @@
       case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
-        { const snap = JSON.stringify(S); const theme = S.settings.theme; S = fresh(); S.settings.theme = theme; eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
+        { const snap = JSON.stringify(S); const { theme, accent, currency } = S.settings; S = fresh(); Object.assign(S.settings, { theme, accent, currency }); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
         break;
     }
   });
