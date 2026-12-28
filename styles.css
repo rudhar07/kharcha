@@ -160,7 +160,7 @@ body.settings #tabs { display: none; }
 /* ---------- stats ---------- */
 .pnav { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
 .pnav b { font-size: 17px; }
-.pnav .icon-btn:disabled { opacity: .25; }
+.pnav .icon-btn:disabled, .yr-nav .icon-btn:disabled { opacity: .25; }
 .cmp { font-size: 14px; font-weight: 600; margin-top: 6px; }
 .cmp.up { color: var(--bad); }
 .cmp.down { color: var(--good); }
