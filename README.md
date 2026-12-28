@@ -74,17 +74,24 @@ Uses Node's built-in test runner, no dependencies. Covers the pure logic in `cor
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `index.html` | Page shell |
-| `app.js` | The app: data, screens, add flow, balances, stats |
-| `styles.css` | Phone-first styles, themes and motion |
-| `gestures.js` | Swipe to delete, long-press to duplicate |
-| `heatmap.js` | Month calendar heatmap |
-| `insights.js` | Spending insights |
-| `recap.js` | Monthly recap image |
-| `sw.js` | Offline cache |
-| `manifest.webmanifest` | Install details and app shortcuts |
+```
+index.html             page shell (stays at the root)
+sw.js                  offline cache (must stay at the root to cover the whole app)
+manifest.webmanifest   install details, shortcuts, share target
+js/
+  app.js               the app: data, screens, add flow, balances, stats
+  core.js              pure logic: dates, keypad sums, SMS parsing, share maths, data checks
+  voice.js             voice add: listening and reading "auto 197 split 2"
+  gestures.js          swipe to delete, long-press to duplicate
+  heatmap.js           month and year calendar heatmaps
+  insights.js          spending insights
+  recap.js             monthly recap image
+  review.js            Year in review numbers and image
+css/
+  styles.css           phone-first styles, themes and motion
+icons/                 app icons
+tests/                 node --test, no dependencies
+```
 
 ## Host
 
