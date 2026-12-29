@@ -533,7 +533,7 @@
     } else if (mode === 'week') {
       start = addDays(weekStart(t), offset * 7); end = addDays(start, 7);
       const last = addDays(end, -1);
-      label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${shortDate(start)} – ${shortDate(last)}${last.getFullYear() !== t.getFullYear() ? ` ${last.getFullYear()}` : ''}`;
+      label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : start.getFullYear() !== last.getFullYear() ? `${shortDate(start)} ${start.getFullYear()} – ${shortDate(last)} ${last.getFullYear()}` : `${shortDate(start)} – ${shortDate(last)}${last.getFullYear() !== t.getFullYear() ? ` ${last.getFullYear()}` : ''}`;
     } else if (mode === 'range') {
       // your own dates, like 26 to 30 Dec; an offset steps back by the same number of days
       const r = ui.range || { from: ymd(addDays(t, -6)), to: ymd(t) };
