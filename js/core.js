@@ -162,6 +162,8 @@
     const out = { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
     // money coming in (salary, a friend paying you back, a refund) is not a spend
     if (/\b(?:credited|received|deposited|refund(?:ed)?)\b/i.test(t) && !/\b(?:debited|debit|spent|paid|sent|withdrawn|purchase)\b/i.test(t)) out.credit = true;
+    // a refund names the purchase or payment it reverses, but it is still money coming back
+    if (/\brefund(?:ed)?\b/i.test(t) && !/\b(?:debited|spent|withdrawn)\b/i.test(t)) out.credit = true;
     return out;
   }
 

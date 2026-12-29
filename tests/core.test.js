@@ -111,6 +111,9 @@ test('parseSms: money coming in is flagged as a credit', () => {
   assert.equal(parseSms('Dear SBI UPI User, ur A/cX1234 credited by Rs500 on 12Dec24 by (Ref no 434512345678)').credit, true);
   assert.equal(parseSms('You have received Rs 200 from Rahul on GPay').credit, true);
   assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-24; Zomato credited.').credit, undefined);
+  assert.equal(parseSms('Refund of Rs.499.00 for your purchase at AMAZON has been credited to your HDFC Card XX1234').credit, true);
+  assert.equal(parseSms('Rs 250.00 refunded to your account for the failed transaction paid to Zomato').credit, true);
+  assert.equal(parseSms('Rs 500 debited from A/c XX1234 for a refund to customer').credit, undefined);
 });
 
 /* ---------------- shareOf ---------------- */
