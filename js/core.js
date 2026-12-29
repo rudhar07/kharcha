@@ -167,7 +167,12 @@
 
   // ----- split maths shared by the sheet and saving
   function shareOf(d, total) {
-    if (d.custom === 'exact') return r2(Math.max(0, parseFloat(d.exactStr) || 0));
+    if (d.custom === 'exact') {
+      // "12,50" from a comma-decimal keypad is 12.50; "1,500" or "1,00,000" are thousands
+      let s = String(d.exactStr || '').trim();
+      s = /^\d*,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
+      return r2(Math.max(0, parseFloat(s) || 0));
+    }
     if (d.custom === 'shares') return r2((total * d.partsMe) / (d.partsMe + d.partsOthers));
     return r2(total / d.split);
   }

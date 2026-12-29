@@ -127,6 +127,12 @@ test('shareOf: exact custom', () => {
   assert.equal(shareOf({ custom: 'exact', exactStr: '-5', split: 3 }, 300), 0);
   assert.equal(shareOf({ custom: 'exact', exactStr: 'abc', split: 3 }, 300), 0);
 });
+test('shareOf: exact share typed with a comma', () => {
+  assert.equal(shareOf({ custom: 'exact', exactStr: '12,50', split: 2 }, 30), 12.5);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '12,5', split: 2 }, 30), 12.5);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '1,500', split: 2 }, 3000), 1500);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '1,00,000', split: 2 }, 300000), 100000);
+});
 test('shareOf: shares custom', () => {
   assert.equal(shareOf({ custom: 'shares', partsMe: 1, partsOthers: 4, split: 5 }, 500), 100);
   assert.equal(shareOf({ custom: 'shares', partsMe: 2, partsOthers: 1, split: 3 }, 100), 66.67);
