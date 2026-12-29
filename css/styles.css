@@ -433,7 +433,8 @@ button.cat-row:active { background: var(--press); }
 .donut .d-l { font-size: 10px; fill: var(--muted); }
 .donut .d-v { font-size: 14px; font-weight: 800; fill: var(--ink); }
 .donut .d-v.long { font-size: 12px; }
-.donut .d-v.xlong { font-size: 10.5px; }
+.donut .d-v.xlong { font-size: 10px; }
+.donut .d-v.xxlong { font-size: 9px; }
 .d-legend { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
 .d-legend span { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .d-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
