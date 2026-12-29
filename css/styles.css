@@ -474,8 +474,11 @@ button.cat-row:active { background: var(--press); }
 .say-row .txt { flex: 1; min-width: 0; font-size: 16px; }
 .fav-toggle { margin-top: 10px; height: 36px; font-size: 14px; }
 .fav-toggle.on { border-color: #E0A100; background: color-mix(in srgb, #F2C14E 22%, var(--card)); color: var(--ink); }
-.fav-row { margin-top: 12px; justify-content: center; max-height: 96px; overflow-y: auto; }
+.fav-row { margin-top: 12px; justify-content: center; max-height: 96px; overflow-y: auto; max-width: 100%; }
 .fav-chip { height: 36px; font-size: 13px; padding: 0 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-chip { display: inline-flex; align-items: center; gap: 6px; }
+.fav-chip .fav-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fav-chip .num { flex: none; }
 .cat-hint { margin-top: 8px; height: 34px; font-size: 13px; border-style: dashed; color: var(--accent-ink); }
 .rep-prompt { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
 .rep-prompt .grow { flex: 1; min-width: 0; }

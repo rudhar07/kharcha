@@ -230,7 +230,7 @@
       .map(({ e }) => ({ id: `a-${e.id}`, name: e.note, catId: e.catId, total: e.total, split: e.split, share: e.share, mode: e.mode, custom: e.custom, parts: e.parts }));
     return pinned.concat(auto).slice(0, 8);
   }
-  const favChip = (f) => `<button class="chip fav-chip" data-act="fav-add" data-id="${f.id}">${f.pinned ? '⭐ ' : ''}${esc(catOf(f.catId).emoji)} ${esc(f.name)} <span class="num">${money(f.total)}${f.custom ? ` · ${money(f.share)}` : f.split > 1 ? ` ÷ ${f.split}` : ''}</span></button>`;
+  const favChip = (f) => `<button class="chip fav-chip" data-act="fav-add" data-id="${f.id}"><span class="fav-nm">${f.pinned ? '⭐ ' : ''}${esc(catOf(f.catId).emoji)} ${esc(f.name)}</span> <span class="num">${money(f.total)}${f.custom ? ` · ${money(f.share)}` : f.split > 1 ? ` ÷ ${f.split}` : ''}</span></button>`;
   function addFromFav(id, date) {
     const f = favList().find((x) => x.id === id);
     if (!f) return;
