@@ -192,6 +192,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .rec-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .rec-row + .rec-row { border-top: 1px solid var(--line); }
 .rec-row .em { width: 36px; height: 36px; font-size: 18px; border-radius: 11px; }
+.rec-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rec-row b { display: block; font-size: 15px; }
 .rec-row small { display: block; font-size: 13px; color: var(--muted); }
 
