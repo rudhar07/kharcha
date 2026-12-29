@@ -204,7 +204,11 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .nudge .grow { flex: 1; }
 .nudge-plus { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 600; }
 
-.person .item .amt { flex: none; font-weight: 700; margin-right: 4px; }
+/* amount above its Settled button, so the entry's name has room even on a narrow phone */
+.person .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; }
+.person .item .em, .person .item .grow { grid-row: span 2; }
+.person .item .amt { grid-column: 3; font-weight: 700; }
+.person .item .settle { grid-column: 3; justify-self: end; }
 
 .paste-btn { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--accent-ink); padding: 6px 12px; border-radius: 99px; }
 .paste-btn:active { background: var(--press); }
