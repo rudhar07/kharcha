@@ -2301,7 +2301,9 @@
   })();
 
   /* ================= boot ================= */
-  if (history.state && history.state.kh) history.replaceState(null, '');
+  // reloaded on Stats (a new version taking over does that): stay there, so Back still comes Home
+  if (history.state && history.state.kh === 'tab') ui.tab = 'stats';
+  else if (history.state && history.state.kh) history.replaceState(null, '');
   // app icon shortcuts: ?add=1 opens the keypad, ?tab=stats opens Stats
   const launch = new URLSearchParams(location.search);
   const sharedText = ['title', 'text', 'url'].map((k) => launch.get(k) || '').filter(Boolean).join(' ').slice(0, 2000);
