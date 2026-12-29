@@ -2286,7 +2286,11 @@
     // iPhone only lets the mic start from a touch, not a timer: holding shows the mic, letting go starts it
     let armed = false;
     const cancel = () => clearTimeout(fabTimer);
-    fab.addEventListener('pointerdown', () => { fabHeld = false; armed = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; armed = true; buzz(15); voiceUI('ready'); }, 450); });
+    fab.addEventListener('pointerdown', (e) => {
+      // keep the let-go on the + even though the mic card now covers it (a mouse has no implicit capture)
+      try { fab.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
+      fabHeld = false; armed = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; armed = true; buzz(15); voiceUI('ready'); }, 450);
+    });
     const release = () => { cancel(); if (armed) { armed = false; startVoice(); } };
     fab.addEventListener('touchend', release);
     fab.addEventListener('pointerup', release);
