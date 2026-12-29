@@ -1967,7 +1967,7 @@
       case 'next': goNext(); break;
       case 'step': d.step = Number(b.dataset.step); renderSheet(); break;
       case 'pick': {
-        const changed = d.catId !== b.dataset.id;
+        const changed = d.catId !== b.dataset.id || d.catGuess; // a guessed category still brings its usual split
         d.catId = b.dataset.id; d.catGuess = false;
         if (!d.id && changed && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1;
         d.step = 3; renderSheet(); break;
