@@ -2051,7 +2051,8 @@
         if (copy.tripId && copy.tripId !== activeTripId()) delete copy.tripId;
         S.entries.push(copy);
         flash(copy.id);
-        commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}`); break;
+        const who = copy.owedBy ? displayName(personKey(copy), copy.owedBy) : 'them';
+        commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}${copy.paidAll || copy.iOwe ? ` · new balance with ${who}` : ''}`); break;
       }
       case 'remind': {
         const text = remindText(b.dataset.k);
