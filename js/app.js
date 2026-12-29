@@ -1296,7 +1296,7 @@
       <div class="card hero rev-hero">
         <div class="label">You spent in ${yr}${yr === cur ? ' so far' : ''}</div>
         <div class="big num">${money(Math.round(R.total))}</div>
-        <div class="sub">${R.entries} ${R.entries === 1 ? 'entry' : 'entries'} · ${R.days} ${R.days === 1 ? 'day' : 'days'} logged · ${money(Math.round(R.avgPerDay))} a day</div>
+        <div class="sub">${R.entries} ${R.entries === 1 ? 'entry' : 'entries'} · ${R.days} ${R.days === 1 ? 'day' : 'days'} logged · ${money(R.avgPerDay >= 1 ? Math.round(R.avgPerDay) : R.avgPerDay)} a day</div>
       </div>
       <div class="card"><div class="chart-top"><span>Month by month</span></div>
         <div class="chart year">${R.months.map((v, i) => `<button class="b ${v ? '' : 'zero'} ${R.bestMonth && R.bestMonth.index === i ? 'today' : ''}" data-act="rev-month" data-y="${yr}" data-m="${i}" aria-label="${MONTH[i]}: ${money(v)}"><span style="height:${Math.max(2, (v / mx) * 100)}%;--i:${i}"></span><i>${MON[i][0]}</i></button>`).join('')}</div></div>
