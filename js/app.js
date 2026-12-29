@@ -2118,6 +2118,8 @@
       case 'restore-draft':
         $('#toast').hidden = true;
         if (lastDraft && !sheet) { sheet = { type: 'add', d: lastDraft }; lastDraft = null; showSheet(); }
+        // tapped after already opening a new, still empty entry: bring the draft back into it
+        else if (lastDraft && sheet && sheet.type === 'add' && !sheet.d.id && !sheet.d.amountStr) { sheet.d = lastDraft; lastDraft = null; renderSheet(); }
         break;
       case 'goto-month': ui.statsOffset = Number(b.dataset.o); ui.enter = true; render(); window.scrollTo(0, 0); break;
       case 'smode': ui.enter = true; ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; ui.tripId = null; render(); break;
