@@ -400,7 +400,7 @@
       const left = r2(B - month);
       const daysLeft = dayDiff(me, t);
       const elapsed = dayDiff(t, ms) + 1, mdays = dayDiff(me, ms);
-      const pace = elapsed >= 3 && month > 0 ? Math.round((month / elapsed) * mdays) : 0;
+      const pace = elapsed >= 3 && daysLeft > 0 && month > 0 ? Math.round((month / elapsed) * mdays) : 0;
       const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
       const note = left >= 0
         ? `${money(left)} left · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft === 1 ? 'today' : `the next ${daysLeft} days`}${paceTxt}`
