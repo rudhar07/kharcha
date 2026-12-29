@@ -42,7 +42,13 @@
     let raw = null;
     try { raw = localStorage.getItem(KEY); const d = clean(JSON.parse(raw)); if (d) return d; } catch (e) { /* fall through */ }
     // saved data that can't be read is kept aside, never overwritten, so it can still be rescued
-    if (raw) { try { localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ } }
+    // one copy is enough: reopening the app before anything new is saved must not fill the phone with copies
+    if (raw) {
+      try {
+        const kept = Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw);
+        if (!kept) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw);
+      } catch (e) { /* no room */ }
+    }
     return fresh();
   })();
   const save = () => {
