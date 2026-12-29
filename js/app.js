@@ -2300,7 +2300,8 @@
   const launch = new URLSearchParams(location.search);
   const sharedText = ['title', 'text', 'url'].map((k) => launch.get(k) || '').filter(Boolean).join(' ').slice(0, 2000);
   if (launch.has('add') || launch.has('tab') || sharedText) history.replaceState(null, '', location.pathname);
-  if (launch.get('tab') === 'stats') ui.tab = 'stats';
+  // opened straight on Stats: Back comes Home, the same as tapping Stats would
+  if (launch.get('tab') === 'stats') { ui.tab = 'stats'; history.pushState({ kh: 'tab' }, ''); }
   applyTheme();
   const repeatsAdded = runRecurring();
   render();
