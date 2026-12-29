@@ -2040,7 +2040,7 @@
             : (e.paidAll || e.iOwe) && !e.settled && personKey(e) === b.dataset.k;
           if (hit) { e.settled = true; amt += e.paidAll ? e.owedAmt : -e.owedAmt; }
         });
-        commit(snap, `Settled ${money(Math.abs(r2(amt)))}`); break;
+        commit(snap, r2(amt) ? `Settled ${money(Math.abs(r2(amt)))}` : 'Settled up · it evened out'); break;
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
