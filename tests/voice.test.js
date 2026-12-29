@@ -212,3 +212,8 @@ is('dinner for two 900', { amount: 900, split: 2, catId: 'food' });
 is('dinner for two hundred', { amount: 200, split: 1, catId: 'food' });
 is('split six hundred dinner', { amount: 600, split: 2, catId: 'food' });
 is('split 3 1200 dinner', { amount: 1200, split: 3 });
+
+// "split <amount> by <count>": the amount comes first
+is('split 900 by 3', { amount: 900, split: 3 });
+is('split 600 between 3 people dinner', { amount: 600, split: 3, catId: 'food', note: 'Dinner' });
+is('split two hundred into 4', { amount: 200, split: 4 });

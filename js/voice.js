@@ -163,12 +163,23 @@
       .filter(Boolean);
   }
 
+  var SPLIT_JOIN = { by: 1, between: 1, in: 1, into: 1, among: 1 };
+
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
   function findSplit(toks, blocked) {
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i], n = null, used = null, tentative = false;
       if (t === 'split' || t === 'splitting' || t === 'splits') {
         var k = i + 1;
+        // "split 900 by 3": the first number is the amount, the one after "by" the count
+        var first = readNumber(toks, k, blocked);
+        if (first && SPLIT_JOIN[toks[first.end]] && countAt(toks, first.end + 1, blocked) != null) {
+          n = countAt(toks, first.end + 1, blocked);
+          used = [i, first.end, first.end + 1];
+          if (PEOPLE[toks[first.end + 2]]) used.push(first.end + 2);
+          used.forEach(function (x) { blocked[x] = true; });
+          return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: false };
+        }
         if (toks[k] === 'by' || toks[k] === 'between' || toks[k] === 'in' || toks[k] === 'into' || toks[k] === 'among') k++;
         n = countAt(toks, k, blocked);
         if (n != null) {
