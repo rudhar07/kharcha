@@ -363,7 +363,7 @@
     }
     return `<div class="h3-row"><h3>Saving goals</h3><button class="link" data-act="goal-new">+ New goal</button></div><div class="goals">${gs.map((g) => {
       const saved = goalSaved(g), pct = saved / g.target;
-      return `<button class="card goal ${pct >= 1 ? 'done' : ''}" data-act="goal-open" data-id="${g.id}">${ring(pct, 56, 6, `<span class="ring-e">${esc(g.emoji)}</span>`)}<span class="grow"><b>${esc(g.name)}</b><span class="num gl">${money(Math.round(saved))} <span class="label">of ${money(g.target)} · ${goalPct(g, saved)}%</span></span><span class="sub gs">${goalPace(g, saved)}</span></span>${ICON.chev}</button>`;
+      return `<button class="card goal ${pct >= 1 ? 'done' : ''}" data-act="goal-open" data-id="${g.id}">${ring(pct, 56, 6, `<span class="ring-e">${esc(g.emoji)}</span>`)}<span class="grow"><b>${esc(g.name)}</b><span class="num gl">${money(Math.floor(saved))} <span class="label">of ${money(g.target)} · ${goalPct(g, saved)}%</span></span><span class="sub gs">${goalPace(g, saved)}</span></span>${ICON.chev}</button>`;
     }).join('')}</div>`;
   }
 
