@@ -1402,10 +1402,10 @@
     setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
   }
   let ignorePop = false;
-  function backToSearch(q) { sheet = { type: 'search', q }; renderSheet(); }
+  function backToSearch(prev) { sheet = { ...prev }; renderSheet(); }
   function closeSheet() {
     if (!sheet) return;
-    if (sheet.backTo) { backToSearch(sheet.backTo.q); return; } // same history step, just swap back
+    if (sheet.backTo) { backToSearch(sheet.backTo); return; } // same history step, just swap back
     const viaHistory = history.state && history.state.kh === 'sheet';
     hideSheet(); // close at once so a second tap can't save or go back twice
     if (viaHistory) { ignorePop = true; history.back(); }
@@ -1878,7 +1878,7 @@
     if (ignorePop) { ignorePop = false; return; }
     // the voice card is on top: Back closes just that and keeps the screen under it
     if (voiceEl) { closeVoice(); if (sheet || ui.tab === 'stats') history.pushState({ kh: sheet ? 'sheet' : 'tab' }, ''); return; }
-    if (sheet && sheet.backTo) { backToSearch(sheet.backTo.q); history.pushState({ kh: 'sheet' }, ''); return; }
+    if (sheet && sheet.backTo) { backToSearch(sheet.backTo); history.pushState({ kh: 'sheet' }, ''); return; }
     if (sheet) { hideSheet(); return; }
     if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); return; }
     if (ui.tab === 'stats') { ui.tab = 'home'; ui.enter = true; render(); window.scrollTo(0, 0); }
@@ -1942,8 +1942,8 @@
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
         if (!e) break;
-        // opened from Search: closing or Back returns to the results
-        const backTo = sheet && sheet.type === 'search' ? { q: sheet.q || '' } : null;
+        // opened from Search, Balances or a category: closing or Back returns to that list
+        const backTo = sheet && ['search', 'collect', 'cat'].includes(sheet.type) ? { ...sheet } : null;
         openAdd(e);
         if (backTo && sheet) sheet.backTo = backTo;
         break;
