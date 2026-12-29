@@ -1915,9 +1915,12 @@
       case 'rev-share': shareReview(); break;
       case 'rev-month': {
         const t = today0();
+        // opened from Home: the review's history step becomes the Stats one, so Back still comes Home
+        const fromHome = ui.tab !== 'stats' && history.state && history.state.kh === 'sheet';
         ui.tab = 'stats'; ui.statsMode = 'month'; ui.heatYear = false;
         ui.statsOffset = Math.min(0, (Number(b.dataset.y) - t.getFullYear()) * 12 + Number(b.dataset.m) - t.getMonth());
-        closeSheet(); ui.enter = true; render(); window.scrollTo(0, 0); break;
+        if (fromHome) { hideSheet(); history.replaceState({ kh: 'tab' }, ''); } else closeSheet();
+        ui.enter = true; render(); window.scrollTo(0, 0); break;
       }
       case 'heat-view': ui.heatYear = b.dataset.v === 'y'; render(); break;
       case 'heat-month': {
