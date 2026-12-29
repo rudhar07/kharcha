@@ -171,11 +171,13 @@
       var t = toks[i], n = null, used = null, tentative = false;
       if (t === 'split' || t === 'splitting' || t === 'splits') {
         var k = i + 1;
+        if (toks[k] === 'it') k++; // "split it 3 ways"
         // "split 900 by 3": the first number is the amount, the one after "by" the count
         var first = readNumber(toks, k, blocked);
         if (first && SPLIT_JOIN[toks[first.end]] && countAt(toks, first.end + 1, blocked) != null) {
           n = countAt(toks, first.end + 1, blocked);
           used = [i, first.end, first.end + 1];
+          if (k > i + 1) used.push(i + 1);
           if (PEOPLE[toks[first.end + 2]]) used.push(first.end + 2);
           used.forEach(function (x) { blocked[x] = true; });
           return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: false };
@@ -184,11 +186,11 @@
         n = countAt(toks, k, blocked);
         if (n != null) {
           used = [i, k];
-          if (k > i + 1) used.push(i + 1);
+          for (var u = i + 1; u < k; u++) used.push(u);
           if (PEOPLE[toks[k + 1]]) used.push(k + 1);
         } else {
           n = 2; // "split it" with no number: two ways
-          used = [i];
+          used = k > i + 1 ? [i, i + 1] : [i];
         }
       } else if ((t === 'divided' || t === 'divide') && toks[i + 1] === 'by') {
         n = countAt(toks, i + 2, blocked);

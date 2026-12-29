@@ -217,3 +217,6 @@ is('split 3 1200 dinner', { amount: 1200, split: 3 });
 is('split 900 by 3', { amount: 900, split: 3 });
 is('split 600 between 3 people dinner', { amount: 600, split: 3, catId: 'food', note: 'Dinner' });
 is('split two hundred into 4', { amount: 200, split: 4 });
+is('pizza 900 split it 3 ways', { amount: 900, split: 3, catId: 'food', note: 'Pizza' });
+is('cab 300 split it between 3', { amount: 300, split: 3, note: '' });
+is('pizza 900 split it', { amount: 900, split: 2, note: 'Pizza' });
