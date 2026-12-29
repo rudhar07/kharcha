@@ -657,7 +657,7 @@
     const prevTot = sumRange(prev.from, prevTo);
     let cmp = '';
     if (total || prevTot) {
-      if (!prevTot) cmp = `<div class="cmp flat">Nothing spent ${cmpText}</div>`;
+      if (!prevTot) cmp = S.entries.some((e) => e.date < p.from) ? `<div class="cmp flat">Nothing spent ${cmpText}</div>` : ''; // nothing logged before this at all (like All time): no comparison
       else {
         const pct = Math.round(((total - prevTot) / prevTot) * 100);
         const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
