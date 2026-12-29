@@ -1247,12 +1247,12 @@
     const end = addDays(parseYmd(p.to), -1), t = end > today0() ? today0() : end, months = []; // the six months ending with the one you're looking at, not past today
     for (let i = 5; i >= 0; i--) {
       const s = new Date(t.getFullYear(), t.getMonth() - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
-      months.push({ label: MON[s.getMonth()], v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === c.id).reduce((a, x) => a + x.share, 0)) });
+      months.push({ label: MON[s.getMonth()], v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === sheet.catId).reduce((a, x) => a + x.share, 0)) });
     }
     const mx = Math.max(...months.map((m) => m.v), 1);
     const used = months.filter((m) => m.v);
     const avg = used.length ? used.reduce((a, m) => a + m.v, 0) / used.length : 0;
-    const es = sorted(inRange(p.from, p.to).filter((x) => x.catId === c.id));
+    const es = sorted(inRange(p.from, p.to).filter((x) => x.catId === sheet.catId));
     const tot = r2(es.reduce((a, x) => a + x.share, 0));
     const first = months[0].v, last = months[5].v;
     const trend = first && last ? Math.round(((last - first) / first) * 100) : null;
