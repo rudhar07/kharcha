@@ -1759,6 +1759,7 @@
     S = JSON.parse(el._undo);
     save(); applyTheme(); render(); renderSheetKeep();
     el.hidden = true; el._undo = null;
+    if ($('#party')) $('#party').click(); // the goal you just undid is no longer reached
   }
 
   /* ================= WhatsApp reminder ================= */
