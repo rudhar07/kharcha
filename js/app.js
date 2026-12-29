@@ -562,7 +562,8 @@
         const es = S.entries.filter((e) => e.tripId === x.id);
         const mine = r2(es.reduce((a, e) => a + e.share, 0)), bills = r2(es.reduce((a, e) => a + e.total, 0));
         const dates = es.map((e) => e.date).sort();
-        const range = dates.length ? (dates[0] === dates[dates.length - 1] ? dayLabel(dates[0]) : `${shortDate(parseYmd(dates[0]))} – ${shortDate(parseYmd(dates[dates.length - 1]))}`) : 'No entries yet';
+        const d0 = parseYmd(dates[0] || ymd(today0())), d1 = parseYmd(dates[dates.length - 1] || ymd(today0())), y0 = d0.getFullYear(), y1 = d1.getFullYear();
+        const range = dates.length ? (dates[0] === dates[dates.length - 1] ? dayLabel(dates[0]) : y0 !== y1 ? `${shortDate(d0)} ${y0} – ${shortDate(d1)} ${y1}` : `${shortDate(d0)} – ${shortDate(d1)}${y1 !== today0().getFullYear() ? ` ${y1}` : ''}`) : 'No entries yet';
         return `<button class="item" data-act="trip-open" data-id="${x.id}"><span class="em">🧳</span><span class="grow"><span class="t">${esc(x.name)}${x.closed ? ' · closed' : ''}</span><span class="m">${range} · ${es.length} ${es.length === 1 ? 'entry' : 'entries'} · bills ${money(bills)}</span></span><span class="amt num">${money(mine)}</span></button>`;
       }).join('')}</div>`;
     }
