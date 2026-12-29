@@ -2152,7 +2152,9 @@
       case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
-        { const snap = JSON.stringify(S); const { theme, accent, currency } = S.settings; S = fresh(); Object.assign(S.settings, { theme, accent, currency }); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased'); }
+        { const snap = JSON.stringify(S); const { theme, accent, currency } = S.settings; S = fresh(); Object.assign(S.settings, { theme, accent, currency }); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased');
+          // old data set aside because it couldn't be read goes too, so nothing is left behind on the phone
+          try { Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ } }
         break;
     }
   });
