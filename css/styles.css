@@ -334,6 +334,8 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .neg { color: var(--bad); }
 .item .owe.neg { color: var(--bad); }
 .collect .bal { display: flex; gap: 22px; flex-wrap: wrap; }
+.collect .bal > span { min-width: 0; max-width: 100%; }
+.collect .mid[style*="--len"] { font-size: min(6vw, 24px, calc((min(100vw, 520px) - 215px) / (var(--len) * .62))); } /* a big balance shrinks instead of running under 'N people' */
 .splits { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 .splits button { height: 60px; min-width: 0; padding: 0 4px; }
 .splits button small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
