@@ -1702,7 +1702,7 @@
     const [bigDay, bigAmt] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0] || [];
     const stats = [
       { label: 'Entries', value: String(entries.length) },
-      { label: 'Avg a day', value: money(Math.round(total / Math.max(1, p.elapsed))) },
+      { label: 'Avg a day', value: money(total / Math.max(1, p.elapsed) >= 100 ? Math.round(total / Math.max(1, p.elapsed)) : r2(total / Math.max(1, p.elapsed))) },
     ];
     if (bigDay) stats.push({ label: 'Biggest day', value: `${shortDate(parseYmd(bigDay))} · ${money(Math.round(bigAmt))}` });
     const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => {
