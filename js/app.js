@@ -1261,7 +1261,7 @@
         <div class="card hero"><div class="label">${esc(p.label)}</div><div class="big num">${money(tot)}</div>
           <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${money(Math.round(avg))} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
           ${trend !== null ? `<div class="cmp ${trend > 0 ? 'up' : trend < 0 ? 'down' : 'flat'}">${trend > 0 ? '↑' : trend < 0 ? '↓' : '='} ${Math.abs(trend)}% vs ${months[0].label}</div>` : ''}</div>
-        <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">Peak ${money(Math.round(mx))}</span></div>
+        <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">${used.length ? `Peak ${money(Math.round(mx))}` : ''}</span></div>
           <div class="chart year">${months.map((m, i) => `<div class="b ${m.v ? '' : 'zero'} ${i === 5 ? 'today' : ''}" aria-label="${m.label}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / mx) * 100)}%;--i:${i}"></span><i>${m.label}</i></div>`).join('')}</div></div>
         ${es.length ? `<h3>Entries · ${esc(p.label)}</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
         <div style="height:24px"></div></div>`;
