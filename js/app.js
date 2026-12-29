@@ -1876,6 +1876,8 @@
   }
   window.addEventListener('popstate', () => {
     if (ignorePop) { ignorePop = false; return; }
+    // the voice card is on top: Back closes just that and keeps the screen under it
+    if (voiceEl) { closeVoice(); if (sheet || ui.tab === 'stats') history.pushState({ kh: sheet ? 'sheet' : 'tab' }, ''); return; }
     if (sheet && sheet.backTo) { backToSearch(sheet.backTo.q); history.pushState({ kh: 'sheet' }, ''); return; }
     if (sheet) { hideSheet(); return; }
     if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); return; }
