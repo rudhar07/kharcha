@@ -1480,6 +1480,9 @@
     const share = shareOf(d, total);
     if (!(share > 0) || share > total) { toast(`Your share has to be more than ${money(0)} and at most the full bill`); return; }
     const payer = isShared(d, total, share) ? d.payer : 'each';
+    // a new trip name typed but not yet added with its Add button still tags this entry
+    const tn = d.newTrip && $('#kh-trip-name') ? $('#kh-trip-name').value.trim().slice(0, 30) : '';
+    if (tn) { const t = { id: uid(), name: tn, ts: Date.now() }; S.trips = S.trips || []; S.trips.push(t); d.tripId = t.id; d.newTrip = false; }
     const orig = d.id && S.entries.find((e) => e.id === d.id);
     const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
     const entry = {
