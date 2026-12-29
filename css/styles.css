@@ -339,8 +339,8 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .parts .stepper button { width: 40px; height: 40px; font-size: 20px; }
 .parts .stepper b { min-width: 28px; font-size: 20px; }
 .seg.payer button { font-size: 14px; }
-.person-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
-.person-head b { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 4px 8px; }
+.person-head b { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
 .ph-btns { display: flex; gap: 6px; flex: none; }
 .remind { height: 34px; padding: 0 12px 0 9px; border-radius: 99px; background: #1FA855; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
 .remind svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
