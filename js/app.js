@@ -2258,7 +2258,8 @@
     if (ev.key === 'Escape' && voiceEl) { closeVoice(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
-    if (sheet.type !== 'add' || ev.target.closest('input, button, label')) return;
+    // a keypad key keeps focus after a click: typing (and Enter) still goes to the amount, not that key
+    if (sheet.type !== 'add' || (ev.target.closest('input, button, label') && !ev.target.closest('[data-act="key"]'))) return;
     const d = sheet.d;
     if (d.step === 1) {
       if (/^[0-9.+-]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
