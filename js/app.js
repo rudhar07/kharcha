@@ -1802,7 +1802,8 @@
   // backups go through the share sheet when the phone has one, so they can land in Drive, Files or WhatsApp
   async function backupNow() {
     const name = `kharcha-backup-${ymd(today0())}.json`;
-    const text = JSON.stringify(S, null, 1);
+    // the file itself records this backup, so restoring it doesn't ask for a backup of what it just brought back
+    const text = JSON.stringify({ ...S, settings: { ...S.settings, lastBackup: Date.now(), lastBackupCount: S.entries.length } }, null, 1);
     const done = (msg) => {
       S.settings.lastBackup = Date.now(); S.settings.lastBackupCount = S.entries.length; save();
       if (ui.tab === 'settings') render();
