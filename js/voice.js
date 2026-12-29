@@ -142,7 +142,7 @@
   // ---------- parse ----------
   var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1 };
   var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1 };
-  var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, friends: 1, ways: 1, way: 1 };
+  var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, logon: 1, friends: 1, ways: 1, way: 1 };
 
   function normalize(text) {
     return String(text)
@@ -212,9 +212,10 @@
         n = 2;
         used = [i];
         if (toks[i + 1] === 'of') used.push(i + 1);
-      } else if (PEOPLE[t] && (t === 'ways' || t === 'way') && i > 0) {
+      } else if (PEOPLE[t] && t !== 'friends' && i > 0) {
+        // "3 ways", "do log", "teen people": a small count right before ("with 4 friends" is 5 people, so not that)
         n = countAt(toks, i - 1, blocked);
-        if (n != null) used = [i - 1, i];
+        if (n != null && n <= 50) used = [i - 1, i];
       }
       if (used) {
         used.forEach(function (x) { blocked[x] = true; });

@@ -220,3 +220,10 @@ is('split two hundred into 4', { amount: 200, split: 4 });
 is('pizza 900 split it 3 ways', { amount: 900, split: 3, catId: 'food', note: 'Pizza' });
 is('cab 300 split it between 3', { amount: 300, split: 3, note: '' });
 is('pizza 900 split it', { amount: 900, split: 2, note: 'Pizza' });
+
+// "<count> log/people" without "for"/"between"
+is('auto ke 150 do log', { amount: 150, split: 2, catId: 'auto', note: '' });
+is('dinner 600 teen log', { amount: 600, split: 3, catId: 'food', note: 'Dinner' });
+is('900 3 people', { amount: 900, split: 3 });
+is('300 people', { amount: 300, split: 1 });
+is('dinner with 4 friends 2000', { amount: 2000, split: 1 });
