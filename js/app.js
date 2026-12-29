@@ -1896,6 +1896,9 @@
   });
 
   /* ================= events ================= */
+  // one-tap adds (favourites, Add again) ignore the second tap of a quick double tap
+  let lastOneTap = 0;
+  const tappedTwice = () => { const now = Date.now(), twice = now - lastOneTap < 700; if (!twice) lastOneTap = now; return twice; };
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]');
     if (!b || b.disabled) return;
@@ -1977,7 +1980,7 @@
         commit(snap, `Removed ${f ? f.name : 'favourite'}`); break;
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
-      case 'fav-add': addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
+      case 'fav-add': if (tappedTwice()) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
       case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
@@ -2060,7 +2063,7 @@
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
-        if (!src) break;
+        if (!src || tappedTwice()) break;
         const snap = JSON.stringify(S);
         const copy = { ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false };
         delete copy.recurringId;
