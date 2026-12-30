@@ -503,3 +503,50 @@ test('clean: entries and repeats of a missing category go to the real Other, fav
   assert.equal(allGone.entries.length, 1);
   assert.equal(allGone.categories.filter((c) => !c.archived).length, 1);
 });
+
+/* ---------------- backup round trip ---------------- */
+// every feature in use, shaped exactly as the app writes it: a backup restored must come back identical
+const everything = () => ({
+  v: 1,
+  categories: [
+    { id: 'c1', emoji: '🍔', name: 'Food', lastSplit: 3, budget: 4000 },
+    { id: 'c2', emoji: '🛺', name: 'Auto', lastSplit: 1 },
+    { id: 'c3', emoji: '💡', name: 'Bills', lastSplit: 1, budget: 2500 },
+    { id: 'c4', emoji: '🏷️', name: 'Old gym', lastSplit: 1, archived: true },
+    { id: 'c5', emoji: '📦', name: 'Other', lastSplit: 1 },
+  ],
+  entries: [
+    { id: 'e1', ts: 1767000000001, date: '2026-12-01', total: 600, split: 3, share: 200, catId: 'c1', mode: 'upi', note: 'Dinner, "Truffles"', paidAll: true, iOwe: false, owedBy: 'Rahul', owedAmt: 400, settled: false },
+    { id: 'e2', ts: 1767000000002, date: '2026-12-02', total: 450, split: 2, share: 225, catId: 'c1', mode: 'card', note: '=HYPERLINK("x")', paidAll: false, iOwe: true, owedBy: 'Riya', owedAmt: 225, settled: true },
+    { id: 'e3', ts: 1767000000003, date: '2026-12-03', total: 1000, split: 4, share: 100, catId: 'c1', mode: 'cash', note: 'Exact', paidAll: true, iOwe: false, owedBy: 'Sam', owedAmt: 900, settled: false, custom: 'exact' },
+    { id: 'e4', ts: 1767000000004, date: '2026-12-04', total: 999.99, split: 2, share: 333.33, catId: 'c1', mode: 'upi', note: 'Shares\nline2', paidAll: false, iOwe: true, owedBy: 'Ann', owedAmt: 333.33, settled: false, custom: 'shares', parts: [1, 2] },
+    { id: 'e5', ts: 1767000000005, date: '2026-12-05', total: 80.5, split: 1, share: 80.5, catId: 'c2', mode: 'cash', note: '', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, tripId: 't1' },
+    { id: 'e6', ts: 1767000000006, date: '2026-11-05', total: 1200, split: 1, share: 1200, catId: 'c3', mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, recurringId: 'r1' },
+    { id: 'e7', ts: 1767000000007, date: '2026-10-01', total: 300, split: 1, share: 300, catId: 'c4', mode: 'card', note: 'gym', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false },
+    { id: 'e8', ts: 1767000000008, date: '2026-12-30', total: 90, split: 3, share: 30, catId: 'c2', mode: 'upi', note: '-5 refund?', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, tripId: 't2', recurringId: 'r2' },
+    { id: 'e9', ts: 1767000000009, date: '2025-06-15', total: 0.01, split: 1, share: 0.01, catId: 'c5', mode: 'upi', note: '+tip @home', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false },
+  ],
+  recurring: [
+    { id: 'r1', catId: 'c3', total: 1200, split: 1, share: 1200, mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-01-05' },
+    { id: 'r2', catId: 'c2', total: 90, split: 3, share: 30, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Office', day: 28, next: '2027-01-06', freq: 'weekly' },
+    { id: 'r3', catId: 'c1', total: 500, split: 2, share: 100, mode: 'cash', note: 'Tiffin', paidAll: false, iOwe: true, owedBy: 'Mom', day: 1, next: '2027-01-01', custom: 'exact' },
+    { id: 'r4', catId: 'c1', total: 600, split: 2, share: 200, mode: 'card', note: 'Split parts', paidAll: true, iOwe: false, owedBy: 'Bro', day: 15, next: '2027-01-15', custom: 'shares', parts: [1, 2] },
+  ],
+  trips: [{ id: 't1', name: 'Goa', ts: 1766000000000, closed: true }, { id: 't2', name: 'Office trip', ts: 1767000000000 }],
+  goals: [
+    { id: 'g1', emoji: '✈️', name: 'Japan', target: 200000, ts: 1765000000000, log: [{ ts: 1765000000001, date: '2026-11-01', amt: 5000 }, { ts: 1765000000002, date: '2026-11-15', amt: -1250.5 }], by: '2027-12-31' },
+    { id: 'g2', emoji: '🎧', name: 'Headphones', target: 3000, ts: 1765000000003, log: [{ ts: 1765000000004, date: '2026-12-01', amt: 3000 }], done: 1765000000004 },
+  ],
+  favs: [
+    { id: 'f1', name: 'Truffles', catId: 'c1', total: 600, split: 3, share: 200, mode: 'upi' },
+    { id: 'f2', name: 'Exact lunch', catId: 'c1', total: 400, split: 2, share: 150, mode: 'card', custom: 'exact' },
+    { id: 'f3', name: 'Parts', catId: 'c1', total: 300, split: 2, share: 100, mode: 'cash', custom: 'shares', parts: [1, 2] },
+  ],
+  settings: { budget: 25000, theme: 'dark', lastMode: 'card', currency: 'EUR', upi: 'me@okbank', accent: 'purple', swipeHinted: true, lastBackup: 1766000000000, lastBackupCount: 5, cel: ['streak7:2026-12-01', 'budget:2026-11', 'rp:c3:120000'], remindAt: '21:15' },
+});
+test('backup round trip: a state using every feature comes back identical through JSON and clean()', () => {
+  const s = everything();
+  const back = clean(JSON.parse(JSON.stringify(s, null, 1)));
+  assert.deepEqual(back, s);
+  assert.deepEqual(clean(back), back);
+});
