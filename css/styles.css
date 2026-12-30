@@ -96,6 +96,8 @@ body.settings #tabs { display: none; }
 .big { font-size: clamp(32px, 11vw, 46px); overflow-wrap: anywhere; font-weight: 750; line-height: 1.1; margin-top: 4px; }
 /* today's total shares its row with the 7-day sparkline: shrink long amounts so they stay on one line */
 .hero .big[style*="--len"] { font-size: min(11vw, 46px, calc((min(100vw, 520px) - 200px) / (var(--len) * .62))); }
+/* a total with the whole card to itself (Stats, a trip, a category): a lakh-sized amount shrinks instead of wrapping its last digits */
+.hero .big.fit[style*="--len"] { font-size: min(11vw, 46px, calc((min(100vw, 520px) - 80px) / (var(--len) * .62))); }
 .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
 .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
 .mid { font-size: clamp(17px, 6vw, 24px); font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

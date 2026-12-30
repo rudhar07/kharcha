@@ -596,7 +596,7 @@
       <div class="pnav"><button class="icon-btn" data-act="trip-back" aria-label="All trips">${ICON.left}</button><b>🧳 ${esc(t.name)}</b><span style="width:44px"></span></div>
       <div class="card hero">
         <div class="label">You spent</div>
-        <div class="big num">${money(mine)}</div>
+        <div class="big num fit" style="--len:${money(mine).length}">${money(mine)}</div>
         <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'} · full bills ${money(bills)}</div>
       </div>
       ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
@@ -780,7 +780,7 @@
       <div class="stack">
         <div class="card hero">
           <div class="label">Spent</div>
-          <div class="big num" data-count="stats-${mode}-${off}" data-v="${total}">${money(total)}</div>
+          <div class="big num fit" style="--len:${money(total).length}" data-count="stats-${mode}-${off}" data-v="${total}">${money(total)}</div>
           <div class="sub">${sub}</div>
           ${cmp}
         </div>
@@ -1275,7 +1275,7 @@
     const trend = first && last ? Math.round(((last - first) / first) * 100) : null;
     return `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><span style="width:44px"></span></div>
       <div class="sh-body">
-        <div class="card hero"><div class="label">${esc(p.label)}</div><div class="big num">${money(tot)}</div>
+        <div class="card hero"><div class="label">${esc(p.label)}</div><div class="big num fit" style="--len:${money(tot).length}">${money(tot)}</div>
           <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${money(Math.round(avg))} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
           ${trend !== null ? `<div class="cmp ${trend > 0 ? 'up' : trend < 0 ? 'down' : 'flat'}">${trend > 0 ? '↑' : trend < 0 ? '↓' : '='} ${Math.abs(trend)}% vs ${months[0].label}</div>` : ''}</div>
         <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">${used.length ? `Peak ${money(Math.round(mx))}` : ''}</span></div>
