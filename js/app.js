@@ -2248,7 +2248,9 @@
       const v = t.value.trim();
       if (c) {
         dropUndo();
-        if (v) c.name = v;
+        const dup = v && S.categories.find((x) => x !== c && !x.archived && x.name.toLowerCase() === v.toLowerCase());
+        if (dup) toast(`You already have ${dup.emoji} ${dup.name}`);
+        else if (v) c.name = v;
         t.value = c.name; save(); catLabels(c);
       }
       return;
