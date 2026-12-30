@@ -261,9 +261,20 @@
     return r2(total / d.split);
   }
 
+  // the way you usually pay for a category: the most common in your last 5 entries in it you made yourself
+  // (a repeat's entries don't count), a tie going to the newest; the fallback when the category has none
+  function usualMode(entries, catId, fallback) {
+    const recent = (entries || []).filter((e) => e && e.catId === catId && !e.recurringId && MODES[e.mode])
+      .sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1)).slice(0, 5);
+    if (!recent.length) return MODES[fallback] ? fallback : 'upi';
+    const n = new Map();
+    recent.forEach((e) => n.set(e.mode, (n.get(e.mode) || 0) + 1));
+    return recent.reduce((best, e) => (n.get(e.mode) > n.get(best) ? e.mode : best), recent[0].mode);
+  }
+
   const api = {
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf,
+    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -568,3 +568,26 @@ test('backup round trip: a state using every feature comes back identical throug
   assert.deepEqual(back, s);
   assert.deepEqual(clean(back), back);
 });
+
+test('usualMode: the most used way to pay in the last 5 entries of a category, a tie going to the newest', () => {
+  const { usualMode } = K;
+  const e = (id, date, ts, catId, mode, extra) => Object.assign({ id, date, ts, catId, mode }, extra);
+  // one card dinner among UPI lunches doesn't win
+  const food = [e('a', '2026-12-20', 1, 'f', 'upi'), e('b', '2026-12-21', 2, 'f', 'upi'), e('c', '2026-12-22', 3, 'f', 'card')];
+  assert.equal(usualMode(food, 'f', 'cash'), 'upi');
+  // only the last 5 count: three old cash ones are outnumbered by the newest five
+  const auto = [
+    e('o1', '2026-11-01', 1, 'a', 'cash'), e('o2', '2026-11-02', 2, 'a', 'cash'), e('o3', '2026-11-03', 3, 'a', 'cash'),
+    e('n1', '2026-12-01', 4, 'a', 'upi'), e('n2', '2026-12-02', 5, 'a', 'upi'), e('n3', '2026-12-03', 6, 'a', 'cash'), e('n4', '2026-12-04', 7, 'a', 'upi'), e('n5', '2026-12-05', 8, 'a', 'card'),
+  ];
+  assert.equal(usualMode(auto, 'a', 'cash'), 'upi');
+  // a tie goes to the newest of the tied ways; same day is ordered by ts
+  assert.equal(usualMode([e('x', '2026-12-01', 1, 'f', 'upi'), e('y', '2026-12-02', 2, 'f', 'card')], 'f', 'cash'), 'card');
+  assert.equal(usualMode([e('x', '2026-12-02', 9, 'f', 'upi'), e('y', '2026-12-02', 2, 'f', 'card')], 'f', 'cash'), 'upi');
+  // entries a repeat added don't count; no history falls back to the last used
+  assert.equal(usualMode([e('r', '2026-12-30', 1, 'f', 'card', { recurringId: 'r1' }), e('m', '2026-12-01', 2, 'f', 'cash')], 'f', 'upi'), 'cash');
+  assert.equal(usualMode([e('r', '2026-12-30', 1, 'f', 'card', { recurringId: 'r1' })], 'f', 'cash'), 'cash');
+  assert.equal(usualMode(food, 'other', 'card'), 'card');
+  assert.equal(usualMode([], 'f', 'bogus'), 'upi');
+  assert.equal(usualMode(undefined, 'f'), 'upi');
+});
