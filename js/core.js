@@ -52,7 +52,7 @@
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
     const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
       const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
-      if (num(c.budget) && Math.round(c.budget) > 0) out.budget = Math.round(c.budget);
+      if (num(c.budget) && Math.round(c.budget) > 0 && Math.round(c.budget) < 1e8) out.budget = Math.round(c.budget);
       if (c.archived) out.archived = true;
       return out;
     });
@@ -121,7 +121,7 @@
     return {
       v: 1, entries, categories, recurring, trips, goals, favs,
       settings: {
-        budget: num(st.budget) && st.budget > 0 ? Math.round(st.budget) : 0,
+        budget: num(st.budget) && st.budget > 0 && Math.round(st.budget) < 1e8 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
         lastMode: MODES[st.lastMode] ? st.lastMode : 'upi',
         currency: CURRENCIES[st.currency] ? st.currency : 'INR',

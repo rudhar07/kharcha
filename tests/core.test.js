@@ -394,3 +394,15 @@ test('clean: a favourite keeps a note-length name, so it still matches its entry
   const out = clean({ ...sample(), favs: [{ id: 'f', name, catId: 'cat1', total: 20, split: 1, share: 20 }] });
   assert.equal(out.favs[0].name, name);
 });
+
+test('clean: drops budgets too big to show (1e8 and up), like entries', () => {
+  const d = sample();
+  d.settings.budget = 1e12;
+  d.categories[0].budget = 1e8;
+  const out = clean(d);
+  assert.equal(out.settings.budget, 0);
+  assert.equal('budget' in out.categories[0], false);
+  d.settings.budget = 99999999; d.categories[0].budget = 5000;
+  assert.equal(clean(d).settings.budget, 99999999);
+  assert.equal(clean(d).categories[0].budget, 5000);
+});

@@ -2230,7 +2230,9 @@
       return;
     }
     if (t.dataset.set === 'budget') {
-      S.settings.budget = Math.max(0, Math.round(Number(t.value) || 0));
+      const v = Math.max(0, Math.round(Number(t.value) || 0));
+      if (v >= 1e8) { t.value = S.settings.budget || ''; toast('That budget is too big'); return; }
+      S.settings.budget = v;
       t.value = S.settings.budget || ''; // show what was saved, not "-500" or "4500.7"
       if (save()) toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
       return;
@@ -2240,6 +2242,7 @@
       if (c) {
         dropUndo();
         const v = Math.max(0, Math.round(Number(t.value) || 0));
+        if (v >= 1e8) { t.value = c.budget || ''; toast('That budget is too big'); return; }
         t.value = v || '';
         if (v) c.budget = v; else delete c.budget;
         if (save()) toast(v ? `${c.name} budget: ${money(v)} a month` : `${c.name} budget removed`);
