@@ -865,7 +865,7 @@
         </div>
         <label class="btn full">Restore from backup<input type="file" accept="application/json,.json" data-act-file="restore" hidden></label>
         <button class="btn full danger ${eraseArmed ? 'armed' : ''}" data-act="erase">${eraseArmed ? 'Tap again to erase everything' : 'Erase all data'}</button>
-        <p class="hint">${S.entries.length} entries saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = backupDays(); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
+        <p class="hint">${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = backupDays(); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
       </div>
 
       <h3>Install on your phone</h3>
@@ -2161,7 +2161,7 @@
       }
       case 'csv':
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
-        exportCsv(); toast(`Exported ${S.entries.length} entries as CSV`); break;
+        exportCsv(); toast(`Exported ${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} as CSV`); break;
       case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
@@ -2252,7 +2252,7 @@
           const d = clean(JSON.parse(reader.result));
           if (!d) throw new Error('bad');
           const snap = JSON.stringify(S);
-          S = d; applyTheme(); const caught = runRecurring(); commit(snap, `Restored ${d.entries.length} entries${caught ? ` · added ${caught} repeat${caught > 1 ? 's' : ''} that came due` : ''}`);
+          S = d; applyTheme(); const caught = runRecurring(); commit(snap, `Restored ${d.entries.length} ${d.entries.length === 1 ? 'entry' : 'entries'}${caught ? ` · added ${caught} repeat${caught > 1 ? 's' : ''} that came due` : ''}`);
         } catch (e) { toast('That file is not a Kharcha backup'); }
         t.value = '';
       };
