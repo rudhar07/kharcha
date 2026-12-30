@@ -1896,8 +1896,10 @@
   }
 
   /* ================= navigation ================= */
+  let pendingTab = null;
   function goTab(tab) {
-    if (ui.tab === 'settings' && history.state && history.state.kh === 'settings') history.replaceState(null, '');
+    // leaving Settings by a tab: step back off its history entry first, so no dead Back steps are left behind
+    if (ui.tab === 'settings' && history.state && history.state.kh === 'settings') { pendingTab = tab; history.back(); return; }
     // Stats is one step away from Home, so the phone's Back comes home instead of leaving the app
     if (tab === 'stats' && ui.tab !== 'stats' && !(history.state && history.state.kh === 'tab')) history.pushState({ kh: 'tab' }, '');
     if (tab === 'home' && history.state && history.state.kh === 'tab') { ignorePop = true; history.back(); }
@@ -1911,6 +1913,7 @@
   }
   window.addEventListener('popstate', () => {
     if (ignorePop) { ignorePop = false; return; }
+    if (pendingTab) { const t = pendingTab; pendingTab = null; ui.tab = ui.prevTab; goTab(t); return; }
     // the voice card is on top: Back closes just that and keeps the screen under it
     if (voiceEl) { closeVoice(); if (sheet || ui.tab === 'stats') history.pushState({ kh: sheet ? 'sheet' : 'tab' }, ''); return; }
     if (sheet && sheet.backTo) { backToSearch(sheet.backTo); history.pushState({ kh: 'sheet' }, ''); return; }
