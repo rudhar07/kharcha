@@ -2358,11 +2358,12 @@
         const d = clean(j);
         t.value = '';
         if (!d) { toast(j && typeof j.v === 'number' && j.v > 1 ? 'This backup is from a newer Kharcha. Close and reopen the app to update it, then restore again' : 'That file is not a Kharcha backup'); return; }
-        const snap = JSON.stringify(S);
+        const snap = JSON.stringify(S), had = S.entries.length;
         S = d; applyTheme(); const caught = runRecurring();
         // a backup too big for the space left is not half-applied: what was on the phone stays
         if (!save()) { S = JSON.parse(snap); applyTheme(); render(); toast('Not restored: there isn\'t room on this phone for that backup. Nothing was changed'); return; }
-        commit(snap, `Restored ${d.entries.length} ${d.entries.length === 1 ? 'entry' : 'entries'}${caught ? ` · added ${caught} repeat${caught > 1 ? 's' : ''} that came due` : ''}`);
+        // restoring replaces everything, so say what it replaced while Undo is still on screen
+        commit(snap, `Restored ${d.entries.length} ${d.entries.length === 1 ? 'entry' : 'entries'}${had ? `, replacing the ${had} that ${had === 1 ? 'was' : 'were'} here` : ''}${caught ? ` · added ${caught} repeat${caught > 1 ? 's' : ''} that came due` : ''}`);
       };
       reader.onerror = () => { toast('Could not read that file'); t.value = ''; };
       reader.readAsText(t.files[0]);
