@@ -643,11 +643,14 @@
     const people = new Map();
     es.filter((e) => (e.paidAll || e.iOwe) && !e.settled).forEach((e) => {
       const k = personKey(e);
-      const g = people.get(k) || { name: displayName(k, 'Someone'), net: 0 };
+      const g = people.get(k) || { k, name: displayName(k, 'Someone'), net: 0 };
       g.net = r2(g.net + (e.paidAll ? e.owedAmt : -e.owedAmt));
       people.set(k, g);
     });
     const bal = [...people.values()].filter((g) => g.net);
+    // part payments belong to a person, not a trip: say so rather than show trip totals as what's still owed
+    const all = bal.length ? balances(S.entries, S.payments) : null;
+    const partly = bal.filter((g) => all.get(g.k) && all.get(g.k).pays.length).map((g) => esc(g.name));
     const byCat = new Map();
     es.forEach((e) => byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share));
     const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
@@ -658,7 +661,7 @@
         <div class="big num fit" style="--len:${money(mine).length}">${money(mine)}</div>
         <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'} · full bills ${money(bills)}</div>
       </div>
-      ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i" aria-hidden="true">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
+      ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i" aria-hidden="true">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>${partly.length ? `<p class="hint">This trip only, before part payments, which aren't tied to a trip. Balances shows what's left with ${partly.join(', ')}.</p>` : ''}` : ''}
       ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
       ${es.length ? `<h3>Entries</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
       <div class="btn-grid" style="margin-top:16px">
