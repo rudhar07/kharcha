@@ -57,9 +57,10 @@
     var firstDate = parse(firstKey);
 
     // Per-day totals and entry counts (up to today).
+    // Totals leave out what a repeat adds (rent on the 1st): that's a date, not a weekday or weekend habit.
     var dayTotal = {}, dayCount = {};
     pastEntries.forEach(function (e) {
-      dayTotal[e.date] = (dayTotal[e.date] || 0) + num(e.share);
+      if (!e.recurringId) dayTotal[e.date] = (dayTotal[e.date] || 0) + num(e.share);
       dayCount[e.date] = (dayCount[e.date] || 0) + 1;
     });
 
