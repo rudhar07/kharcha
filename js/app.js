@@ -2221,7 +2221,7 @@
       return;
     }
     if (t.dataset.set === 'currency') {
-      if (CURRENCIES[t.value]) { S.settings.currency = t.value; const ok = save(); applyTheme(); render(); if (ok) toast(`Showing amounts in ${CURRENCIES[t.value].name}s`); }
+      if (CURRENCIES[t.value]) { S.settings.currency = t.value; const ok = save(); applyTheme(); render(); if (ok) toast(`Showing amounts in ${CURRENCIES[t.value].name}${/(yen|taka)$/.test(CURRENCIES[t.value].name) ? '' : 's'}`); }
       return;
     }
     if (t.dataset.set === 'upi') {
