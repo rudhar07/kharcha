@@ -1337,12 +1337,14 @@
   }
 
   /* ----- search ----- */
+  // café matches cafe and CAFE: case and accents don't matter
+  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function searchResults(q) {
-    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = fold(q).split(/\s+/).filter(Boolean);
     if (!terms.length) return `<div class="empty"><div class="e">🔍</div><b>Find any kharcha</b>Search by description, category, a friend's name or an amount, like "biryani", "Rahul" or "197".</div>`;
     const hits = sorted(S.entries.filter((e) => {
       const c = catOf(e.catId);
-      const hay = [e.note, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share).slice(1), MODES[e.mode], dayLabel(e.date), e.date].join(' ').toLowerCase();
+      const hay = fold([e.note, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share).slice(1), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
       return terms.every((t) => hay.includes(t));
     }));
     if (!hits.length) return S.entries.length ? `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>` : `<div class="empty"><b>Nothing to search yet</b>Expenses you add will show up here.</div>`;
