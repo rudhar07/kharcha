@@ -16,6 +16,7 @@
   const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const shortDate = (d) => `${d.getDate()} ${MON[d.getMonth()]}`;
+  const shortDateY = (d) => shortDate(d) + (d.getFullYear() !== today0().getFullYear() ? ` ${d.getFullYear()}` : ''); // with the year when it isn't this one
   const dayLabel = (s) => {
     const d = parseYmd(s), t = today0(), diff = dayDiff(t, d);
     if (diff === 0) return 'Today';
@@ -349,13 +350,13 @@
   // whole percent, counted in paise so 29 of 100 reads 29%, not 28%
   const goalPct = (g, saved) => Math.min(100, Math.floor(Math.round(saved * 100) / g.target));
   function goalPace(g, saved) {
-    if (saved >= g.target) return g.done ? `Reached on ${shortDate(new Date(g.done))} 🎉` : 'Reached 🎉';
+    if (saved >= g.target) return g.done ? `Reached on ${shortDateY(new Date(g.done))} 🎉` : 'Reached 🎉';
     const left = r2(g.target - saved);
     if (!g.by) return `${money(left)} to go`;
     const days = dayDiff(parseYmd(g.by), today0());
     if (days < 0) return `${money(left)} to go · target date passed`;
     const weeks = Math.max(1, Math.ceil((days + 1) / 7));
-    return `${money(left)} to go · ${money(Math.ceil(left / weeks))} a week to make it by ${shortDate(parseYmd(g.by))}`;
+    return `${money(left)} to go · ${money(Math.ceil(left / weeks))} a week to make it by ${shortDateY(parseYmd(g.by))}`;
   }
   function ring(pct, size, stroke, inner) {
     const h = size / 2, r = (size - stroke) / 2, c = +(2 * Math.PI * r).toFixed(1);
