@@ -1941,10 +1941,23 @@
   }
   function openSettings() {
     ui.prevTab = ui.tab; ui.tab = 'settings'; eraseArmed = false; ui.enter = true;
-    history.pushState({ kh: 'settings' }, '');
+    history.pushState({ kh: 'settings', prev: ui.prevTab }, '');
     render(); window.scrollTo(0, 0);
   }
+  // after a reload: the screen each history step stands for (Settings remembers what it was opened from)
+  function tabFromHistory() {
+    const h = history.state || {};
+    if (h.kh === 'tab') ui.tab = 'stats';
+    else if (h.kh === 'settings') { ui.prevTab = h.prev === 'stats' ? 'stats' : 'home'; ui.tab = 'settings'; }
+  }
+  let bootSkip = false;
   window.addEventListener('popstate', () => {
+    // reloaded with a sheet or the voice card open: keep stepping back off their now-empty steps
+    if (bootSkip) {
+      const k = history.state && history.state.kh;
+      if (k === 'sheet' || k === 'voice') { history.back(); return; }
+      bootSkip = false; ui.tab = 'home'; tabFromHistory(); render(); window.scrollTo(0, 0); return;
+    }
     if (ignorePop) { ignorePop = false; return; }
     if (pendingTab) { const t = pendingTab; pendingTab = null; ui.tab = ui.prevTab; goTab(t); return; }
     // the voice card is on top: Back closes just that and keeps the screen under it
@@ -2428,9 +2441,9 @@
   })();
 
   /* ================= boot ================= */
-  // reloaded on Stats (a new version taking over does that): stay there, so Back still comes Home
-  if (history.state && history.state.kh === 'tab') ui.tab = 'stats';
-  else if (history.state && history.state.kh) history.replaceState(null, '');
+  // reloaded (a new version taking over does that): stay on Stats or Settings, so every Back step still does something
+  if (history.state && (history.state.kh === 'sheet' || history.state.kh === 'voice')) { bootSkip = true; history.back(); }
+  else tabFromHistory();
   // app icon shortcuts: ?add=1 opens the keypad, ?tab=stats opens Stats
   const launch = new URLSearchParams(location.search);
   const sharedText = ['title', 'text', 'url'].map((k) => launch.get(k) || '').filter(Boolean).join(' ').slice(0, 2000);
