@@ -1545,6 +1545,9 @@
   function markCel(key) {
     S.settings.cel = (S.settings.cel || []).concat(key).slice(-60);
     save();
+    // an Undo still showing keeps this too, so undoing doesn't bring the same celebration back
+    const t = $('#toast');
+    if (t._undo) { const u = JSON.parse(t._undo); u.settings.cel = (u.settings.cel || []).concat(key).slice(-60); t._undo = JSON.stringify(u); }
   }
   function checkMilestones() {
     if (sheet || $('#party') || ui.tab !== 'home') return;
