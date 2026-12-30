@@ -2222,7 +2222,10 @@
       return;
     }
     if (t.dataset.set === 'upi') {
-      S.settings.upi = t.value.trim().slice(0, 60);
+      const v = t.value.replace(/\s+/g, '').slice(0, 60);
+      // a typo like "name.okaxis" or "name@" would go out in every reminder: keep the last good one
+      if (v && !/^[\w.-]{2,}@[a-z][a-z0-9.-]+$/i.test(v)) { t.value = S.settings.upi || ''; toast(`That doesn't look like a UPI ID. It's like yourname@okaxis`); return; }
+      S.settings.upi = v; t.value = v;
       if (save()) toast(S.settings.upi ? 'UPI ID saved for reminders' : 'UPI ID removed');
       return;
     }
