@@ -1772,6 +1772,12 @@
 
   /* ================= toast + undo ================= */
   let toastTimer = null;
+  // the iPhone keyboard covers the bottom of the screen without resizing it: lift messages above it
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const kb = () => document.documentElement.style.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))}px`);
+    vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+  }
   function toast(msg, undoSnap, action) {
     const el = $('#toast');
     const btn = undoSnap ? '<button data-act="undo">Undo</button>'
