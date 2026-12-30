@@ -76,12 +76,12 @@
   })();
   // saved data that couldn't be read when the app opened, kept aside (newest last) so it can be saved to a file
   const setAside = () => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).sort().slice(-3); } catch (e) { return []; } };
-  const save = () => {
+  const save = (json) => { // json: S already as text (an Undo snapshot), so it isn't turned into text again
     if (rawAtRisk !== null) {
       try { localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, rawAtRisk); rawAtRisk = null; }
       catch (e) { toast('Not saved: older data on this phone could not be read and there\'s no room to set it aside', null, { label: 'Save a copy', act: 'rescue-raw' }); return false; }
     }
-    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+    try { localStorage.setItem(KEY, json || JSON.stringify(S)); return true; }
     catch (e) { toast('Could not save — phone storage may be full'); return false; }
   };
 
@@ -1868,9 +1868,10 @@
     const el = $('#toast');
     if (!el._undo) return;
     if (el._undo === eraseKeep) eraseKeep = null;
-    S = JSON.parse(el._undo);
+    const snap = el._undo;
+    S = JSON.parse(snap);
     el.hidden = true; el._undo = null; // before saving, so a 'Could not save' message stays on screen
-    save(); applyTheme(); render(); renderSheetKeep();
+    save(snap); applyTheme(); render(); renderSheetKeep();
     if ($('#party')) $('#party').click(); // the goal you just undid is no longer reached
   }
 
