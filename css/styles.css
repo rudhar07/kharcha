@@ -127,6 +127,7 @@ body.settings #tabs { display: none; }
 
 /* ---------- entries ---------- */
 .day-head { display: flex; justify-content: space-between; align-items: baseline; margin: 14px -18px 0; padding: 8px 22px; position: sticky; top: var(--safe-t); z-index: 3; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#sheet .day-head { top: 0; } /* the sheet already sits below the status bar */
 .day-head h2 { font-size: 15px; font-weight: 700; }
 .day-head span { font-size: 14px; color: var(--muted); font-weight: 600; }
 .list { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
