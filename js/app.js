@@ -995,7 +995,7 @@
   const PICKS = ['theme', 'accent', 'heat-view', 'range-quick', 'cmode', 'payer', 'repeat-freq', 'rec-freq', 'rec-wday', 'split', 'custom', 'set-date', 'mode', 'trip-pick', 'pick'];
   function markPicked(root) {
     root.querySelectorAll(PICKS.map((a) => `button[data-act="${a}"]`).join(',')).forEach((b) => { if (!b.closest('.stepper')) b.setAttribute('aria-pressed', b.classList.contains('on')); });
-    root.querySelectorAll('button[data-act="repeat-toggle"]').forEach((b) => b.setAttribute('aria-pressed', !!b.querySelector('.sw.on')));
+    root.querySelectorAll('button[data-act="repeat-toggle"], button[data-act="rec-follow"]').forEach((b) => b.setAttribute('aria-pressed', !!b.querySelector('.sw.on')));
   }
   function render() {
     document.body.classList.toggle('settings', ui.tab === 'settings');
@@ -1217,7 +1217,7 @@
         ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DOW[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
           ${d.repeat ? `<div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${(d.repeatFreq || 'monthly') === k ? 'on' : ''}" data-act="repeat-freq" data-f="${k}">${l}</button>`).join('')}</div>` : ''}</div>`}
         ${d.recId ? `<button class="btn full danger" data-act="rec-del" data-id="${d.recId}" style="margin:18px 0 6px">Stop repeating</button>`
-          : d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
+          : d.id ? `${followCard(d)}<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
         <button class="btn full accent" id="sh-save" data-act="save" ${share > 0 && share <= total ? '' : 'disabled'}>${saveLabel(d, share)}</button>
@@ -1239,6 +1239,13 @@
         : `<div class="rec-on"><span>On the</span><div class="stepper"><button data-act="rec-day" data-n="-1" aria-label="Earlier day" ${d.repDay <= 1 ? 'disabled' : ''}>−</button><b class="num">${ordinal(d.repDay)}</b><button data-act="rec-day" data-n="1" aria-label="Later day" ${d.repDay >= 28 ? 'disabled' : ''}>+</button></div></div>`}
       <p class="hint" style="margin:0 14px 12px">${next <= ymd(today0()) ? `The one due ${dayLabel(next)} gets added when you save.` : `Next one on ${dayLabel(next)}.`} Entries it already added stay as they are.</p>
     </div>`;
+  }
+  // an entry a repeat added can also change the repeat, so a raised rent is fixed from the entry itself
+  function followCard(d) {
+    const r = d.id && d.recurringId && recOf(d.recurringId);
+    if (!r) return '';
+    const name = r.note || catOf(r.catId).name;
+    return `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="rec-follow"><span class="grow"><b>Also change future ${esc(name)}</b><small>${d.alsoRep ? `From ${dayLabel(r.next)} it adds what you save here` : `Next one on ${dayLabel(r.next)} stays ${money(r.share)}`}</small></span><span class="sw ${d.alsoRep ? 'on' : ''}"></span></button></div>`;
   }
 
   // ----- split maths shared by the sheet and saving
@@ -1572,7 +1579,7 @@
           // a By shares entry without its ratio opens as an exact share, so saving never changes the amount
           custom: entry.custom === 'shares' && !entry.parts ? 'exact' : entry.custom || null,
           exactStr: entry.custom === 'exact' || (entry.custom === 'shares' && !entry.parts) ? String(entry.share) : '',
-          partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3, tripId: entry.tripId || null,
+          partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3, tripId: entry.tripId || null, recurringId: entry.recurringId || null,
         }
         : {
           amountStr: '', catId: null, split: 1, mode: S.settings.lastMode || 'upi', note: '', date: date && date <= ymd(today0()) ? date : ymd(today0()),
@@ -1689,6 +1696,8 @@
     if (d.tripId && tripOf(d.tripId)) { entry.tripId = d.tripId; if (!d.id) tripOf(d.tripId).used = Date.now(); }
     if (orig && orig.recurringId) entry.recurringId = orig.recurringId;
     if (d.fav !== undefined) saveFav(entry, d.fav);
+    const follow = d.alsoRep && orig && orig.recurringId && recOf(orig.recurringId); // its future ones change too, not ones already added
+    if (follow) ruleFrom(follow, entry);
     sheet.done = true;
     if (!d.id && d.repeat) {
       const day = Math.min(28, parseYmd(entry.date).getDate());
@@ -1712,7 +1721,7 @@
     S.settings.lastMode = d.mode;
     closeSheet();
     buzz();
-    let msg = i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}${entry.date !== ymd(today0()) ? ` · ${dayLabel(entry.date)}` : ''}`;
+    let msg = i >= 0 ? (follow ? `Saved · future ${follow.note || catOf(follow.catId).name} changed too` : 'Saved') : `Added ${money(share)} · ${catOf(d.catId).name}${entry.date !== ymd(today0()) ? ` · ${dayLabel(entry.date)}` : ''}`;
     if (cat && cat.budget > 0 && entry.date >= ymd(monthStart(today0()))) {
       const spent = monthCatSpend(cat.id), pct = Math.floor((spent / cat.budget) * 100);
       if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
@@ -2272,6 +2281,7 @@
       case 'rec-freq': d.repFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
       case 'rec-wday': d.repWday = Number(b.dataset.w); sheet.keepScroll = true; renderSheet(); break;
       case 'rec-day': d.repDay = Math.min(28, Math.max(1, d.repDay + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
+      case 'rec-follow': d.alsoRep = !d.alsoRep; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
       case 'cmode': d.custom = b.dataset.mode;
