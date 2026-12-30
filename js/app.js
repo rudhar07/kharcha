@@ -1297,7 +1297,7 @@
     if (R.quietestMonth && R.bestMonth && R.quietestMonth.index !== R.bestMonth.index) t.push({ i: '🌿', l: 'Quietest month', v: MONTH[R.quietestMonth.index], s: money(Math.round(R.quietestMonth.amount)) });
     if (R.busiestWeekday) t.push({ i: '🗓️', l: 'Spendiest weekday', v: R.busiestWeekday.label, s: money(Math.round(R.busiestWeekday.amount)) });
     if (R.biggestEntry) t.push({ i: '💸', l: 'Biggest single spend', v: money(Math.round(R.biggestEntry.share)), s: R.biggestEntry.note || catOf(R.biggestEntry.catId).name });
-    if (R.noSpendDays > 0) t.push({ i: '🧘', l: 'No-spend days', v: String(R.noSpendDays), s: 'days with nothing logged' });
+    if (R.noSpendDays > 0) t.push({ i: '🧘', l: 'No-spend days', v: String(R.noSpendDays), s: R.noSpendDays === 1 ? 'day with nothing logged' : 'days with nothing logged' });
     if (R.goalsSaved > 0) t.push({ i: '🎯', l: 'Saved in goals', v: money(Math.round(R.goalsSaved)), s: R.goalsReached ? `${R.goalsReached} goal${R.goalsReached > 1 ? 's' : ''} reached` : 'and counting' });
     return t;
   }
