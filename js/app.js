@@ -154,12 +154,13 @@
   }
   const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || `?${e.id}`;
   // expenses you log again and again (same category, bill and split) in the last 30 days
+  // ones a repeat adds by itself (rent, the weekly maid) are left out: a tap would pay them twice
   function repeats() {
     const from = ymd(addDays(today0(), -30));
     const live = new Set(S.categories.filter((c) => !c.archived).map((c) => c.id));
     const m = new Map();
     S.entries.forEach((e) => {
-      if (e.date < from || !live.has(e.catId)) return;
+      if (e.date < from || !live.has(e.catId) || e.recurringId) return;
       const k = `${e.catId}|${e.total}|${e.share}`;
       const x = m.get(k) || { e, n: 0 };
       x.n++; if (e.ts > x.e.ts) x.e = e;
@@ -262,7 +263,7 @@
     const from = ymd(addDays(today0(), -90)), m = new Map();
     S.entries.forEach((e) => {
       const k = favKey(e.note);
-      if (!k || e.date < from || have.has(k) || catOf(e.catId).archived) return;
+      if (!k || e.date < from || have.has(k) || catOf(e.catId).archived || e.recurringId) return;
       const x = m.get(k) || { n: 0, e };
       x.n++; if (e.ts > x.e.ts) x.e = e;
       m.set(k, x);
