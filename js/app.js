@@ -1193,7 +1193,7 @@
       const net = r2(get - owe);
       const line = net > 0 ? `owes you <span class="num">${money(net)}</span>` : net < 0 ? `<span class="neg">you owe <span class="num">${money(-net)}</span></span>` : 'even';
       body += `<div class="person">
-        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}">Settle all</button>` : ''}</span></div>
+        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
           const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(displayName(personKey(e), 'they'))} paid ${money(e.total)}`;
