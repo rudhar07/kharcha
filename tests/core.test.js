@@ -96,7 +96,19 @@ test('parseSms: nothing usable', () => {
 });
 
 test('parseSms: payee is not the end of a word ("Zomato credited")', () => {
-  assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-24; Zomato credited. UPI:434512345678').note, '');
+  assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-24; Zomato credited. UPI:434512345678').note, 'Zomato');
+});
+test('parseSms: shop from an ICICI "; X credited" SMS or from a UPI ID', () => {
+  assert.equal(parseSms('ICICI Bank Acct XX123 debited for Rs 540.00 on 05-Jan-27; DOMINOS PIZZA credited. UPI:400512345678.').note, 'DOMINOS PIZZA');
+  assert.equal(parseSms('Rs.249.00 debited from A/c XX1234 on 05-01-27 to VPA swiggy@icici (UPI Ref No 400112345678)').note, 'swiggy');
+  assert.equal(parseSms('Rs 1,200.00 debited from A/c no. XX1234 to blinkit@hdfcbank on 05-01-27. Ref: 400512345678').note, 'blinkit');
+  // a QR code or phone number ID says nothing about the shop
+  assert.equal(parseSms('Rs 80 debited from A/c XX1234 to paytmqr2810050501@paytm on 05-01-27').note, '');
+  assert.equal(parseSms('Rs 80 debited from A/c XX1234 to 9876543210@ybl on 05-01-27').note, '');
+  // your own UPI ID, the one paid from, is not the shop
+  assert.equal(parseSms('Rs 50 debited from me@okaxis on 05-01-27').note, '');
+  // the payee named in words still wins
+  assert.equal(parseSms('Rs 80 paid to Chaayos via UPI from me@okaxis').note, 'Chaayos');
 });
 test('parseSms: skips the balance named before the amount', () => {
   assert.deepEqual(parseSms('Avl Bal Rs 12,000.00 after debit of Rs 300.00 at DMART'), { amount: 300, note: 'DMART' });

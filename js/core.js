@@ -232,7 +232,13 @@
     const amount = r2(parseFloat(m[1].replace(/,/g, '')));
     if (!(amount > 0) || amount >= 1e8) return null;
     const mm = t.match(/\b(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|refno|upi|using|from|for|a\/c)\b|[.,]|$)/i);
-    const out = { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+    let note = mm ? mm[1].trim().replace(/\s+/g, ' ') : '';
+    // ICICI names the shop as "; DOMINOS credited", and UPI SMS often only give its UPI ID, like swiggy@icici
+    const ic = !note && t.match(/;\s*([A-Za-z][A-Za-z0-9&.' -]{1,28}?)\s+credited\b/i);
+    const vpa = !note && !ic && t.match(/\b(?:to|vpa)\s+(?:vpa\s+)?([a-z][a-z0-9._-]{1,30})@[a-z]{2,}\b/i); // paid to it, not your own ID
+    if (ic) note = ic[1].trim().replace(/\s+/g, ' ');
+    else if (vpa && !/\d{4}/.test(vpa[1])) note = vpa[1].replace(/[._-]+/g, ' ').trim(); // not a QR code or phone-number ID
+    const out = { amount, note };
     // a spend that also mentions its cashback ("Cashback of Rs 45 credited") is still a spend
     const noCb = t.replace(/\bcash ?back\b[^\n]*?\b(?:credited|received)\b|\b(?:credited|received)\b[^.\n]{0,20}?\bcash ?back\b/gi, ' ');
     const c = /(?:rs[.:]?|inr|₹)\s*\d|\b\d[\d,]*\.\d{2}\b/i.test(noCb) ? noCb : t;
