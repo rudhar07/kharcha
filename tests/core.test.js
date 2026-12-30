@@ -215,7 +215,7 @@ test('clean: drops bad entries, keeps good ones', () => {
     entries: [
       good, null, 'x', 5,
       { ...good, id: '' }, { ...good, id: 'has space' }, { ...good, id: 'x'.repeat(41) },
-      { ...good, catId: undefined }, { ...good, date: '1/12/2026' }, { ...good, date: 20261201 },
+      { ...good, date: '1/12/2026' }, { ...good, date: 20261201 },
       { ...good, total: 0 }, { ...good, total: -5 }, { ...good, total: '10' }, { ...good, total: NaN }, { ...good, total: Infinity }, { ...good, total: 1e8 },
       { ...good, split: 0 }, { ...good, split: 51 }, { ...good, split: 1.5 }, { ...good, split: '2' },
     ],
@@ -456,4 +456,26 @@ test('clean: the same id twice keeps both items, drops exact copies, first categ
   assert.deepEqual(out.goals.map((x) => x.name), ['My goal', 'Bike']);
   assert.notEqual(out.goals[1].id, 'g');
   assert.deepEqual(clean(out), out);
+});
+test('clean: entries and repeats of a missing category go to the real Other, favourites of it go', () => {
+  const e = { catId: 'gone', date: '2026-12-01', total: 10, split: 1 };
+  const r = { id: 'r', catId: 'gone', total: 50, split: 1, share: 50, day: 3, next: '2027-01-03' };
+  const f = { id: 'f', name: 'x', catId: 'gone', total: 5, split: 1, share: 5 };
+  const withOther = clean(minimal({ categories: [{ id: 'c', name: 'Food' }, { id: 'o', emoji: '📦', name: 'Other' }], entries: [{ ...e, id: 'a' }, { ...e, id: 'b', catId: undefined }], recurring: [r], favs: [f] }));
+  assert.deepEqual(withOther.categories.map((c) => c.id), ['c', 'o']);
+  assert.deepEqual(withOther.entries.map((x) => x.catId), ['o', 'o']);
+  assert.equal(withOther.recurring[0].catId, 'o');
+  assert.equal(withOther.favs.length, 0);
+  // a removed Other comes back rather than a second one being made
+  const archived = clean(minimal({ categories: [{ id: 'c', name: 'Food' }, { id: 'o', name: 'other', archived: true }], entries: [{ ...e, id: 'a' }] }));
+  assert.deepEqual(archived.categories.map((c) => [c.id, !!c.archived]), [['c', false], ['o', false]]);
+  assert.equal(archived.entries[0].catId, 'o');
+  const none = clean(minimal({ categories: [{ id: 'c', name: 'Food' }], entries: [{ ...e, id: 'a' }] }));
+  assert.deepEqual(none.categories.map((c) => c.name), ['Food', 'Other']);
+  assert.equal(none.entries[0].catId, none.categories[1].id);
+  assert.deepEqual(clean(none), none);
+  // every category removed, entries still there: they get a live Other instead of the file being refused
+  const allGone = clean(minimal({ categories: [{ id: 'c', name: 'Food', archived: true }], entries: [{ ...e, id: 'a', catId: 'c' }] }));
+  assert.equal(allGone.entries.length, 1);
+  assert.equal(allGone.categories.filter((c) => !c.archived).length, 1);
 });

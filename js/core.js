@@ -71,9 +71,8 @@
       if (c.archived) out.archived = true;
       return out;
     }), false);
-    if (!categories.some((c) => !c.archived)) return null;
     const entries = uniq(d.entries
-      .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
+      .filter((e) => e && idOk(e.id) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
       .map((e) => {
         const total = r2(e.total);
         const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
@@ -81,7 +80,7 @@
         const shared = custom ? share < total : e.split > 1;
         const paidAll = !!e.paidAll && shared, iOwe = !paidAll && !!e.iOwe && shared;
         const out = {
-          id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: e.catId,
+          id: e.id, ts: num(e.ts) ? e.ts : 0, date: e.date, total, split: e.split, share, catId: idOk(e.catId) ? e.catId : '',
           mode: MODES[e.mode] ? e.mode : 'upi', note: str(e.note, 140),
           paidAll, iOwe, owedBy: paidAll || iOwe ? str(e.owedBy, 40) : '',
           owedAmt: paidAll ? r2(total - share) : iOwe ? share : 0, settled: (paidAll || iOwe) && !!e.settled,
@@ -95,12 +94,12 @@
         return out;
       }), true);
     const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : [])
-      .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
+      .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
       .map((r) => {
         const out = {
-          id: r.id, catId: r.catId, total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
+          id: r.id, catId: idOk(r.catId) ? r.catId : '', total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
           note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
         };
         if (r.freq === 'weekly') out.freq = 'weekly';
@@ -132,9 +131,21 @@
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
       }), true).slice(0, 20);
+    // entries and repeats whose category is gone (or a file with none left) go to your real Other, not a made-up one
+    const has = (id) => categories.some((c) => c.id === id);
+    const lost = entries.some((e) => !has(e.catId)) || recurring.some((r) => !has(r.catId));
+    if (!categories.some((c) => !c.archived)) { if (!lost && !entries.length) return null; }
+    if (lost || !categories.some((c) => !c.archived)) {
+      const isOther = (c) => c.name.toLowerCase() === 'other';
+      let other = categories.find((c) => !c.archived && isOther(c)) || categories.find(isOther);
+      if (other) delete other.archived;
+      else { other = { id: has('other') ? uid() : 'other', emoji: '📦', name: 'Other', lastSplit: 1 }; categories.push(other); }
+      entries.forEach((e) => { if (!has(e.catId)) e.catId = other.id; });
+      recurring.forEach((r) => { if (!has(r.catId)) r.catId = other.id; });
+    }
     const st = d.settings;
     return {
-      v: 1, entries, categories, recurring, trips, goals, favs,
+      v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)),
       settings: {
         budget: num(st.budget) && st.budget > 0 && Math.round(st.budget) < 1e8 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
