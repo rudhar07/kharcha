@@ -60,7 +60,8 @@
     var periodEnd = to < tomorrow ? to : tomorrow; // exclusive, elapsed only
     var fromKey = fmt(from), endKey = fmt(periodEnd);
     var thisWord = isCurrent ? 'this ' + unit : 'that ' + unit;
-    var prevWord = isCurrent ? 'last ' + unit : 'the ' + unit + ' before';
+    // the current period is compared with the same days of the last one, so say so
+    var prevWord = isCurrent ? 'this point last ' + unit : 'the ' + unit + ' before';
 
     var periodEntries = entries.filter(function (e) { return e.date >= fromKey && e.date < endKey; });
     var periodTotal = periodEntries.reduce(function (s, e) { return s + num(e.share); }, 0);
