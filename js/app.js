@@ -1272,7 +1272,7 @@
     const end = addDays(parseYmd(p.to), -1), t = end > today0() ? today0() : end, months = []; // the six months ending with the one you're looking at, not past today
     for (let i = 5; i >= 0; i--) {
       const s = new Date(t.getFullYear(), t.getMonth() - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
-      months.push({ label: MON[s.getMonth()], v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === sheet.catId).reduce((a, x) => a + x.share, 0)) });
+      months.push({ label: MON[s.getMonth()], full: `${MONTH[s.getMonth()]} ${s.getFullYear()}`, v: r2(inRange(ymd(s), ymd(e)).filter((x) => x.catId === sheet.catId).reduce((a, x) => a + x.share, 0)) });
     }
     const mx = Math.max(...months.map((m) => m.v), 1);
     const used = months.filter((m) => m.v);
@@ -1287,7 +1287,7 @@
           <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${money(Math.round(avg))} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
           ${trend !== null ? `<div class="cmp ${trend > 0 ? 'up' : trend < 0 ? 'down' : 'flat'}">${trend > 0 ? '↑' : trend < 0 ? '↓' : '='} ${Math.abs(trend)}% vs ${months[0].label}</div>` : ''}</div>
         <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">${used.length ? `Peak ${money(Math.round(mx))}` : ''}</span></div>
-          <div class="chart year">${months.map((m, i) => `<div class="b ${m.v ? '' : 'zero'} ${i === 5 ? 'today' : ''}" aria-label="${m.label}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / mx) * 100)}%;--i:${i}"></span><i>${m.label}</i></div>`).join('')}</div></div>
+          <div class="chart year">${months.map((m, i) => `<div class="b ${m.v ? '' : 'zero'} ${i === 5 ? 'today' : ''}" role="img" aria-label="${m.full}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / mx) * 100)}%;--i:${i}"></span><i>${m.label}</i></div>`).join('')}</div></div>
         ${es.length ? `<h3>Entries · ${esc(p.label)}</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
         <div style="height:24px"></div></div>`;
   }
