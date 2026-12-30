@@ -64,6 +64,7 @@
   const STATS_TABS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['range', 'Custom'], ['trips', 'Trips']];
   let sheet = null;      // { type: 'add', d } | { type: 'collect' }
   let eraseArmed = false;
+  let eraseKeep = null;  // the Undo of an erase that hasn't yet removed the unreadable copies
 
   const catOf = (id) => S.categories.find((c) => c.id === id) || { emoji: '📦', name: 'Other' };
   const sumRange = (from, to) => r2(S.entries.reduce((a, e) => (e.date >= from && e.date < to ? a + e.share : a), 0));
@@ -1822,6 +1823,7 @@
   function undo() {
     const el = $('#toast');
     if (!el._undo) return;
+    if (el._undo === eraseKeep) eraseKeep = null;
     S = JSON.parse(el._undo);
     el.hidden = true; el._undo = null; // before saving, so a 'Could not save' message stays on screen
     save(); applyTheme(); render(); renderSheetKeep();
@@ -2255,8 +2257,14 @@
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
         { const snap = JSON.stringify(S); const { theme, accent, currency } = S.settings; S = fresh(); Object.assign(S.settings, { theme, accent, currency }); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased');
-          // old data set aside because it couldn't be read goes too, so nothing is left behind on the phone
-          try { Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ } }
+          // old data set aside because it couldn't be read goes too, so nothing is left behind on the phone,
+          // but only once Undo is gone: undoing the erase must bring back everything, these copies included
+          eraseKeep = snap;
+          setTimeout(() => {
+            if (eraseKeep !== snap) return;
+            eraseKeep = null;
+            try { Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ }
+          }, 5500); }
         break;
     }
   });
