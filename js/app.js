@@ -184,6 +184,7 @@
     bills: ['electricity', 'recharge', 'jio', 'airtel', 'wifi', 'broadband', 'bill', 'rent', 'gas', 'water'],
     health: ['pharmacy', 'medicine', 'medicines', 'apollo', 'doctor', 'hospital', '1mg', 'pharmeasy', 'clinic'],
   };
+  const DEFAULT_EMOJI = Object.fromEntries(DEFAULT_CATS.map(([e, n]) => [n.toLowerCase(), e]));
   const NOT_HINTS = new Set(['the', 'and', 'with', 'for', 'from', 'paid', 'sent', 'upi', 'txn', 'ref', 'bank', 'acct', 'account', 'debited', 'credited', 'rs', 'inr']);
   const hintWords = (s) => (String(s || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((w) => !NOT_HINTS.has(w));
   function guessCat(text) {
@@ -199,7 +200,8 @@
     if (score.size) return [...score.entries()].sort((a, b) => b[1] - a[1])[0][0];
     for (const c of live) { const n = c.name.toLowerCase(); if (words.some((w) => w === n || w === `${n}s`)) return c.id; }
     for (const [name, keys] of Object.entries(CAT_HINTS)) {
-      const c = live.find((x) => x.name.toLowerCase() === name);
+      // a starter category you renamed (Food to Khana) still keeps its emoji, so its hints still find it
+      const c = live.find((x) => x.name.toLowerCase() === name) || live.find((x) => x.emoji === DEFAULT_EMOJI[name]);
       if (c && keys.some((k) => words.includes(k))) return c.id;
     }
     return null;
