@@ -1219,6 +1219,8 @@
       if (nm && g.name === g.name.toLowerCase() && nm !== nm.toLowerCase()) g.name = nm; // prefer "Rahul" over "rahul"
       g.items.push(e);
     });
+    const names = new Map(); // each person's name looked up once, not once per entry
+    const nameOf = (k) => { if (!names.has(k)) names.set(k, displayName(k, 'they')); return names.get(k); };
     let body = '';
     if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All square</b>Nobody owes anybody.</div>`;
     for (const [k, g] of groups) {
@@ -1230,7 +1232,7 @@
         <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
-          const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(displayName(personKey(e), 'they'))} paid ${money(e.total)}`;
+          const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(nameOf(personKey(e)))} paid ${money(e.total)}`;
           return `<div class="item" data-act="edit" data-id="${e.id}" role="button" tabindex="0">
             <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
             <span class="grow"><span class="t">${esc(e.note || c.name)}</span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
