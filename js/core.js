@@ -132,8 +132,27 @@
         lastBackupCount: Number.isInteger(st.lastBackupCount) && st.lastBackupCount >= 0 ? st.lastBackupCount : 0,
         cel: Array.isArray(st.cel) ? st.cel.filter((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)).slice(-60) : [],
         remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',
+        budgetLog: budgetLogOf(st.budgetLog),
       },
     };
+  }
+
+  // the monthly budget that was in place in each month ('2026-11': 15000), last 24 months; 0 = none
+  function budgetLogOf(b) {
+    const out = {};
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return out;
+    Object.keys(b).filter((k) => /^\d{4}-(0[1-9]|1[0-2])$/.test(k) && Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e8)
+      .sort().slice(-24).forEach((k) => { out[k] = b[k]; });
+    return out;
+  }
+  // remember today's budget as this month's; true when that changed something
+  function logBudget(st, month) {
+    const v = Math.round(Number(st.budget) || 0);
+    const log = st.budgetLog && typeof st.budgetLog === 'object' ? st.budgetLog : {};
+    if (log[month] === v) return false;
+    log[month] = v;
+    st.budgetLog = budgetLogOf(log);
+    return true;
   }
 
   const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
@@ -184,7 +203,7 @@
 
   const api = {
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf,
+    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -32,7 +32,7 @@ function sample() {
       { id: 'f1', name: 'Paradise Biryani', catId: 'cat1', total: 450, split: 3, share: 150, mode: 'upi' },
       { id: 'f2', name: 'Office auto', catId: 'cat1', total: 400, split: 5, share: 80, mode: 'cash', custom: 'shares', parts: [1, 4] },
     ],
-    settings: { budget: 15000, theme: 'dark', lastMode: 'card', currency: 'INR', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30' },
+    settings: { budget: 15000, theme: 'dark', lastMode: 'card', currency: 'INR', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30', budgetLog: { '2026-11': 15000 } },
   };
 }
 const minimal = (over = {}) => ({ v: 1, entries: [], categories: [{ id: 'c', name: 'X' }], settings: {}, ...over });
@@ -255,7 +255,7 @@ test('clean: clamps settings enums and values', () => {
   assert.equal(s.cel[59], 'c69');
   assert.ok(s.cel.every((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)));
   assert.equal(s.remindAt, '22:00');
-  assert.deepEqual(Object.keys(s).sort(), ['accent', 'budget', 'cel', 'currency', 'lastBackup', 'lastBackupCount', 'lastMode', 'remindAt', 'swipeHinted', 'theme', 'upi']);
+  assert.deepEqual(Object.keys(s).sort(), ['accent', 'budget', 'budgetLog', 'cel', 'currency', 'lastBackup', 'lastBackupCount', 'lastMode', 'remindAt', 'swipeHinted', 'theme', 'upi']);
 });
 test('clean: keeps valid settings', () => {
   const s = clean(minimal({ settings: { budget: 15000.6, theme: 'light', lastMode: 'cash', accent: 'purple', remindAt: '07:05', junk: 1 } })).settings;
@@ -266,6 +266,32 @@ test('clean: keeps valid settings', () => {
   assert.equal(s.remindAt, '07:05');
   assert.equal('junk' in s, false);
   for (const t of ['9:00', '12:60', 'noon', 900]) assert.equal(clean(minimal({ settings: { remindAt: t } })).settings.remindAt, '22:00');
+});
+
+test('clean: budgetLog keeps valid months and budgets, the last 24', () => {
+  const log = { '2026-11': 15000, '2026-12': 0, '2026-13': 5, 'nov': 5, '2026-10': -1, '2026-09': 99.5, '2026-08': '500', '2026-07': 1e8 };
+  for (let m = 1; m <= 12; m++) log[`2024-${String(m).padStart(2, '0')}`] = m;
+  for (let m = 1; m <= 12; m++) log[`2025-${String(m).padStart(2, '0')}`] = m * 10;
+  const s = clean(minimal({ settings: { budgetLog: log } })).settings;
+  assert.equal(Object.keys(s.budgetLog).length, 24);
+  assert.equal(s.budgetLog['2026-11'], 15000);
+  assert.equal(s.budgetLog['2026-12'], 0);
+  assert.equal('2024-01' in s.budgetLog, false);
+  assert.equal(s.budgetLog['2025-01'], 10);
+  for (const k of ['2026-13', 'nov', '2026-10', '2026-09', '2026-08', '2026-07']) assert.equal(k in s.budgetLog, false);
+  for (const b of [null, [], 'x', 5]) assert.deepEqual(clean(minimal({ settings: { budgetLog: b } })).settings.budgetLog, {});
+});
+test('logBudget: remembers the budget in place this month, without touching past months', () => {
+  const st = { budget: 15000 };
+  assert.equal(K.logBudget(st, '2026-11'), true);
+  assert.equal(K.logBudget(st, '2026-11'), false);
+  st.budget = 20000;
+  assert.equal(K.logBudget(st, '2026-12'), true);
+  assert.deepEqual(st.budgetLog, { '2026-11': 15000, '2026-12': 20000 });
+  st.budget = 0;
+  K.logBudget(st, '2026-12');
+  assert.equal(st.budgetLog['2026-12'], 0);
+  assert.deepEqual(clean(minimal({ settings: st })).settings.budgetLog, st.budgetLog);
 });
 
 /* ---------------- clean(): goals, recurring, trips, categories ---------------- */

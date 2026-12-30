@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, nextMonthly, amountValue, isExpr, parseSms, shareOf, CURRENCIES } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, CURRENCIES } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   const money = (n) => {
     n = r2(n);
@@ -1579,6 +1579,7 @@
     if (t._undo) { const u = JSON.parse(t._undo); u.settings.cel = (u.settings.cel || []).concat(key).slice(-60); t._undo = JSON.stringify(u); }
   }
   function checkMilestones() {
+    if (logBudget(S.settings, ymd(today0()).slice(0, 7))) save();
     if (sheet || $('#party') || ui.tab !== 'home') return;
     const cel = S.settings.cel || [];
     const t = today0(), td = ymd(t);
@@ -1592,10 +1593,11 @@
         return;
       }
     }
-    // last month came in under the monthly budget
-    const B = Number(S.settings.budget) || 0;
+    // last month came in under the monthly budget that was in place last month (not one set or changed since)
+    const pm = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    const B = (S.settings.budgetLog || {})[ymd(pm).slice(0, 7)] || 0;
     if (B > 0) {
-      const ms = monthStart(t), pm = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+      const ms = monthStart(t);
       const key = `budget:${ymd(pm).slice(0, 7)}`;
       const first = S.entries.reduce((m, e) => (e.date < m ? e.date : m), '9999');
       if (!cel.includes(key) && first <= ymd(addDays(pm, 7))) {
@@ -2278,6 +2280,7 @@
       const v = Math.max(0, Math.round(Number(t.value) || 0));
       if (v >= 1e8) { t.value = S.settings.budget || ''; toast('That budget is too big'); return; }
       S.settings.budget = v;
+      logBudget(S.settings, ymd(today0()).slice(0, 7));
       t.value = S.settings.budget || ''; // show what was saved, not "-500" or "4500.7"
       if (save()) toast(S.settings.budget ? `Budget set to ${money(S.settings.budget)} a month` : 'Budget removed');
       return;
