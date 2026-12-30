@@ -428,6 +428,18 @@ button.card:active, .chip:active, .btn:active:not(:disabled), .seg button:active
   .amount { font-size: 54px; }
   .keypad button { height: 56px; }
 }
+/* phone on its side: a shorter keypad so the amount being typed stays on screen */
+@media (max-height: 500px) {
+  .sh-top { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+  .sh-foot { padding-top: 6px; }
+  .keypad { gap: 6px; }
+  .keypad button { height: 40px; font-size: 22px; }
+  #next { height: 44px; margin-top: 6px !important; }
+  .amount-wrap { min-height: 0; justify-content: flex-start; }
+  .amount { font-size: 40px; }
+  .amount.long { font-size: 34px; }
+  .amount.xlong { font-size: 28px; }
+}
 #sheet:focus { outline: none; }
 .rep-freq { margin: 0 12px 12px; }
 .cur-select { flex: 1; font: inherit; font-weight: 600; font-size: 16px; color: var(--ink); background: transparent; border: 0; height: 44px; }
