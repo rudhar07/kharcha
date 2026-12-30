@@ -1489,6 +1489,7 @@
     const payer = isShared(d, total, share) ? d.payer : 'each';
     // a new trip name typed but not yet added with its Add button still tags this entry
     const tn = d.newTrip && $('#kh-trip-name') ? $('#kh-trip-name').value.trim().slice(0, 30) : '';
+    const snap = JSON.stringify(S); // taken before the trip below, so Undo removes that new trip too
     if (tn) { const t = { id: uid(), name: tn, ts: Date.now() }; S.trips = S.trips || []; S.trips.push(t); d.tripId = t.id; d.newTrip = false; }
     const orig = d.id && S.entries.find((e) => e.id === d.id);
     const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
@@ -1502,7 +1503,6 @@
     if (d.custom) { entry.custom = d.custom; if (d.custom === 'shares') entry.parts = [d.partsMe, d.partsOthers]; }
     if (d.tripId && tripOf(d.tripId)) entry.tripId = d.tripId;
     if (orig && orig.recurringId) entry.recurringId = orig.recurringId;
-    const snap = JSON.stringify(S);
     if (d.fav !== undefined) saveFav(entry, d.fav);
     sheet.done = true;
     if (!d.id && d.repeat) {
