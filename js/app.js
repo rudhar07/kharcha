@@ -1579,11 +1579,12 @@
 
   /* ================= milestones worth a celebration ================= */
   function markCel(key) {
+    const t = $('#toast'), same = t._undo && t._undoAt === JSON.stringify(S);
     S.settings.cel = (S.settings.cel || []).concat(key).slice(-60);
     save();
     // an Undo still showing keeps this too, so undoing doesn't bring the same celebration back
-    const t = $('#toast');
     if (t._undo) { const u = JSON.parse(t._undo); u.settings.cel = (u.settings.cel || []).concat(key).slice(-60); t._undo = JSON.stringify(u); }
+    if (same) t._undoAt = JSON.stringify(S);
   }
   function checkMilestones() {
     if (logBudget(S.settings, ymd(today0()).slice(0, 7))) save();
@@ -1789,10 +1790,13 @@
   }
   function toast(msg, undoSnap, action) {
     const el = $('#toast');
+    // a plain message (like 'Type an amount first') keeps an Undo that still applies: nothing has changed since it was offered
+    if (!undoSnap && !action && el._undo && !el.hidden && el._undoAt === JSON.stringify(S)) undoSnap = el._undo;
     const btn = undoSnap ? '<button data-act="undo">Undo</button>'
       : action ? `<button data-act="${action.act}">${esc(action.label)}</button>` : '';
     el.innerHTML = `<span>${esc(msg)}</span>${btn}`;
     el._undo = undoSnap || null;
+    el._undoAt = undoSnap ? JSON.stringify(S) : null;
     el.hidden = false;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     clearTimeout(toastTimer);
