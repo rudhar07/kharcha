@@ -1551,7 +1551,7 @@
     S.settings.lastMode = d.mode;
     closeSheet();
     buzz();
-    let msg = i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}`;
+    let msg = i >= 0 ? 'Saved' : `Added ${money(share)} · ${catOf(d.catId).name}${entry.date !== ymd(today0()) ? ` · ${dayLabel(entry.date)}` : ''}`;
     if (cat && cat.budget > 0 && entry.date >= ymd(monthStart(today0()))) {
       const spent = monthCatSpend(cat.id), pct = Math.floor((spent / cat.budget) * 100);
       if (pct >= 100) msg = `${cat.name} is over budget: ${money(spent)} of ${money(cat.budget)}`;
