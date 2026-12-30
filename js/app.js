@@ -1603,7 +1603,7 @@
     if (i >= 0) S.entries[i] = entry; else S.entries.push(entry);
     flash(entry.id);
     const cat = S.categories.find((c) => c.id === d.catId);
-    if (cat && !d.custom) cat.lastSplit = d.split;
+    if (cat && !d.custom && !entry.tripId) cat.lastSplit = d.split; // a trip's group split isn't how you usually split back home
     S.settings.lastMode = d.mode;
     closeSheet();
     buzz();
