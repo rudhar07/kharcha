@@ -68,9 +68,12 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
   function compact(n, cell) {
-    n = Math.round(n);
+    n = Math.round(n * 100) / 100;
     var sym = (window.KharchaCur && window.KharchaCur.sym) || '₹';
     if (cell && sym.trim().length > 1) sym = ''; // "AED ", "Rs " or "S$" won't fit in a day square: the number alone does
+    // small amounts keep their paise or cents ($0.40, not $0); a day square only has room for them under 10
+    if (n < (cell ? 10 : 100) && Math.round(n * 100) % 100) return sym + n.toFixed(2);
+    n = Math.round(n);
     if (n < 1000) return sym + n;
     var k = n / 1000;
     var s = k >= 100 ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, '');

@@ -35,3 +35,10 @@ test('insights: a category move needs to matter in your currency', () => {
   assert.ok(run(yen, 'INR').some((t) => /Food is up/.test(t)));
   assert.ok(!run(yen, 'JPY').some((t) => /Food is up/.test(t)));
 });
+
+test('insights: amounts under 100 keep their cents, bigger ones are whole', () => {
+  const entries = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'].map((d) => e(d, 3.5));
+  assert.ok(run(entries, 'USD').some((t) => t === 'A typical Food day costs $3.50'));
+  const big = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'].map((d) => e(d, 250.4));
+  assert.ok(run(big, 'INR').some((t) => t === 'A typical Food day costs ₹250'));
+});

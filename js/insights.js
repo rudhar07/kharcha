@@ -20,7 +20,11 @@
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); } // b - a in days
   function currency() { return root.KharchaCur || { sym: '₹', loc: 'en-IN', scale: 1 }; }
-  function money(n) { var c = currency(); return c.sym + Math.round(n).toLocaleString(c.loc); }
+  // whole units from 100 up; below that the paise or cents show, like money() in the app
+  function money(n) {
+    var c = currency(), frac = Math.abs(n) < 100 && Math.round(Math.abs(n) * 100) % 100 !== 0;
+    return c.sym + (frac ? Math.round(n * 100) / 100 : Math.round(n)).toLocaleString(c.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: frac ? 2 : 0 });
+  }
   function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
   function times(x) { var r = Math.round(x * 10) / 10; return (r % 1 ? r.toFixed(1) : String(r)) + 'x'; }
   function isWeekend(d) { var w = d.getDay(); return w === 0 || w === 6; }
