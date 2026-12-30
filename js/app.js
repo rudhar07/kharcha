@@ -1912,8 +1912,8 @@
   }
   function csvCell(v) {
     let s = String(v ?? '');
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   function exportCsv(list, name) {
     const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled', 'Trip'];
@@ -1923,7 +1923,7 @@
       e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
       e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '',
     ]);
-    const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+    const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
     download(name || `kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
   }
 
