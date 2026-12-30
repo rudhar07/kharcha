@@ -774,9 +774,9 @@
       </div>
       ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
       ${mode === 'range' ? rangePicker() : `<div class="pnav">
-        <button class="icon-btn" data-act="sprev" aria-label="Previous">${ICON.left}</button>
+        <button class="icon-btn" data-act="sprev" aria-label="Previous ${unit}">${ICON.left}</button>
         <b>${p.label}</b>
-        <button class="icon-btn" data-act="snext" aria-label="Next" ${off >= 0 ? 'disabled' : ''}>${ICON.right}</button>
+        <button class="icon-btn" data-act="snext" aria-label="Next ${unit}" ${off >= 0 ? 'disabled' : ''}>${ICON.right}</button>
       </div>`}
       <div class="stack">
         <div class="card hero">
