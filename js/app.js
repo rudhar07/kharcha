@@ -6,11 +6,14 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, CURRENCIES } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
+  // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
+  const NF = {};
+  const nf = (frac) => NF[CUR.loc + frac] || (NF[CUR.loc + frac] = new Intl.NumberFormat(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 }));
   const money = (n) => {
     n = r2(n);
     const frac = Math.round(Math.abs(n) * 100) % 100 !== 0;
     // the minus goes before the symbol (−₹50, not ₹-50), and a rounding leftover like -0 is just ₹0
-    return (n < 0 ? '−' : '') + CUR.sym + Math.abs(n).toLocaleString(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
+    return (n < 0 ? '−' : '') + CUR.sym + nf(frac).format(Math.abs(n));
   };
   // totals and summaries: whole units from 100 up, but a $0.40 coffee stays $0.40 instead of $0
   const moneyR = (n) => money(Math.abs(n) >= 100 ? Math.round(n) : n);
