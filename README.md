@@ -18,11 +18,14 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Add for today, yesterday or any past date.
 - Optional one-line description, with your recent ones as one-tap chips.
 - "Add again" buttons for things you log often; long-press a row to duplicate it.
+- Paid with starts on the way you usually pay for that category.
+- An ✕ on every step, so leaving an entry takes one tap.
 
 **Splitting**
 - Who paid: each their own, I paid all, or a friend paid.
 - Custom splits: your exact share, or by shares (2 : 1 : 1).
 - Balances nets everything per person ("Rahul owes you ₹50").
+- Record part payments ("Rahul paid ₹500 of ₹1,300"); paying the rest settles it.
 - One-tap WhatsApp reminder with what they owe and your UPI ID.
 - Trips and events ("Goa trip") with their own totals and balances.
 
@@ -39,7 +42,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Search by description, category, name, amount or trip.
 
 **Everyday**
-- Repeats every month or every week, and a nudge to turn a bill you pay every month into a repeat.
+- Repeats every month or every week, and a nudge to turn a bill you pay every month into a repeat. Tap one in Settings to change its amount or day.
 - 12 currencies.
 - Daily reminder added to your calendar, plus an evening nudge.
 - Swipe left to delete, with Undo everywhere; a one-time hint shows how.
