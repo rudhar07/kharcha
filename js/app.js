@@ -601,7 +601,7 @@
         <div class="big num fit" style="--len:${money(mine).length}">${money(mine)}</div>
         <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'} · full bills ${money(bills)}</div>
       </div>
-      ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
+      ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map((g) => `<div class="ins"><span class="ins-i" aria-hidden="true">${g.net > 0 ? '🤝' : '💸'}</span><span>${esc(g.name)} ${g.net > 0 ? `owes you <b class="num">${money(g.net)}</b>` : `<span class="neg">you owe <b class="num">${money(-g.net)}</b></span>`}</span></div>`).join('')}</div>` : ''}
       ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
       ${es.length ? `<h3>Entries</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
       <div class="btn-grid" style="margin-top:16px">
@@ -728,7 +728,7 @@
     if (mode !== 'day' && mode !== 'range' && window.KharchaInsights) {
       try {
         const list = window.KharchaInsights.compute({ entries: S.entries, categories: S.categories, today: ymd(today0()), from: p.from, to: p.to, mode });
-        if (list.length) insights = `<h3>Insights</h3><div class="card insights">${list.map((i) => `<div class="ins"><span class="ins-i">${esc(i.icon)}</span><span>${esc(i.text)}</span></div>`).join('')}</div>`;
+        if (list.length) insights = `<h3>Insights</h3><div class="card insights">${list.map((i) => `<div class="ins"><span class="ins-i" aria-hidden="true">${esc(i.icon)}</span><span>${esc(i.text)}</span></div>`).join('')}</div>`;
       } catch (e) { /* no insights */ }
     }
 
