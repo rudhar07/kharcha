@@ -76,6 +76,11 @@
     var endN = dayNum(year + '-12-31');
     var lastN = Math.min(endN, todayN);                // last elapsed day of the year
     var elapsed = Math.max(0, lastN - startN + 1);
+    // the daily average starts from the day you began logging, not 1 Jan, in the year you started
+    var firstEver = (o.entries || []).reduce(function (m, e) {
+      return e && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date < m ? e.date : m;
+    }, '9999-99-99');
+    var avgDays = Math.max(1, lastN - Math.max(startN, dayNum(firstEver)) + 1);
 
     var catMap = {};
     (o.categories || []).forEach(function (c) { if (c && c.id) catMap[c.id] = c; });
@@ -185,7 +190,7 @@
       entries: entries.length,
       days: days.length,
       daysElapsed: elapsed,
-      avgPerDay: r2(total / Math.max(1, elapsed)),
+      avgPerDay: r2(total / avgDays),
       topCats: topCats,
       biggestDay: biggestDay,
       biggestEntry: biggestEntry,

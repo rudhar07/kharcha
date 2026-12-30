@@ -18,3 +18,11 @@ test('review: today is not a no-spend day until the day is over', () => {
   // nothing before today: no no-spend days at all
   assert.equal(R.compute({ entries: [e('2026-12-31', 5)], year: 2026, today: '2026-12-31' }).noSpendDays, 0);
 });
+
+test('review: the daily average starts the day you began logging, not 1 Jan', () => {
+  // started on 22 Dec: 10 days to the 31st
+  assert.equal(R.compute({ entries: [e('2026-12-22', 600), e('2026-12-30', 400)], year: 2026, today: '2026-12-31' }).avgPerDay, 100);
+  // logging since last year: the whole year so far counts
+  const both = [e('2025-06-01', 10), e('2026-01-01', 365)];
+  assert.equal(R.compute({ entries: both, year: 2026, today: '2026-12-31' }).avgPerDay, 1);
+});
