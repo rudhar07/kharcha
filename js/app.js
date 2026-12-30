@@ -71,6 +71,8 @@
     }
     return fresh();
   })();
+  // saved data that couldn't be read when the app opened, kept aside (newest last) so it can be saved to a file
+  const setAside = () => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).sort().slice(-3); } catch (e) { return []; } };
   const save = () => {
     if (rawAtRisk !== null) {
       try { localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, rawAtRisk); rawAtRisk = null; }
@@ -904,6 +906,7 @@
           <button class="btn" data-act="csv">Export CSV</button>
           <button class="btn" data-act="backup">Backup file</button>
         </div>
+        ${setAside().map((k) => { const d = new Date(Number(k.slice(KEY.length + 12)) || 0); return `<button class="btn full" data-act="rescue-old" data-k="${esc(k)}">Save older data kept from ${esc(shortDateY(d))}</button>`; }).join('')}
         <label class="btn full">Restore from backup<input type="file" accept="application/json,.json" data-act-file="restore" hidden></label>
         <button class="btn full danger ${eraseArmed ? 'armed' : ''}" data-act="erase">${eraseArmed ? 'Tap again to erase everything' : 'Erase all data'}</button>
         <p class="hint">${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = backupDays(); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
@@ -2284,6 +2287,9 @@
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
         exportCsv(); toast(`Exported ${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} as CSV`); break;
       case 'backup': $('#toast').hidden = true; backupNow(); break;
+      case 'rescue-old': { let raw = null; try { raw = localStorage.getItem(b.dataset.k); } catch (e) { /* storage blocked */ }
+        if (raw) { download(`kharcha-older-data-${ymd(new Date(Number(b.dataset.k.slice(KEY.length + 12)) || Date.now()))}.json`, raw, 'application/json'); toast('Older data downloaded as a file'); }
+        break; }
       case 'rescue-raw': if (rawAtRisk !== null) download(`kharcha-unreadable-${ymd(today0())}.json`, rawAtRisk, 'application/json'); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
@@ -2295,6 +2301,7 @@
             if (eraseKeep !== snap) return;
             eraseKeep = null;
             try { Object.keys(localStorage).filter((k) => k.startsWith(`${KEY}.unreadable-`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ }
+            if (ui.tab === 'settings' && !sheet) render();
           }, 5500); }
         break;
     }
