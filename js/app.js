@@ -2120,7 +2120,9 @@
       case 'range-quick': ui.range = rangeQuick(b.dataset.k); render(); break;
       case 'range-csv': {
         const p = period('range', 0);
-        exportCsv(inRange(p.from, p.to), `kharcha-${p.from}-to-${ymd(addDays(p.end, -1))}.csv`);
+        const list = inRange(p.from, p.to);
+        exportCsv(list, `kharcha-${p.from}-to-${ymd(addDays(p.end, -1))}.csv`);
+        toast(`Exported ${list.length === 1 ? '1 entry' : `${list.length} entries`} as CSV`);
         break;
       }
       case 'goal-new':
