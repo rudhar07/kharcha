@@ -42,6 +42,7 @@
 
   /* ================= state ================= */
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
+  let rawAtRisk = null; // unreadable saved data that couldn't be set aside: it is never saved over
   let S = (() => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); const d = clean(JSON.parse(raw)); if (d) return d; } catch (e) { /* fall through */ }
@@ -51,11 +52,19 @@
       try {
         const kept = Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw);
         if (!kept) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw);
-      } catch (e) { /* no room */ }
+      } catch (e) {
+        // no room for a second copy: move it instead, so the first save can't write over the only one
+        try { localStorage.removeItem(KEY); localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); }
+        catch (e2) { try { localStorage.setItem(KEY, raw); } catch (e3) { /* still held below */ } rawAtRisk = raw; } // until it can be set aside, it is never saved over
+      }
     }
     return fresh();
   })();
   const save = () => {
+    if (rawAtRisk !== null) {
+      try { localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, rawAtRisk); rawAtRisk = null; }
+      catch (e) { toast('Not saved: older data on this phone could not be read and there\'s no room to set it aside', null, { label: 'Save a copy', act: 'rescue-raw' }); return false; }
+    }
     try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
     catch (e) { toast('Could not save — phone storage may be full'); return false; }
   };
@@ -1812,7 +1821,8 @@
     location.reload();
   }
   function commit(snap, msg) {
-    const ok = save(); render(); renderSheetKeep(); toast(ok ? msg : 'Could not save — phone storage may be full', snap);
+    const ok = save(); render(); renderSheetKeep();
+    if (ok || rawAtRisk === null) toast(ok ? msg : 'Could not save — phone storage may be full', snap);
   }
   // a later change (or a new entry being typed) makes the last Undo unsafe, so drop it
   function dropUndo() {
@@ -2254,6 +2264,7 @@
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
         exportCsv(); toast(`Exported ${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} as CSV`); break;
       case 'backup': $('#toast').hidden = true; backupNow(); break;
+      case 'rescue-raw': if (rawAtRisk !== null) download(`kharcha-unreadable-${ymd(today0())}.json`, rawAtRisk, 'application/json'); break;
       case 'erase':
         if (!eraseArmed) { eraseArmed = true; render(); setTimeout(() => { if (eraseArmed) { eraseArmed = false; if (ui.tab === 'settings') render(); } }, 4000); break; }
         { const snap = JSON.stringify(S); const { theme, accent, currency } = S.settings; S = fresh(); Object.assign(S.settings, { theme, accent, currency }); eraseArmed = false; applyTheme(); commit(snap, 'Everything erased');
