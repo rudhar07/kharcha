@@ -905,10 +905,10 @@
       const t0 = performance.now(), dur = 600;
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-        el.textContent = p < 1 ? money(Math.round(from + (to - from) * e)) : money(to);
+        el.textContent = p < 1 ? moneyR(from + (to - from) * e) : money(to);
         if (p < 1 && el.isConnected) requestAnimationFrame(step);
       };
-      el.textContent = money(Math.round(from));
+      el.textContent = moneyR(from);
       requestAnimationFrame(step);
     });
   }
