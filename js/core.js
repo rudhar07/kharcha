@@ -42,6 +42,7 @@
     trips: [],
     goals: [],
     favs: [],
+    payments: [],
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
@@ -159,6 +160,14 @@
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
       }), true).slice(0, 20);
+    // part payments from or to a friend: they point at a person by name, or at one unnamed friend's entry
+    const payments = uniq((Array.isArray(d.payments) ? d.payments : []).map((p) => fix(p, ['amt', 'ts'], ['date']))
+      .filter((p) => p && idOk(p.id) && num(p.amt) && r2(p.amt) !== 0 && Math.abs(r2(p.amt)) < 1e8 && dateOk(p.date) && (str(p.who, 40).trim() || idOk(p.eid)))
+      .map((p) => {
+        const out = { id: p.id, who: str(p.who, 40).trim(), amt: r2(p.amt), date: p.date, ts: num(p.ts) ? p.ts : 0 };
+        if (!out.who) out.eid = p.eid;
+        return out;
+      }), true);
     // entries and repeats whose category is gone (or a file with none left) go to your real Other, not a made-up one
     const has = (id) => categories.some((c) => c.id === id);
     const lost = entries.some((e) => !has(e.catId)) || recurring.some((r) => !has(r.catId));
@@ -173,7 +182,7 @@
     }
     const st = fix(d.settings, ['budget', 'lastBackup', 'lastBackupCount']);
     return {
-      v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)),
+      v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)), payments,
       settings: {
         budget: num(st.budget) && st.budget > 0 && Math.round(st.budget) < 1e8 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
@@ -285,7 +294,64 @@
     return recent.reduce((best, e) => (n.get(e.mode) > n.get(best) ? e.mode : best), recent[0].mode);
   }
 
+  // ----- balances with friends: shared entries not yet settled, less part payments already made
+  // a person is their name, any case, trimmed; an unnamed friend is only the one entry (a payment points at it by eid)
+  const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || `?${e.id}`;
+  const payKey = (p) => (p.who || '').trim().toLowerCase() || `?${p.eid}`;
+  const isOpen = (e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0;
+  // per person: items (open entries), pays, owed (+ they owe you, − you owe them, from entries), paid (+ they paid you,
+  // − you paid them) and net = owed − paid, what is still left
+  function balances(entries, payments) {
+    const m = new Map();
+    const at = (k) => { if (!m.has(k)) m.set(k, { k, items: [], pays: [], owed: 0, paid: 0, net: 0 }); return m.get(k); };
+    entries.forEach((e) => { if (isOpen(e)) { const b = at(personKey(e)); b.items.push(e); b.owed += e.paidAll ? e.owedAmt : -e.owedAmt; } });
+    (payments || []).forEach((p) => { const b = m.get(payKey(p)); if (b) { b.pays.push(p); b.paid += p.amt; } });
+    m.forEach((b) => { b.owed = r2(b.owed); b.paid = r2(b.paid); b.net = r2(b.owed - b.paid); });
+    return m;
+  }
+  // everything with a person is square: their entries settled, their part payments absorbed; returns what was left
+  function settleUp(S, k) {
+    const b = balances(S.entries, S.payments).get(k);
+    S.entries.forEach((e) => { if (isOpen(e) && personKey(e) === k) e.settled = true; });
+    if (S.payments) S.payments = S.payments.filter((p) => payKey(p) !== k);
+    return b ? b.net : 0;
+  }
+  // a part payment of amt (typed as a positive amount) in whichever direction the balance runs, at most what is left
+  function recordPayment(S, k, amt, date, ts) {
+    const b = balances(S.entries, S.payments).get(k);
+    amt = r2(Number(amt) || 0);
+    if (!b || !b.net) return { error: 'none' };
+    if (!(amt > 0)) return { error: 'zero' };
+    if (amt > Math.abs(b.net)) return { error: 'over', max: Math.abs(b.net) };
+    const signed = b.net > 0 ? amt : -amt;
+    if (signed === b.net) { settleUp(S, k); return { ok: true, amt: signed, left: 0, settled: true }; }
+    const e = b.items[0], named = (e.owedBy || '').trim();
+    const p = { id: uid(), who: named, amt: signed, date, ts: ts || Date.now() };
+    if (!named) p.eid = e.id;
+    S.payments = (S.payments || []).concat(p);
+    return { ok: true, amt: signed, left: r2(b.net - signed), settled: false, id: p.id };
+  }
+  // after entries change (edited, deleted, settled one by one), part payments must never pay past zero: a person whose
+  // payments now cover all that's left (or more) is settled up, and payments for someone with nothing open are dropped.
+  // returns the keys that were squared off this way
+  function reconcile(S) {
+    if (!S.payments || !S.payments.length) return [];
+    // an unnamed friend's entry that has since been given a name takes its part payments along
+    S.payments.forEach((p) => {
+      if ((p.who || '').trim()) return;
+      const e = S.entries.find((x) => x.id === p.eid), n = e && (e.owedBy || '').trim();
+      if (n) { p.who = n; delete p.eid; }
+    });
+    const bs = balances(S.entries, S.payments), out = [];
+    new Set(S.payments.map(payKey)).forEach((k) => {
+      const b = bs.get(k);
+      if (!b || !b.owed || (b.owed > 0 ? b.paid >= b.owed : b.paid <= b.owed)) { settleUp(S, k); out.push(k); }
+    });
+    return out;
+  }
+
   const api = {
+    personKey, payKey, balances, settleUp, recordPayment, reconcile,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
   };

@@ -32,6 +32,7 @@ function sample() {
       { id: 'f1', name: 'Paradise Biryani', catId: 'cat1', total: 450, split: 3, share: 150, mode: 'upi' },
       { id: 'f2', name: 'Office auto', catId: 'cat1', total: 400, split: 5, share: 80, mode: 'cash', custom: 'shares', parts: [1, 4] },
     ],
+    payments: [],
     settings: { budget: 15000, theme: 'dark', lastMode: 'card', currency: 'INR', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30', budgetLog: { '2026-11': 15000 } },
   };
 }
@@ -543,6 +544,12 @@ const everything = () => ({
     { id: 'e7', ts: 1767000000007, date: '2026-10-01', total: 300, split: 1, share: 300, catId: 'c4', mode: 'card', note: 'gym', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false },
     { id: 'e8', ts: 1767000000008, date: '2026-12-30', total: 90, split: 3, share: 30, catId: 'c2', mode: 'upi', note: '-5 refund?', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, tripId: 't2', recurringId: 'r2' },
     { id: 'e9', ts: 1767000000009, date: '2025-06-15', total: 0.01, split: 1, share: 0.01, catId: 'c5', mode: 'upi', note: '+tip @home', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false },
+    { id: 'e10', ts: 1767000000010, date: '2026-12-10', total: 300, split: 2, share: 150, catId: 'c1', mode: 'upi', note: 'Unnamed friend', paidAll: true, iOwe: false, owedBy: '', owedAmt: 150, settled: false },
+  ],
+  payments: [
+    { id: 'p1', who: 'Rahul', amt: 150, date: '2026-12-20', ts: 1767000000020 },
+    { id: 'p2', who: 'Ann', amt: -100.5, date: '2026-12-21', ts: 1767000000021 },
+    { id: 'p3', who: '', eid: 'e10', amt: 50.25, date: '2026-12-22', ts: 1767000000022 },
   ],
   recurring: [
     { id: 'r1', catId: 'c3', total: 1200, split: 1, share: 1200, mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-01-05' },
@@ -624,4 +631,124 @@ test('repeatNext: a new frequency starts from today and never repeats a date alr
   assert.equal(repeatNext(weekly, 'monthly', 10, 0, '', '2027-02-10'), '2027-02-10');
   // entries moved later than where it would go are never added twice
   assert.equal(repeatNext({ next: '2027-01-01', day: 1 }, 'monthly', 1, 0, '2027-01-03', '2027-01-03'), '2027-02-01');
+});
+
+/* ---------------- part payments ---------------- */
+const { balances, recordPayment, settleUp, reconcile, payKey } = K;
+const owed = (id, who, amt, o = {}) => ({ id, ts: 1, date: '2026-12-01', total: amt * 2, split: 2, share: amt, catId: 'c', mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: who, owedAmt: amt, settled: false, ...o });
+const iOwed = (id, who, amt, o = {}) => owed(id, who, amt, { paidAll: false, iOwe: true, ...o });
+const state = (entries, payments = []) => ({ entries, payments });
+
+test('clean(): part payments keep their fields, need a name or an entry, and drop zero or bad amounts', () => {
+  const d = clean(minimal({ payments: [
+    { id: 'p1', who: '  Rahul ', amt: '500', date: '2026-12-20', ts: 5 },
+    { id: 'p2', who: '', eid: 'e1', amt: -200.004, date: '20/12/2026' },
+    { id: 'p3', who: '', amt: 10, date: '2026-12-20' },         // no one to point at
+    { id: 'p4', who: 'Riya', amt: 0, date: '2026-12-20' },      // nothing paid
+    { id: 'p5', who: 'Riya', amt: 1e9, date: '2026-12-20' },    // absurd
+    { id: 'p6', who: 'Riya', amt: 10, date: 'yesterday' },      // no date
+    { id: 'p7', who: 'Riya', eid: 'e2', amt: NaN, date: '2026-12-20' },
+    'junk', null,
+  ] }));
+  assert.deepEqual(d.payments, [
+    { id: 'p1', who: 'Rahul', amt: 500, date: '2026-12-20', ts: 5 },
+    { id: 'p2', who: '', eid: 'e1', amt: -200, date: '2026-12-20', ts: 0 },
+  ]);
+  assert.deepEqual(clean(minimal()).payments, []);
+  assert.deepEqual(clean(minimal({ payments: 'x' })).payments, []);
+  assert.deepEqual(fresh().payments, []);
+});
+
+test('balances: nets entries per person, names any case and trimmed, unnamed friends apart, less payments', () => {
+  const S = state([owed('a', 'Rahul', 600), iOwed('b', ' rahul ', 100.1), owed('c', '', 50), owed('d', '', 70), owed('e', 'Riya', 40, { settled: true })],
+    [{ id: 'p', who: 'RAHUL', amt: 200.2, date: '2026-12-02', ts: 2 }, { id: 'q', who: '', eid: 'c', amt: 20, date: '2026-12-02', ts: 3 }, { id: 'z', who: 'Nobody', amt: 5, date: '2026-12-02', ts: 4 }]);
+  const b = balances(S.entries, S.payments);
+  assert.deepEqual([...b.keys()].sort(), ['?c', '?d', 'rahul']);
+  assert.equal(b.get('rahul').owed, 499.9);
+  assert.equal(b.get('rahul').paid, 200.2);
+  assert.equal(b.get('rahul').net, 299.7);
+  assert.equal(b.get('?c').net, 30);
+  assert.equal(b.get('?d').net, 70);
+  assert.equal(payKey({ who: '', eid: 'c' }), '?c');
+});
+
+test('recordPayment: they pay you part, then the rest settles everything with no paise left over', () => {
+  const S = state([owed('a', 'Rahul', 0.1), owed('b', 'rahul', 0.2), owed('x', 'Riya', 10)]);
+  const r = recordPayment(S, 'rahul', 0.1, '2026-12-31', 9);
+  assert.equal(r.ok, true); assert.equal(r.amt, 0.1); assert.equal(r.left, 0.2); assert.equal(r.settled, false);
+  assert.deepEqual(S.payments.map((p) => [p.who, p.amt, p.date, p.ts]), [['Rahul', 0.1, '2026-12-31', 9]]);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 0.2);
+  const r2_ = recordPayment(S, 'rahul', 0.2, '2026-12-31');
+  assert.equal(r2_.settled, true); assert.equal(r2_.left, 0);
+  assert.equal(S.payments.length, 0);
+  assert.deepEqual(S.entries.map((e) => e.settled), [true, true, false]);
+  assert.equal(balances(S.entries, S.payments).has('rahul'), false);
+});
+
+test('recordPayment: you pay them part when you owe, as a negative amount', () => {
+  const S = state([iOwed('a', 'Sam', 500), owed('b', 'Sam', 100)]);
+  const r = recordPayment(S, 'sam', 150, '2026-12-31');
+  assert.equal(r.amt, -150); assert.equal(r.left, -250);
+  assert.equal(balances(S.entries, S.payments).get('sam').net, -250);
+  assert.equal(recordPayment(S, 'sam', 250, '2026-12-31').settled, true);
+  assert.equal(S.entries.every((e) => e.settled), true);
+});
+
+test('recordPayment: never more than what is left, nothing for zero, nobody or an even balance', () => {
+  const S = state([owed('a', 'Rahul', 1200), owed('b', 'Ann', 100), iOwed('c', 'ann', 100)]);
+  assert.deepEqual(recordPayment(S, 'rahul', 1200.01, '2026-12-31'), { error: 'over', max: 1200 });
+  assert.equal(recordPayment(S, 'rahul', 0, '2026-12-31').error, 'zero');
+  assert.equal(recordPayment(S, 'rahul', -5, '2026-12-31').error, 'zero');
+  assert.equal(recordPayment(S, 'nobody', 5, '2026-12-31').error, 'none');
+  assert.equal(recordPayment(S, 'ann', 5, '2026-12-31').error, 'none');
+  assert.equal(recordPayment(S, 'rahul', 500, '2026-12-31').left, 700);
+  assert.deepEqual(recordPayment(S, 'rahul', 701, '2026-12-31'), { error: 'over', max: 700 });
+  assert.equal(S.payments.length, 1);
+});
+
+test('recordPayment: an unnamed friend is paid against their own entry only', () => {
+  const S = state([owed('u1', '', 300), owed('u2', '', 80)]);
+  recordPayment(S, '?u1', 100, '2026-12-31');
+  assert.deepEqual(S.payments.map((p) => [p.who, p.eid, p.amt]), [['', 'u1', 100]]);
+  const b = balances(S.entries, S.payments);
+  assert.equal(b.get('?u1').net, 200);
+  assert.equal(b.get('?u2').net, 80);
+});
+
+test('settleUp: settles the remainder and absorbs the payments', () => {
+  const S = state([owed('a', 'Rahul', 1200), owed('x', 'Riya', 10)], [{ id: 'p', who: 'Rahul', amt: 500, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'Riya', amt: 3, date: '2026-12-02', ts: 1 }]);
+  assert.equal(settleUp(S, 'rahul'), 700);
+  assert.deepEqual(S.payments.map((p) => p.id), ['q']);
+  assert.deepEqual(S.entries.map((e) => e.settled), [true, false]);
+});
+
+test('reconcile: an edit or delete that leaves payments covering it all settles the person; less leaves them be', () => {
+  // ₹1,200 owed, ₹500 paid, then the bill is edited down so only ₹400 was owed: square, nothing paid past zero
+  const S = state([owed('a', 'Rahul', 400), owed('x', 'Riya', 100)], [{ id: 'p', who: 'Rahul', amt: 500, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'Riya', amt: 30, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(S), ['rahul']);
+  assert.deepEqual(S.payments.map((p) => p.id), ['q']);
+  assert.equal(S.entries[0].settled, true);
+  assert.equal(S.entries[1].settled, false);
+  assert.deepEqual(reconcile(S), []);
+  // exactly covered counts too
+  const E = state([iOwed('a', 'Sam', 250)], [{ id: 'p', who: 'sam', amt: -250, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(E), ['sam']);
+  assert.equal(E.entries[0].settled, true);
+});
+
+test('reconcile: payments for someone with nothing open are dropped, and a balance that flips keeps them', () => {
+  const S = state([owed('a', 'Rahul', 400, { settled: true })], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(S), ['rahul']);
+  assert.deepEqual(S.payments, []);
+  // Rahul paid you ₹100, then you note that you owe him ₹300: you now owe him ₹400
+  const F = state([iOwed('b', 'Rahul', 300)], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(F), []);
+  assert.equal(balances(F.entries, F.payments).get('rahul').net, -400);
+});
+
+test('reconcile: an unnamed friend given a name later takes their payment along', () => {
+  const S = state([owed('u', 'Kabir', 300)], [{ id: 'p', who: '', eid: 'u', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(S), []);
+  assert.deepEqual(S.payments, [{ id: 'p', who: 'Kabir', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.equal(balances(S.entries, S.payments).get('kabir').net, 200);
 });
