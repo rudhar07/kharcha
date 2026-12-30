@@ -157,6 +157,8 @@
     const t = (S.trips || []).filter((x) => !x.closed && x.used > since).sort((a, b) => b.used - a.used)[0];
     return t ? t.id : null;
   }
+  // a one-tap add put on a trip says so, since nothing else on screen shows it
+  const tripNote = (e) => (e.tripId && tripOf(e.tripId) ? ` · 🧳 ${tripOf(e.tripId).name}` : '');
   // unnamed people are never lumped together: each unnamed entry is its own person
   // the nicest spelling of a person's name across entries ("Rahul" over "rahul")
   function displayName(k, fallback) {
@@ -305,7 +307,7 @@
     flash(e.id);
     buzz(15);
     if (sheet) { sheet.done = true; closeSheet(); }
-    commit(snap, `Added ${money(e.share)} · ${f.name}${e.date !== ymd(today0()) ? ` · ${dayLabel(e.date)}` : ''}`);
+    commit(snap, `Added ${money(e.share)} · ${f.name}${e.date !== ymd(today0()) ? ` · ${dayLabel(e.date)}` : ''}${tripNote(e)}`);
   }
   function saveFav(entry, on) {
     const k = favKey(entry.note || catOf(entry.catId).name);
@@ -2226,7 +2228,7 @@
         S.entries.push(copy);
         flash(copy.id);
         const who = copy.owedBy ? displayName(personKey(copy), copy.owedBy) : 'them';
-        commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}${copy.paidAll || copy.iOwe ? ` · new balance with ${who}` : ''}`); break;
+        commit(snap, `Added ${money(src.share)} · ${catOf(src.catId).name}${copy.paidAll || copy.iOwe ? ` · new balance with ${who}` : ''}${tripNote(copy)}`); break;
       }
       case 'remind': {
         const text = remindText(b.dataset.k);
