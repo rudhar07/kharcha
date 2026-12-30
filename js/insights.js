@@ -58,9 +58,9 @@
 
     // Per-day totals and entry counts (up to today).
     // Totals leave out what a repeat adds (rent on the 1st): that's a date, not a weekday or weekend habit.
-    var dayTotal = {}, dayCount = {};
+    var dayTotal = {}, dayCount = {}, logged = {};
     pastEntries.forEach(function (e) {
-      if (!e.recurringId) dayTotal[e.date] = (dayTotal[e.date] || 0) + num(e.share);
+      if (!e.recurringId) { dayTotal[e.date] = (dayTotal[e.date] || 0) + num(e.share); logged[e.date] = true; }
       dayCount[e.date] = (dayCount[e.date] || 0) + 1;
     });
 
@@ -202,9 +202,9 @@
 
     // 5. Logging streak (only meaningful when looking at the current period).
     if (isCurrent) {
-      var s = dayCount[todayKey] ? today : addDays(today, -1);
+      var s = logged[todayKey] ? today : addDays(today, -1); // days you logged yourself, not ones a repeat filled in
       var streak = 0;
-      while (dayCount[fmt(s)]) { streak++; s = addDays(s, -1); }
+      while (logged[fmt(s)]) { streak++; s = addDays(s, -1); }
       if (streak >= 3) {
         add((streak >= 7 ? 28 : 15) + Math.min(streak, 30) / 2, '🔥', streak + '-day logging streak — nice');
       }

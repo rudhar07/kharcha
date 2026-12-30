@@ -436,8 +436,9 @@
   }
 
   // days in a row with at least one entry, up to today (or yesterday if today is still empty)
+  // what a repeat adds by itself (the maid, rent) isn't you logging, so it doesn't keep a streak going
   function logStreak() {
-    const days = new Set(S.entries.map((e) => e.date));
+    const days = new Set(S.entries.filter((e) => !e.recurringId).map((e) => e.date));
     let d = today0();
     if (!days.has(ymd(d))) d = addDays(d, -1);
     let n = 0;
@@ -1661,7 +1662,7 @@
     const t = today0(), td = ymd(t);
     // logging streaks: 7, 14, 30 days and so on, once each time you reach one
     const s = logStreak();
-    if ([7, 14, 30, 50, 100, 200, 365].includes(s) && S.entries.some((e) => e.date === td)) {
+    if ([7, 14, 30, 50, 100, 200, 365].includes(s) && S.entries.some((e) => e.date === td && !e.recurringId)) {
       const key = `streak${s}:${td}`;
       if (!cel.includes(key)) {
         markCel(key);
