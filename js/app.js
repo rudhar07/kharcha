@@ -143,7 +143,8 @@
   function itemRow(e) {
     const c = catOf(e.catId);
     const meta = [];
-    if (e.recurringId) { const r = (S.recurring || []).find((x) => x.id === e.recurringId); meta.push(r && r.freq === 'weekly' ? '🔁 weekly' : '🔁 monthly'); }
+    const rep = e.recurringId && (S.recurring || []).find((x) => x.id === e.recurringId); // a stopped repeat's entries no longer say they repeat
+    if (rep) meta.push(rep.freq === 'weekly' ? '🔁 weekly' : '🔁 monthly');
     if (e.tripId && tripOf(e.tripId)) meta.push(`🧳 ${esc(tripOf(e.tripId).name)}`);
     if (e.custom) meta.push(`${money(e.total)} · custom split`);
     else if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
