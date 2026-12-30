@@ -305,7 +305,7 @@
   // keepStep: the sheet opening next takes over the card's Back step
   function closeVoice(keepStep) {
     voiceSkip = true; stopVoice();
-    if (voiceEl) { const el = voiceEl; voiceEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 250); }
+    if (voiceEl) { const el = voiceEl; voiceEl = null; el.classList.add('out'); setTimeout(() => { el.remove(); reloadIfIdle(); }, 250); }
     if (!keepStep && history.state && history.state.kh === 'voice') { ignorePop = true; history.back(); }
   }
   function handleSaid(text) {
@@ -1445,7 +1445,7 @@
     setBehind(false);
     if (sheetOpener && sheetOpener.isConnected) { try { sheetOpener.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
     sheetOpener = null;
-    setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
+    setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; reloadIfIdle(); } }, 280);
   }
   let ignorePop = false;
   function backToSearch(prev) {
@@ -1796,7 +1796,15 @@
     el.hidden = false;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; }, undoSnap || action ? 5000 : 2600);
+    toastTimer = setTimeout(() => { el.hidden = true; el._undo = null; reloadIfIdle(); }, undoSnap || action ? 5000 : 2600);
+  }
+  // a new version took over while something was open: reload into it once nothing is open, being typed in or offering Undo
+  let updateReady = false;
+  function reloadIfIdle() {
+    const a = document.activeElement;
+    if (!updateReady || sheet || voiceEl || listening || (a && a.matches && a.matches('input, textarea, select')) || !$('#toast').hidden) return;
+    updateReady = false;
+    location.reload();
   }
   function commit(snap, msg) {
     const ok = save(); render(); renderSheetKeep(); toast(ok ? msg : 'Could not save — phone storage may be full', snap);
@@ -2482,13 +2490,14 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-    // a new deploy took over: reload once into it, but never while a sheet is open
+    // a new deploy took over: reload once into it, but never while a sheet is open (it waits for the next quiet moment)
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || reloaded) return;
-      reloaded = true;
-      if (!sheet) location.reload();
+      reloaded = true; updateReady = true;
+      reloadIfIdle();
     });
+    document.addEventListener('visibilitychange', reloadIfIdle);
   }
 })();
