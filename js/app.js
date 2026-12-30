@@ -1018,7 +1018,7 @@
     return recent.reduce((best, e) => (n.get(e.split) > n.get(best) ? e.split : best), recent[0].split); // a tie goes to the newest
   }
   // a new entry's Paid with follows its category's usual way to pay, until you tap Paid with yourself
-  function catMode(d) { if (!d.id && !d.modeTouched && d.catId) d.mode = usualMode(S.entries, d.catId, S.settings.lastMode); }
+  function catMode(d) { if (!d.id && !d.recId && !d.modeTouched && d.catId) d.mode = usualMode(S.entries, d.catId, S.settings.lastMode); }
   function catOrder() {
     // most used in the last 60 days first, then your own order
     const from = ymd(addDays(today0(), -60));
