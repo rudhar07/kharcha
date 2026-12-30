@@ -822,7 +822,7 @@
       <div class="card" style="padding:10px 12px">
         ${cats.map((c) => `<div class="cat-edit">
           <input class="txt emo" value="${esc(c.emoji)}" data-cat-emoji="${c.id}" aria-label="Emoji for ${esc(c.name)}">
-          <input class="txt" value="${esc(c.name)}" data-cat-name="${c.id}" maxlength="24" aria-label="Name">
+          <input class="txt" value="${esc(c.name)}" data-cat-name="${c.id}" maxlength="24" aria-label="Category name">
           <button class="x" data-act="cat-del" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">×</button>
         </div>`).join('')}
         <button class="btn full small" data-act="cat-add" style="margin-top:8px">+ Add category</button>
@@ -832,7 +832,7 @@
 
       ${(S.recurring || []).length ? `<h3>Repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
         const c = catOf(r.catId);
-        return `<div class="rec-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every ${DOW[parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating">×</button></div>`;
+        return `<div class="rec-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every ${DOW[parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
       }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
       <h3>Saving goals</h3>
