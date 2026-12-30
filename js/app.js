@@ -817,6 +817,7 @@
         </div>`).join('')}
         <button class="btn full small" data-act="cat-add" style="margin-top:8px">+ Add category</button>
         <p class="hint">Tap an emoji to change it. Removing a category keeps your past entries.</p>
+        ${S.categories.some((c) => c.archived) ? `<p class="hint" style="margin-bottom:6px">Removed, with their entries kept. Tap one to bring it back:</p><div class="chips">${S.categories.filter((c) => c.archived).map((c) => `<button class="chip" data-act="cat-restore" data-id="${c.id}" aria-label="Bring back ${esc(c.name)}" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↩ ${esc(c.emoji)} ${esc(c.name)}</button>`).join('')}</div>` : ''}
       </div>
 
       ${(S.recurring || []).length ? `<h3>Repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
@@ -2160,6 +2161,13 @@
         if (used) S.categories.find((c) => c.id === id).archived = true;
         else { S.categories = S.categories.filter((c) => c.id !== id); S.favs = (S.favs || []).filter((f) => f.catId !== id); }
         commit(snap, `Removed ${name}`); break;
+      }
+      case 'cat-restore': {
+        const snap = JSON.stringify(S);
+        const c = S.categories.find((x) => x.id === b.dataset.id);
+        if (!c) break;
+        delete c.archived;
+        commit(snap, `${c.name} is back`); break;
       }
       case 'csv':
         if (!S.entries.length) { toast('Nothing to export yet'); break; }
