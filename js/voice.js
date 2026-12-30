@@ -163,6 +163,7 @@
       .filter(Boolean);
   }
 
+  var UNITS = { hour: 1, hours: 1, hr: 1, hrs: 1, min: 1, mins: 1, minute: 1, minutes: 1, day: 1, days: 1, night: 1, nights: 1, week: 1, weeks: 1, month: 1, months: 1, year: 1, years: 1, kg: 1, kgs: 1, kilo: 1, kilos: 1, litre: 1, litres: 1, liter: 1, liters: 1, tickets: 1, ticket: 1, plates: 1, plate: 1, pieces: 1, piece: 1, items: 1, dozen: 1, ghante: 1, ghanta: 1, din: 1, raat: 1, mahine: 1, mahina: 1 };
   var SPLIT_JOIN = { by: 1, between: 1, in: 1, into: 1, among: 1 };
 
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
@@ -203,6 +204,7 @@
         }
       } else if (t === 'for') {
         n = countAt(toks, i + 1, blocked);
+        if (n != null && UNITS[toks[i + 2]]) n = null; // "hotel 6000 for 2 nights" is not a split
         if (n != null) {
           used = [i, i + 1];
           if (PEOPLE[toks[i + 2]]) used.push(i + 2);
