@@ -1777,8 +1777,8 @@
     const el = $('#toast');
     if (!el._undo) return;
     S = JSON.parse(el._undo);
+    el.hidden = true; el._undo = null; // before saving, so a 'Could not save' message stays on screen
     save(); applyTheme(); render(); renderSheetKeep();
-    el.hidden = true; el._undo = null;
     if ($('#party')) $('#party').click(); // the goal you just undid is no longer reached
   }
 
