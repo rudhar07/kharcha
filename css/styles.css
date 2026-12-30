@@ -276,7 +276,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .vh { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .date-row { justify-content: center; margin-top: 16px; }
 .date-row .chip { height: 36px; padding: 0 13px; font-size: 14px; }
-.h1-date { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; padding: 2px 0; text-align: left; }
+.h1-date { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; padding: 11px 0; margin: -9px 0; text-align: left; } /* a thumb-sized target without moving the line */
 .h1-date span { color: var(--accent-ink); font-weight: 600; }
 .top h1 { position: relative; }
 
