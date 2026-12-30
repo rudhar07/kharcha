@@ -1124,7 +1124,7 @@
     if (d.step === 2) {
       return `
         <div class="sh-top">
-          <button class="icon-btn" data-act="step" data-step="1" aria-label="Back">${ICON.back}</button>
+          <span class="sh-lead"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><button class="icon-btn" data-act="step" data-step="1" aria-label="Back">${ICON.back}</button></span>
           <h2>${title}</h2>
           ${dateChip(d)}
         </div>
@@ -1161,7 +1161,7 @@
         </div>`}`;
     return `
       <div class="sh-top">
-        <button class="icon-btn" data-act="${d.id ? 'close' : 'step'}" data-step="2" aria-label="${d.id ? 'Close' : 'Back'}">${d.id ? ICON.close : ICON.back}</button>
+        <span class="sh-lead"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>${d.id ? '' : `<button class="icon-btn" data-act="step" data-step="2" aria-label="Back">${ICON.back}</button>`}</span>
         <h2>${title}</h2>
         ${dateChip(d)}
       </div>

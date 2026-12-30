@@ -270,6 +270,11 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 #sheet[hidden] { display: none; }
 .sh-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; min-height: 60px; max-width: 520px; width: 100%; margin: 0 auto; }
 .sh-top h2 { font-size: 17px; font-weight: 700; }
+/* Close stays top-left on every step of an entry, with Back beside it; on a narrow phone the title gives way before the date */
+.sh-lead { display: flex; flex-shrink: 0; }
+.sh-lead .icon-btn + .icon-btn { margin-left: -6px; }
+.sh-lead + h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.sh-top .date-chip { flex-shrink: 0; }
 .sh-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 18px; max-width: 520px; width: 100%; margin: 0 auto; }
 .sh-foot { padding: 10px 18px calc(var(--safe-b) + 14px); max-width: 520px; width: 100%; margin: 0 auto; }
 .date-chip { height: 36px; padding: 0 12px; border-radius: 99px; background: var(--press); font-size: 14px; font-weight: 600; position: relative; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; }
