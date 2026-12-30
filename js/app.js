@@ -1976,7 +1976,8 @@
     if (voiceEl) { closeVoice(); if (sheet || ui.tab === 'stats') history.pushState({ kh: sheet ? 'sheet' : 'tab' }, ''); return; }
     if (sheet && sheet.backTo) { backToSearch(sheet.backTo); history.pushState({ kh: 'sheet' }, ''); return; }
     if (sheet) { hideSheet(); return; }
-    if (ui.tab === 'settings') { ui.tab = ui.prevTab; eraseArmed = false; render(); window.scrollTo(0, 0); return; }
+    // back off Settings onto whatever its step sits on: Stats has its own step, Home doesn't
+    if (ui.tab === 'settings') { ui.tab = history.state && history.state.kh === 'tab' ? 'stats' : 'home'; eraseArmed = false; render(); window.scrollTo(0, 0); return; }
     if (ui.tab === 'stats') { ui.tab = 'home'; ui.enter = true; render(); window.scrollTo(0, 0); }
   });
 
