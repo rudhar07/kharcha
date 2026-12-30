@@ -478,7 +478,8 @@
     const rep = repeats();
     const quick = rep.length ? `<h3>Add again · one tap</h3><div class="chips quick">${rep.map((e) => {
       const c = catOf(e.catId);
-      return `<button class="chip" data-act="repeat" data-id="${e.id}">${esc(c.emoji)} <span class="num">${money(e.total)}${e.custom ? ` · ${money(e.share)}` : e.split > 1 ? ` ÷ ${e.split}` : ''}</span></button>`;
+      const amt = `${money(e.total)}${e.custom ? ` · ${money(e.share)}` : e.split > 1 ? ` ÷ ${e.split}` : ''}`;
+      return `<button class="chip" data-act="repeat" data-id="${e.id}" aria-label="Add ${esc(c.name)} ${amt} again">${esc(c.emoji)} <span class="num">${amt}</span></button>`;
     }).join('')}</div>` : '';
 
     // last 14 days, grouped by day
