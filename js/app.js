@@ -1752,7 +1752,7 @@
       || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
     toast('Making your recap…');
     try {
-      const blob = await window.KharchaRecap.image({ month: p.label, total: money(Math.round(total)), compare, stats, cats, theme: dark ? 'dark' : 'light' });
+      const blob = await window.KharchaRecap.image({ month: p.label, total: money(Math.round(total)), compare, stats, cats, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange });
       const name = `kharcha-${p.from.slice(0, 7)}.png`;
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {

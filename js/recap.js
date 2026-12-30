@@ -5,18 +5,18 @@
   var W = 1080;
   var H = 1350;
   var PAD = 88;
-  var ACCENT = '#E4572E';
+  var ACCENT = '#E4572E'; // set per image from opts.accent
   var FONT = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
   var THEMES = {
     dark: {
       bg: '#17160F', card: '#211F19', text: '#F6F4EF', muted: '#9D988D', line: '#2D2B27',
-      paper: '#F6F4EF', down: '#6FCF97', up: '#FF8A6B', glow: 'rgba(228,87,46,0.16)'
+      paper: '#F6F4EF', down: '#6FCF97', up: '#FF8A6B', glowA: 0.16
     },
     light: {
       bg: '#F6F4EF', card: '#FFFFFF', text: '#17160F', muted: '#7A766C', line: '#E6E2D8',
-      paper: '#17160F', down: '#2F7D52', up: '#C8361C', glow: 'rgba(228,87,46,0.10)'
+      paper: '#17160F', down: '#2F7D52', up: '#C8361C', glowA: 0.10
     }
   };
 
@@ -26,6 +26,11 @@
 
   function str(v) {
     return v == null ? '' : String(v);
+  }
+
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
   // Shrink the font until text fits maxW (returns the size used).
@@ -92,8 +97,8 @@
     ctx.fillStyle = t.bg;
     ctx.fillRect(0, 0, W, H);
     var g = ctx.createRadialGradient(W - 40, 40, 0, W - 40, 40, 620);
-    g.addColorStop(0, t.glow);
-    g.addColorStop(1, 'rgba(228,87,46,0)');
+    g.addColorStop(0, rgba(ACCENT, t.glowA));
+    g.addColorStop(1, rgba(ACCENT, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
@@ -271,6 +276,7 @@
   function image(opts) {
     var o = opts || {};
     var t = THEMES[o.theme === 'light' ? 'light' : 'dark'];
+    ACCENT = /^#[0-9a-f]{6}$/i.test(str(o.accent)) ? o.accent : '#E4572E';
     var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function () {}) : Promise.resolve();
     return ready.then(function () {
       var canvas = document.createElement('canvas');
