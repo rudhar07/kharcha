@@ -1398,12 +1398,21 @@
   /* ----- search ----- */
   // café matches cafe and CAFE: case and accents don't matter
   const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // each entry's searchable text, built once per search instead of on every letter typed
+  let hayCache = null;
   function searchResults(q) {
     const terms = fold(q).split(/\s+/).filter(Boolean);
+    const td = ymd(today0());
+    if (!hayCache || hayCache.day !== td || hayCache.cur !== CUR) hayCache = { day: td, cur: CUR, m: new WeakMap() };
+    const hays = hayCache.m;
     if (!terms.length) return `<div class="empty"><div class="e">🔍</div><b>Find any kharcha</b>Search by description, category, a friend's name or an amount, like "biryani", "Rahul" or "197".</div>`;
     const hits = sorted(S.entries.filter((e) => {
-      const c = catOf(e.catId);
-      const hay = fold([e.note, c.emoji, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
+      let hay = hays.get(e);
+      if (hay === undefined) {
+        const c = catOf(e.catId);
+        hay = fold([e.note, c.emoji, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
+        hays.set(e, hay);
+      }
       return terms.every((t) => hay.includes(t));
     }));
     if (!hits.length) return S.entries.length ? `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>` : `<div class="empty"><b>Nothing to search yet</b>Expenses you add will show up here.</div>`;
@@ -2076,7 +2085,7 @@
       case 'jump-lastweek': ui.statsMode = 'week'; ui.statsOffset = -1; ui.drillFrom = null; goTab('stats'); break;
       case 'jump': ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; goTab('stats'); break;
       case 'collect': sheet = { type: 'collect' }; showSheet(); break;
-      case 'search': { sheet = { type: 'search', q: '' }; showSheet(); const i = $('#kh-search'); if (i) i.focus(); break; }
+      case 'search': { hayCache = null; sheet = { type: 'search', q: '' }; showSheet(); const i = $('#kh-search'); if (i) i.focus(); break; }
       case 'edit': {
         const e = S.entries.find((x) => x.id === b.dataset.id);
         if (!e) break;
