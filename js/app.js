@@ -97,6 +97,14 @@
   const CAT_COLORS = ['#E4572E', '#2F9E6B', '#3B7BE8', '#8A5CDB', '#D6407A', '#D99A1E', '#17A2B8', '#7A8B2E', '#B8562E', '#5B6CE0', '#C2410C', '#0F9488'];
   function catColor(c) { const i = S.categories.findIndex((x) => x.id === c.id); return CAT_COLORS[(i < 0 ? 0 : i) % CAT_COLORS.length]; }
   const tripOf = (id) => (S.trips || []).find((t) => t.id === id);
+  // a name typed again for a trip that's still open picks that trip instead of making a second one
+  function tripNamed(name) {
+    const k = name.toLowerCase(), same = (S.trips || []).find((t) => !t.closed && t.name.toLowerCase() === k);
+    if (same) return same;
+    const t = { id: uid(), name, ts: Date.now() };
+    S.trips = S.trips || []; S.trips.push(t);
+    return t;
+  }
   // keep tagging the trip you used in the last 3 days, so a Goa trip needs one tap to start
   function activeTripId() {
     const since = Date.now() - 3 * 864e5;
@@ -1492,7 +1500,7 @@
     // a new trip name typed but not yet added with its Add button still tags this entry
     const tn = d.newTrip && $('#kh-trip-name') ? $('#kh-trip-name').value.trim().slice(0, 30) : '';
     const snap = JSON.stringify(S); // taken before the trip below, so Undo removes that new trip too
-    if (tn) { const t = { id: uid(), name: tn, ts: Date.now() }; S.trips = S.trips || []; S.trips.push(t); d.tripId = t.id; d.newTrip = false; }
+    if (tn) { d.tripId = tripNamed(tn).id; d.newTrip = false; }
     const orig = d.id && S.entries.find((e) => e.id === d.id);
     const origPayer = orig ? (orig.paidAll ? 'me' : orig.iOwe ? 'friend' : 'each') : 'each';
     const entry = {
@@ -2009,11 +2017,7 @@
       case 'trip-create': {
         const i = $('#kh-trip-name');
         const name = i ? i.value.trim().slice(0, 30) : '';
-        if (name) {
-          const t = { id: uid(), name, ts: Date.now() };
-          S.trips = S.trips || []; S.trips.push(t); save();
-          d.tripId = t.id;
-        }
+        if (name) { d.tripId = tripNamed(name).id; save(); }
         d.newTrip = false; sheet.keepScroll = true; renderSheet(); break;
       }
       case 'trip-open': ui.tripId = b.dataset.id; render(); window.scrollTo(0, 0); break;
