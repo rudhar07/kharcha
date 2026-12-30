@@ -169,12 +169,14 @@
     });
 
     // No-spend days: elapsed days from the first entry of the year with nothing logged.
+    // Today only counts once something is logged; the day isn't over yet (like the Stats insights).
     var firstN = dayNum(days[0]);
+    var nsEnd = lastN === todayN && !byDay[todayStr] ? lastN - 1 : lastN;
     var noSpendDays = 0;
-    if (firstN <= lastN) {
+    if (firstN <= nsEnd) {
       var logged = 0;
-      days.forEach(function (d) { var n = dayNum(d); if (n >= firstN && n <= lastN) logged++; });
-      noSpendDays = (lastN - firstN + 1) - logged;
+      days.forEach(function (d) { var n = dayNum(d); if (n >= firstN && n <= nsEnd) logged++; });
+      noSpendDays = (nsEnd - firstN + 1) - logged;
     }
 
     return {
