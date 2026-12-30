@@ -773,7 +773,7 @@
       <div class="seg stats-seg" role="tablist">
         ${STATS_TABS.map(([m, l]) => `<button class="${m === mode ? 'on' : ''}" role="tab" aria-selected="${m === mode}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}
       </div>
-      ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
+      ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label.replace(/^(This|Last) /, (w) => w.toLowerCase())}</button>` : ''}
       ${mode === 'range' ? rangePicker() : `<div class="pnav">
         <button class="icon-btn" data-act="sprev" aria-label="Previous ${unit}">${ICON.left}</button>
         <b>${p.label}</b>
