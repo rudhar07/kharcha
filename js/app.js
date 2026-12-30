@@ -501,7 +501,7 @@
 
     return `
       <div class="top">
-        <h1><span class="brand-row">${MARK}Kharcha</span><button class="h1-date" data-act="home-date" aria-label="Add for another date">${DOW[t.getDay()]}, ${shortDate(t)} <span>· add for a past day</span></button><input type="date" id="kh-home-date" class="vh" max="${td}" tabindex="-1" aria-hidden="true"></h1>
+        <h1><span class="brand-row">${MARK}Kharcha</span><button class="h1-date" data-act="home-date">${DOW[t.getDay()]}, ${shortDate(t)} <span>· add for a past day</span></button><input type="date" id="kh-home-date" class="vh" max="${td}" tabindex="-1" aria-hidden="true"></h1>
         <span class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ICON.search}</button><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></span>
       </div>
       <div class="stack">
