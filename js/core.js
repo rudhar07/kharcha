@@ -51,14 +51,28 @@
     const num = (x) => typeof x === 'number' && Number.isFinite(x);
     const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
-    const categories = d.categories.filter((c) => c && idOk(c.id)).map((c) => {
+    // the same id twice (a hand-merged file): an exact copy goes, a different item keeps its data under a new id,
+    // except categories and trips, which other items point at by id, so the first one wins
+    const uniq = (list, renew) => {
+      const seen = new Map();
+      return list.filter((x) => {
+        const k = JSON.stringify(x), was = seen.get(x.id);
+        if (!was) { seen.set(x.id, new Set([k])); return true; }
+        if (!renew || was.has(k)) return false;
+        was.add(k);
+        let id; do id = uid(); while (seen.has(id));
+        x.id = id; seen.set(id, new Set([k]));
+        return true;
+      });
+    };
+    const categories = uniq(d.categories.filter((c) => c && idOk(c.id)).map((c) => {
       const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
       if (num(c.budget) && Math.round(c.budget) > 0 && Math.round(c.budget) < 1e8) out.budget = Math.round(c.budget);
       if (c.archived) out.archived = true;
       return out;
-    });
+    }), false);
     if (!categories.some((c) => !c.archived)) return null;
-    const entries = d.entries
+    const entries = uniq(d.entries
       .filter((e) => e && idOk(e.id) && idOk(e.catId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
       .map((e) => {
         const total = r2(e.total);
@@ -79,8 +93,8 @@
           if (custom === 'shares' && Array.isArray(e.parts) && splitOk(e.parts[0]) && splitOk(e.parts[1])) out.parts = [e.parts[0], e.parts[1]];
         }
         return out;
-      });
-    const recurring = (Array.isArray(d.recurring) ? d.recurring : [])
+      }), true);
+    const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : [])
       .filter((r) => r && idOk(r.id) && idOk(r.catId) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
@@ -93,12 +107,12 @@
         if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
         if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
         return out;
-      });
-    const trips = (Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
-      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; });
+      }), true);
+    const trips = uniq((Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
+      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; }), false);
     const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
-    const goals = (Array.isArray(d.goals) ? d.goals : [])
-      .filter((g) => g && idOk(g.id) && num(g.target) && Math.round(g.target) > 0 && Math.round(g.target) < 1e8).slice(0, 30)
+    const goals = uniq((Array.isArray(d.goals) ? d.goals : [])
+      .filter((g) => g && idOk(g.id) && num(g.target) && Math.round(g.target) > 0 && Math.round(g.target) < 1e8)
       .map((g) => {
         const out = {
           id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
@@ -109,15 +123,15 @@
         if (dateOk(g.by)) out.by = g.by;
         if (num(g.done)) out.done = g.done;
         return out;
-      });
-    const favs = (Array.isArray(d.favs) ? d.favs : [])
-      .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total).slice(0, 20)
+      }), true).slice(0, 30);
+    const favs = uniq((Array.isArray(d.favs) ? d.favs : [])
+      .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total)
       .map((f) => {
         const out = { id: f.id, name: str(f.name, 140).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
         if (f.custom === 'exact' || f.custom === 'shares') out.custom = f.custom;
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
-      });
+      }), true).slice(0, 20);
     const st = d.settings;
     return {
       v: 1, entries, categories, recurring, trips, goals, favs,

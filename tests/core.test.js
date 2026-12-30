@@ -437,3 +437,23 @@ test('clean: drops budgets too big to show (1e8 and up), like entries', () => {
   assert.equal(clean(d).settings.budget, 99999999);
   assert.equal(clean(d).categories[0].budget, 5000);
 });
+
+/* ---------------- clean(): hand-merged or older files ---------------- */
+test('clean: the same id twice keeps both items, drops exact copies, first category and trip win', () => {
+  const e = { id: 'e', catId: 'c', date: '2026-12-01', total: 10, split: 1 };
+  const g = { id: 'g', target: 100, log: [] };
+  const out = clean(minimal({
+    categories: [{ id: 'c', name: 'Food' }, { id: 'c', name: 'Copy' }],
+    trips: [{ id: 't', name: 'Goa' }, { id: 't', name: 'Copy' }],
+    entries: [e, { ...e }, { ...e, total: 20 }, { ...e, total: 20 }],
+    goals: [g, { ...g, name: 'Bike' }],
+  }));
+  assert.deepEqual(out.categories.map((c) => c.name), ['Food']);
+  assert.deepEqual(out.trips.map((t) => t.name), ['Goa']);
+  assert.deepEqual(out.entries.map((x) => x.total), [10, 20]);
+  assert.equal(out.entries[0].id, 'e');
+  assert.notEqual(out.entries[1].id, 'e');
+  assert.deepEqual(out.goals.map((x) => x.name), ['My goal', 'Bike']);
+  assert.notEqual(out.goals[1].id, 'g');
+  assert.deepEqual(clean(out), out);
+});
