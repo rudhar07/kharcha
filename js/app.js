@@ -1352,7 +1352,7 @@
     if (!terms.length) return `<div class="empty"><div class="e">🔍</div><b>Find any kharcha</b>Search by description, category, a friend's name or an amount, like "biryani", "Rahul" or "197".</div>`;
     const hits = sorted(S.entries.filter((e) => {
       const c = catOf(e.catId);
-      const hay = fold([e.note, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
+      const hay = fold([e.note, c.emoji, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
       return terms.every((t) => hay.includes(t));
     }));
     if (!hits.length) return S.entries.length ? `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>` : `<div class="empty"><b>Nothing to search yet</b>Expenses you add will show up here.</div>`;
