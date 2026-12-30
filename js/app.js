@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, CURRENCIES } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -402,7 +402,7 @@
     d.custom = null; d.exactStr = '';
     if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
     if (r.note) d.note = r.note;
-    if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = usualSplit(r.catId); }
+    if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = usualSplit(r.catId); catMode(d); }
     d.step = r.catId ? 3 : 2;
     renderSheet();
     toast(`Heard "${heard}"`);
@@ -1017,6 +1017,8 @@
     recent.forEach((e) => n.set(e.split, (n.get(e.split) || 0) + 1));
     return recent.reduce((best, e) => (n.get(e.split) > n.get(best) ? e.split : best), recent[0].split); // a tie goes to the newest
   }
+  // a new entry's Paid with follows its category's usual way to pay, until you tap Paid with yourself
+  function catMode(d) { if (!d.id && !d.modeTouched && d.catId) d.mode = usualMode(S.entries, d.catId, S.settings.lastMode); }
   function catOrder() {
     // most used in the last 60 days first, then your own order
     const from = ymd(addDays(today0(), -60));
@@ -1089,7 +1091,7 @@
     if (!sheet || !sheet.d) return;
     sheet.d.amountStr = String(r.amount);
     if (r.note && !sheet.d.note) sheet.d.note = r.note;
-    if (!sheet.d.catId) { const g = guessCat(sheet.d.note); if (g) { sheet.d.catId = g; sheet.d.catGuess = true; } }
+    if (!sheet.d.catId) { const g = guessCat(sheet.d.note); if (g) { sheet.d.catId = g; sheet.d.catGuess = true; catMode(sheet.d); } }
     renderSheet();
     toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from the message`);
   }
@@ -2139,6 +2141,7 @@
         const changed = d.catId !== b.dataset.id || d.catGuess; // a guessed category still brings its usual split
         d.catId = b.dataset.id; d.catGuess = false;
         if (!d.id && changed && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId);
+        if (changed) catMode(d);
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
@@ -2150,14 +2153,14 @@
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
       case 'fav-add': if (tappedTwice(`f${favKey((favList().find((x) => x.id === b.dataset.id) || {}).name)}`)) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
-      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId); sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
+      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId); catMode(d); sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
         if (i) i.value = d.note;
         sheet.keepScroll = true; renderSheet(); break;
       }
-      case 'mode': d.mode = b.dataset.mode; sheet.keepScroll = true; renderSheet(); break;
+      case 'mode': d.mode = b.dataset.mode; d.modeTouched = true; sheet.keepScroll = true; renderSheet(); break;
       case 'trip-pick': d.tripId = d.tripId === b.dataset.id ? null : b.dataset.id; sheet.keepScroll = true; renderSheet(); break;
       case 'trip-new': d.newTrip = true; sheet.keepScroll = true; renderSheet(); { const i = $('#kh-trip-name'); if (i) i.focus(); } break;
       case 'trip-create': {
@@ -2593,7 +2596,7 @@
       sheet.d.amountStr = String(r.amount);
       if (r.note) sheet.d.note = r.note;
       const g = guessCat(sheet.d.note);
-      if (g) { sheet.d.catId = g; sheet.d.catGuess = true; }
+      if (g) { sheet.d.catId = g; sheet.d.catGuess = true; catMode(sheet.d); }
       renderSheet();
       toast(`Got ${money(r.amount)}${r.note ? ` · ${r.note}` : ''} from what you shared`);
     } else toast('No amount found in what you shared');
