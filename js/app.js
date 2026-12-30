@@ -1987,7 +1987,7 @@
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
       case 'fav-add': if (tappedTwice()) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
-      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
+      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
