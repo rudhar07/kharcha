@@ -1115,7 +1115,8 @@
     const shared = isShared(d, total, share);
     const splitBtn = (n) => `<button class="${!d.custom && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(r2(total / n))}</small></button>`;
     const more = !d.custom && d.split >= 6;
-    const names = [...new Set(S.entries.map((e) => (e.owedBy || '').trim()).filter(Boolean))];
+    // each friend once ("Aman", not also "aman"), the ones you split with lately first
+    const names = [...new Set(sorted(S.entries).filter((e) => (e.owedBy || '').trim()).map(personKey))].map((k) => displayName(k, k));
     const customPanel = !d.custom ? '' : `<div class="card custom-box">
         <div class="seg">${[['exact', 'My exact share'], ['shares', 'By shares']].map(([k, l]) => `<button class="${d.custom === k ? 'on' : ''}" data-act="cmode" data-mode="${k}">${l}</button>`).join('')}</div>
         ${d.custom === 'exact'
