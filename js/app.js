@@ -45,7 +45,18 @@
   let rawAtRisk = null; // unreadable saved data that couldn't be set aside: it is never saved over
   let S = (() => {
     let raw = null;
-    try { raw = localStorage.getItem(KEY); const d = clean(JSON.parse(raw)); if (d) return d; } catch (e) { /* fall through */ }
+    try {
+      raw = localStorage.getItem(KEY);
+      const j = JSON.parse(raw), d = clean(j);
+      if (d) {
+        // readable, but some items in it couldn't be kept: a copy of it as it was is set aside before the first save
+        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
+        if (fewer) {
+          try { if (!Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw)) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ }
+        }
+        return d;
+      }
+    } catch (e) { /* fall through */ }
     // saved data that can't be read is kept aside, never overwritten, so it can still be rescued
     // one copy is enough: reopening the app before anything new is saved must not fill the phone with copies
     if (raw) {
