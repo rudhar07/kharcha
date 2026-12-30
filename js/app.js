@@ -12,6 +12,8 @@
     // the minus goes before the symbol (−₹50, not ₹-50), and a rounding leftover like -0 is just ₹0
     return (n < 0 ? '−' : '') + CUR.sym + Math.abs(n).toLocaleString(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
   };
+  // totals and summaries: whole units from 100 up, but a $0.40 coffee stays $0.40 instead of $0
+  const moneyR = (n) => money(Math.abs(n) >= 100 ? Math.round(n) : n);
 
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -470,8 +472,8 @@
         const pct = prev ? Math.round(((last - prev) / prev) * 100) : null;
         weekly = `<button class="card weekly" data-act="jump-lastweek">
           <span class="label">Last week</span>
-          <span class="mid num" style="display:block">${money(Math.round(last))}</span>
-          <span class="sub" style="display:block;margin:0">${pct === null ? (S.entries.some((e) => e.date < ymd(lw)) ? 'Nothing the week before' : 'Your first full week') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${money(Math.round(topV))}</span>
+          <span class="mid num" style="display:block">${moneyR(last)}</span>
+          <span class="sub" style="display:block;margin:0">${pct === null ? (S.entries.some((e) => e.date < ymd(lw)) ? 'Nothing the week before' : 'Your first full week') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${moneyR(topV)}</span>
         </button>`;
       }
     }
@@ -622,7 +624,7 @@
     if (!max) return '';
     const avg = months.filter((m) => m.v).reduce((a, m) => a + m.v, 0) / months.filter((m) => m.v).length;
     return `<h3>Last 12 months</h3><div class="card">
-      <div class="chart-top"><span>Average ${money(Math.round(avg))} a month</span><span class="num">Peak ${money(Math.round(max))}</span></div>
+      <div class="chart-top"><span>Average ${moneyR(avg)} a month</span><span class="num">Peak ${moneyR(max)}</span></div>
       <div class="chart year">${months.map((m, i) => `<button class="b ${m.v ? '' : 'zero'} ${m.o === off ? 'today' : ''}" data-act="goto-month" data-o="${m.o}" aria-label="${m.full}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / max) * 100)}%;--i:${i}"></span><i>${m.label}</i></button>`).join('')}</div>
     </div>`;
   }
@@ -685,7 +687,7 @@
       ? `${n} ${n === 1 ? 'entry' : 'entries'}`
       : `${money(p.elapsed ? total / p.elapsed : 0)} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
     // month-end projection from the pace so far
-    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${money(Math.round((total / p.elapsed) * p.days))}</b> by ${shortDate(addDays(p.end, -1))}`;
+    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${moneyR((total / p.elapsed) * p.days)}</b> by ${shortDate(addDays(p.end, -1))}`;
 
     // daily bars
     let chart = '';
@@ -1263,7 +1265,7 @@
       acc += len;
       return out;
     }).join('');
-    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="${esc(`Total ${money(Math.round(total))}: ${segs.map((s) => `${s.l} ${Math.round((s.v / total) * 100)}%`).join(', ')}`)}">${arcs}<text x="60" y="57" text-anchor="middle" class="d-l">Total</text><text x="60" y="74" text-anchor="middle" class="d-v ${money(Math.round(total)).length > 10 ? 'xxlong' : money(Math.round(total)).length > 9 ? 'xlong' : money(Math.round(total)).length > 7 ? 'long' : ''}">${esc(money(Math.round(total)))}</text></svg>
+    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="${esc(`Total ${moneyR(total)}: ${segs.map((s) => `${s.l} ${Math.round((s.v / total) * 100)}%`).join(', ')}`)}">${arcs}<text x="60" y="57" text-anchor="middle" class="d-l">Total</text><text x="60" y="74" text-anchor="middle" class="d-v ${moneyR(total).length > 10 ? 'xxlong' : moneyR(total).length > 9 ? 'xlong' : moneyR(total).length > 7 ? 'long' : ''}">${esc(moneyR(total))}</text></svg>
       <div class="d-legend" aria-hidden="true">${segs.map((s) => `<span><i style="background:${s.c}"></i><span class="d-n">${esc(s.l)}</span> <b>${Math.round((s.v / total) * 100)}%</b></span>`).join('')}</div></div>`;
   }
 
@@ -1285,9 +1287,9 @@
     return `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${esc(c.emoji)} ${esc(c.name)}</h2><span style="width:44px"></span></div>
       <div class="sh-body">
         <div class="card hero"><div class="label">${esc(p.label)}</div><div class="big num fit" style="--len:${money(tot).length}">${money(tot)}</div>
-          <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${money(Math.round(avg))} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
+          <div class="sub">${es.length} ${es.length === 1 ? 'entry' : 'entries'}${avg ? ` · about ${moneyR(avg)} a month` : ''}${c.budget ? ` · budget ${money(c.budget)}` : ''}</div>
           ${trend !== null ? `<div class="cmp ${trend > 0 ? 'up' : trend < 0 ? 'down' : 'flat'}">${trend > 0 ? '↑' : trend < 0 ? '↓' : '='} ${Math.abs(trend)}% vs ${months[0].label}</div>` : ''}</div>
-        <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">${used.length ? `Peak ${money(Math.round(mx))}` : ''}</span></div>
+        <div class="card" style="margin-top:10px"><div class="chart-top"><span>Last 6 months</span><span class="num">${used.length ? `Peak ${moneyR(mx)}` : ''}</span></div>
           <div class="chart year">${months.map((m, i) => `<div class="b ${m.v ? '' : 'zero'} ${i === 5 ? 'today' : ''}" role="img" aria-label="${m.full}: ${money(m.v)}"><span style="height:${Math.max(2, (m.v / mx) * 100)}%;--i:${i}"></span><i>${m.label}</i></div>`).join('')}</div></div>
         ${es.length ? `<h3>Entries · ${esc(p.label)}</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
         <div style="height:24px"></div></div>`;
@@ -1297,16 +1299,16 @@
   function reviewTiles(R) {
     const t = [];
     const sd = (s) => shortDate(parseYmd(s));
-    if (R.biggestDay) t.push({ i: '📅', l: 'Biggest day', v: money(Math.round(R.biggestDay.amount)), s: sd(R.biggestDay.date) });
+    if (R.biggestDay) t.push({ i: '📅', l: 'Biggest day', v: moneyR(R.biggestDay.amount), s: sd(R.biggestDay.date) });
     if (R.longestStreak && R.longestStreak.days > 1) t.push({ i: '🔥', l: 'Longest streak', v: `${R.longestStreak.days} days`, s: `${sd(R.longestStreak.from)} – ${sd(R.longestStreak.to)}` });
     if (R.topFriend) t.push({ i: '🤝', l: 'Top split buddy', v: R.topFriend.name, s: `${R.topFriend.count} split${R.topFriend.count === 1 ? '' : 's'}` });
-    if (R.topPlace) t.push({ i: '📍', l: 'Most repeated', v: R.topPlace.note, s: `${R.topPlace.count} times · ${money(Math.round(R.topPlace.amount))}` });
-    if (R.bestMonth) t.push({ i: '📈', l: 'Biggest month', v: MONTH[R.bestMonth.index], s: money(Math.round(R.bestMonth.amount)) });
-    if (R.quietestMonth && R.bestMonth && R.quietestMonth.index !== R.bestMonth.index) t.push({ i: '🌿', l: 'Quietest month', v: MONTH[R.quietestMonth.index], s: money(Math.round(R.quietestMonth.amount)) });
-    if (R.busiestWeekday) t.push({ i: '🗓️', l: 'Spendiest weekday', v: R.busiestWeekday.label, s: money(Math.round(R.busiestWeekday.amount)) });
-    if (R.biggestEntry) t.push({ i: '💸', l: 'Biggest single spend', v: money(Math.round(R.biggestEntry.share)), s: R.biggestEntry.note || catOf(R.biggestEntry.catId).name });
+    if (R.topPlace) t.push({ i: '📍', l: 'Most repeated', v: R.topPlace.note, s: `${R.topPlace.count} times · ${moneyR(R.topPlace.amount)}` });
+    if (R.bestMonth) t.push({ i: '📈', l: 'Biggest month', v: MONTH[R.bestMonth.index], s: moneyR(R.bestMonth.amount) });
+    if (R.quietestMonth && R.bestMonth && R.quietestMonth.index !== R.bestMonth.index) t.push({ i: '🌿', l: 'Quietest month', v: MONTH[R.quietestMonth.index], s: moneyR(R.quietestMonth.amount) });
+    if (R.busiestWeekday) t.push({ i: '🗓️', l: 'Spendiest weekday', v: R.busiestWeekday.label, s: moneyR(R.busiestWeekday.amount) });
+    if (R.biggestEntry) t.push({ i: '💸', l: 'Biggest single spend', v: moneyR(R.biggestEntry.share), s: R.biggestEntry.note || catOf(R.biggestEntry.catId).name });
     if (R.noSpendDays > 0) t.push({ i: '🧘', l: 'No-spend days', v: String(R.noSpendDays), s: R.noSpendDays === 1 ? 'day with nothing logged' : 'days with nothing logged' });
-    if (R.goalsSaved > 0) t.push({ i: '🎯', l: 'Saved in goals', v: money(Math.round(R.goalsSaved)), s: R.goalsReached ? `${R.goalsReached} goal${R.goalsReached > 1 ? 's' : ''} reached` : 'and counting' });
+    if (R.goalsSaved > 0) t.push({ i: '🎯', l: 'Saved in goals', v: moneyR(R.goalsSaved), s: R.goalsReached ? `${R.goalsReached} goal${R.goalsReached > 1 ? 's' : ''} reached` : 'and counting' });
     return t;
   }
   function sheetReview() {
@@ -1321,12 +1323,12 @@
     return top + `<div class="sh-body review">
       <div class="card hero rev-hero">
         <div class="label">You spent in ${yr}${yr === cur ? ' so far' : ''}</div>
-        <div class="big num">${money(Math.round(R.total))}</div>
-        <div class="sub">${R.entries} ${R.entries === 1 ? 'entry' : 'entries'} · ${R.days} ${R.days === 1 ? 'day' : 'days'} logged · ${money(R.avgPerDay >= 1 ? Math.round(R.avgPerDay) : R.avgPerDay)} a day</div>
+        <div class="big num">${moneyR(R.total)}</div>
+        <div class="sub">${R.entries} ${R.entries === 1 ? 'entry' : 'entries'} · ${R.days} ${R.days === 1 ? 'day' : 'days'} logged · ${moneyR(R.avgPerDay)} a day</div>
       </div>
       <div class="card"><div class="chart-top"><span>Month by month</span></div>
         <div class="chart year">${R.months.map((v, i) => `<button class="b ${v ? '' : 'zero'} ${R.bestMonth && R.bestMonth.index === i ? 'today' : ''}" data-act="rev-month" data-y="${yr}" data-m="${i}" aria-label="${MONTH[i]}: ${money(v)}"><span style="height:${Math.max(2, (v / mx) * 100)}%;--i:${i}"></span><i>${MON[i][0]}</i></button>`).join('')}</div></div>
-      ${R.topCats.length ? `<h3>Where it went</h3><div class="card" style="padding:8px 16px">${R.topCats.map((c) => { const cat = S.categories.find((x) => x.id === c.catId); return `<div class="cat-row"><span class="em" style="--c:${cat ? catColor(cat) : '#888'}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${Math.round(c.pct)}%</span></div><div class="track"><i style="width:${(c.amount / R.topCats[0].amount) * 100}%"></i></div></div><span class="v num">${money(Math.round(c.amount))}</span></div>`; }).join('')}</div>` : ''}
+      ${R.topCats.length ? `<h3>Where it went</h3><div class="card" style="padding:8px 16px">${R.topCats.map((c) => { const cat = S.categories.find((x) => x.id === c.catId); return `<div class="cat-row"><span class="em" style="--c:${cat ? catColor(cat) : '#888'}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${Math.round(c.pct)}%</span></div><div class="track"><i style="width:${(c.amount / R.topCats[0].amount) * 100}%"></i></div></div><span class="v num">${moneyR(c.amount)}</span></div>`; }).join('')}</div>` : ''}
       ${tiles.length ? `<h3>Highlights</h3><div class="rev-tiles">${tiles.map((x, i) => `<div class="card rev-tile" style="--i:${i}"><span class="rt-i">${x.i}</span><span class="label">${x.l}</span><b>${esc(x.v)}</b><small>${esc(x.s)}</small></div>`).join('')}</div>` : ''}
       ${window.KharchaReview.image ? `<button class="btn full accent" data-act="rev-share" style="margin-top:16px"><span aria-hidden="true">📤</span>Share my ${yr}</button>` : ''}
       <div style="height:24px"></div></div>`;
@@ -1339,9 +1341,9 @@
     toast('Making your year image…');
     try {
       const blob = await window.KharchaReview.image({
-        year: yr, total: money(Math.round(R.total)), months: R.months, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange,
+        year: yr, total: moneyR(R.total), months: R.months, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange,
         lines: reviewTiles(R).slice(0, 6).map((x) => ({ label: x.l, value: x.v })),
-        cats: R.topCats.slice(0, 4).map((c) => ({ emoji: c.emoji, name: c.name, amount: money(Math.round(c.amount)), pct: Math.round(c.pct) })),
+        cats: R.topCats.slice(0, 4).map((c) => ({ emoji: c.emoji, name: c.name, amount: moneyR(c.amount), pct: Math.round(c.pct) })),
       });
       const name = `kharcha-${yr}-in-review.png`;
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
@@ -1603,7 +1605,7 @@
       if (!cel.includes(key) && first <= ymd(addDays(pm, 7))) {
         markCel(key);
         const spent = sumRange(ymd(pm), ymd(ms));
-        if (spent <= B) celebrate('🏆', `Under budget in ${MONTH[pm.getMonth()]}!`, `Spent ${money(Math.round(spent))} of ${money(B)} · ${money(Math.round(B - spent))} left over`);
+        if (spent <= B) celebrate('🏆', `Under budget in ${MONTH[pm.getMonth()]}!`, `Spent ${moneyR(spent)} of ${money(B)} · ${moneyR(B - spent)} left over`);
       }
     }
   }
@@ -1743,18 +1745,18 @@
     const [bigDay, bigAmt] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0] || [];
     const stats = [
       { label: 'Entries', value: String(entries.length) },
-      { label: 'Avg a day', value: money(total / Math.max(1, p.elapsed) >= 100 ? Math.round(total / Math.max(1, p.elapsed)) : r2(total / Math.max(1, p.elapsed))) },
+      { label: 'Avg a day', value: moneyR(total / Math.max(1, p.elapsed)) },
     ];
-    if (bigDay) stats.push({ label: 'Biggest day', value: `${shortDate(parseYmd(bigDay))} · ${money(Math.round(bigAmt))}` });
+    if (bigDay) stats.push({ label: 'Biggest day', value: `${shortDate(parseYmd(bigDay))} · ${moneyR(bigAmt)}` });
     const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => {
       const c = catOf(id);
-      return { emoji: c.emoji, name: c.name, amount: money(Math.round(v)), pct: total ? Math.round((v / total) * 100) : 0 };
+      return { emoji: c.emoji, name: c.name, amount: moneyR(v), pct: total ? Math.round((v / total) * 100) : 0 };
     });
     const dark = document.documentElement.dataset.theme === 'dark'
       || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
     toast('Making your recap…');
     try {
-      const blob = await window.KharchaRecap.image({ month: p.label, total: money(Math.round(total)), compare, stats, cats, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange });
+      const blob = await window.KharchaRecap.image({ month: p.label, total: moneyR(total), compare, stats, cats, theme: dark ? 'dark' : 'light', accent: ACCENTS[S.settings.accent] || ACCENTS.orange });
       const name = `kharcha-${p.from.slice(0, 7)}.png`;
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
