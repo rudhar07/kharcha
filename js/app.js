@@ -2280,11 +2280,13 @@
     } else if (d.step === 3 && ev.key === 'Enter') { saveDraft(); ev.preventDefault(); }
   });
 
-  // re-render when coming back to the app (e.g. after midnight)
+  // re-render when the day changes: coming back to the app after midnight, or with it left open on screen
   let lastDay = ymd(today0());
-  document.addEventListener('visibilitychange', () => {
+  const dayCheck = () => {
     if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); runRecurring(); render(); }
-  });
+  };
+  document.addEventListener('visibilitychange', dayCheck);
+  setInterval(dayCheck, 30000);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
   // pinch the heatmap: in for the year, out for the month
