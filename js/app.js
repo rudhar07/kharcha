@@ -804,7 +804,7 @@
 
       <h3>Category budgets</h3>
       <div class="card" style="padding:10px 12px">
-        ${cats.map((c) => `<label class="cat-edit"><span class="em" style="width:40px;height:40px">${esc(c.emoji)}</span><span style="flex:1;font-weight:600">${esc(c.name)}</span><span class="field" style="width:130px;flex:none"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="None" data-cat-budget="${c.id}" value="${c.budget || ''}" aria-label="Monthly budget for ${esc(c.name)}"></span></label>`).join('')}
+        ${cats.map((c) => `<label class="cat-edit"><span class="em" style="width:40px;height:40px" data-cat-em="${c.id}">${esc(c.emoji)}</span><span style="flex:1;font-weight:600" data-cat-label="${c.id}">${esc(c.name)}</span><span class="field" style="width:130px;flex:none"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="None" data-cat-budget="${c.id}" value="${c.budget || ''}" aria-label="Monthly budget for ${esc(c.name)}"></span></label>`).join('')}
         <p class="hint">Optional monthly limit per category. Home shows a bar for each, and you get a heads-up at 80%.</p>
       </div>
 
@@ -2246,13 +2246,17 @@
     if (t.dataset.catName) {
       const c = S.categories.find((x) => x.id === t.dataset.catName);
       const v = t.value.trim();
-      if (c) { dropUndo(); if (v) c.name = v; else t.value = c.name; save(); }
+      if (c) {
+        dropUndo();
+        if (v) c.name = v;
+        t.value = c.name; save(); catLabels(c);
+      }
       return;
     }
     if (t.dataset.catEmoji) {
       const c = S.categories.find((x) => x.id === t.dataset.catEmoji);
       const v = firstGrapheme(t.value);
-      if (c) { dropUndo(); if (v) c.emoji = v; t.value = c.emoji; save(); }
+      if (c) { dropUndo(); if (v) c.emoji = v; t.value = c.emoji; save(); catLabels(c); }
       return;
     }
     if (t.dataset.actFile === 'restore' && t.files[0]) {
@@ -2270,6 +2274,14 @@
       reader.readAsText(t.files[0]);
     }
   });
+
+  // a renamed category shows its new name and emoji in the budgets list above right away, without redrawing Settings mid-typing
+  function catLabels(c) {
+    const l = $(`[data-cat-label="${c.id}"]`), e = $(`[data-cat-em="${c.id}"]`), i = $(`[data-cat-budget="${c.id}"]`);
+    if (l) l.textContent = c.name;
+    if (e) e.textContent = c.emoji;
+    if (i) i.setAttribute('aria-label', `Monthly budget for ${c.name}`);
+  }
 
   // select emoji text on focus so typing a new one replaces it
   document.addEventListener('focusin', (ev) => { if (ev.target.dataset && ev.target.dataset.catEmoji) ev.target.select(); });
