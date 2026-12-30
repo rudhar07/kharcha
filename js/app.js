@@ -2268,6 +2268,15 @@
         const snap = JSON.stringify(S);
         const c = S.categories.find((x) => x.id === b.dataset.id);
         if (!c) break;
+        // a live category with the same name (say Food was removed, then made again) takes its entries in, rather than two Foods
+        const same = S.categories.find((x) => x !== c && !x.archived && x.name.toLowerCase() === c.name.toLowerCase());
+        if (same) {
+          S.entries.forEach((e) => { if (e.catId === c.id) e.catId = same.id; });
+          (S.recurring || []).forEach((r) => { if (r.catId === c.id) r.catId = same.id; });
+          (S.favs || []).forEach((f) => { if (f.catId === c.id) f.catId = same.id; });
+          S.categories = S.categories.filter((x) => x !== c);
+          commit(snap, `${c.name} entries are back, in ${same.emoji} ${same.name}`); break;
+        }
         delete c.archived;
         commit(snap, `${c.name} is back`); break;
       }
