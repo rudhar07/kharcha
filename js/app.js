@@ -1201,7 +1201,7 @@
             <span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span>
             <span class="grow"><span class="t">${esc(e.note || c.name)}</span><span class="m">${dayLabel(e.date)} · ${who}</span></span>
             <span class="amt num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span>
-            <button class="settle" data-act="settle" data-id="${e.id}">Settled</button>
+            <button class="settle" data-act="settle" data-id="${e.id}" aria-label="Settle ${esc(e.note || c.name)}, ${dayLabel(e.date)}">Settle</button>
           </div>`;
         }).join('')}</div>
       </div>`;
