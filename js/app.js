@@ -646,9 +646,13 @@
   // the 12 months ending at the viewed month, tap one to open it
   function yearTrend(off) {
     const t = today0(), months = [];
+    // each month's total from one pass over the entries
+    const from = ymd(new Date(t.getFullYear(), t.getMonth() + off - 11, 1)), to = ymd(new Date(t.getFullYear(), t.getMonth() + off + 1, 1));
+    const perMonth = new Map();
+    S.entries.forEach((e) => { if (e.date >= from && e.date < to) { const k = e.date.slice(0, 7); perMonth.set(k, (perMonth.get(k) || 0) + e.share); } });
     for (let i = 11; i >= 0; i--) {
-      const s = new Date(t.getFullYear(), t.getMonth() + off - i, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 1);
-      months.push({ o: off - i, label: MON[s.getMonth()][0], full: `${MONTH[s.getMonth()]} ${s.getFullYear()}`, v: sumRange(ymd(s), ymd(e)) });
+      const s = new Date(t.getFullYear(), t.getMonth() + off - i, 1);
+      months.push({ o: off - i, label: MON[s.getMonth()][0], full: `${MONTH[s.getMonth()]} ${s.getFullYear()}`, v: r2(perMonth.get(ymd(s).slice(0, 7)) || 0) });
     }
     const max = Math.max(...months.map((m) => m.v), 0);
     if (!max) return '';
@@ -724,9 +728,11 @@
     if (mode !== 'day' && (mode !== 'range' || (p.days > 1 && p.days <= 62))) {
       const td = ymd(today0());
       const vals = [];
+      const perDay = new Map(); // one pass over this period's entries, not one pass over all of them per day
+      entries.forEach((e) => perDay.set(e.date, (perDay.get(e.date) || 0) + e.share));
       for (let i = 0; i < p.days; i++) {
         const d = addDays(p.start, i), k = ymd(d);
-        vals.push({ k, d, v: sumRange(k, ymd(addDays(d, 1))) });
+        vals.push({ k, d, v: r2(perDay.get(k) || 0) });
       }
       const max = Math.max(...vals.map((x) => x.v), 0);
       const bars = vals.map((x, i) => {
