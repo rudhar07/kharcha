@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -396,7 +396,7 @@
     setTimeout(() => { if (listening === mine) { stopVoice(); voiceUI('type', "Didn't hear anything"); } }, 12000);
   }
   function voiceEntry(r, heard) {
-    if (!sheet || sheet.type !== 'add' || sheet.d.id) openAdd();
+    if (!sheet || sheet.type !== 'add' || sheet.d.id || sheet.d.recId) openAdd();
     const d = sheet.d;
     d.amountStr = String(r.amount);
     d.custom = null; d.exactStr = '';
@@ -897,8 +897,8 @@
 
       ${(S.recurring || []).length ? `<h3>Repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
         const c = catOf(r.catId);
-        return `<div class="rec-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every ${DOW[parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
-      }).join('')}<p class="hint">Stopping a repeat keeps the entries it already added.</p></div>` : ''}
+        return `<div class="rec-row"><button class="rec-open" data-act="rec-edit" data-id="${r.id}" aria-label="Change ${esc(r.note || c.name)}"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every ${DOW[parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span></button><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
+      }).join('')}<p class="hint">Tap one to change its amount or day. Changing or stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
       <h3>Saving goals</h3>
       <div class="card">
@@ -992,7 +992,7 @@
   }
 
   // buttons that pick one option (theme, split, payer, date, Paid with…) tell screen readers which one is picked
-  const PICKS = ['theme', 'accent', 'heat-view', 'range-quick', 'cmode', 'payer', 'repeat-freq', 'split', 'custom', 'set-date', 'mode', 'trip-pick', 'pick'];
+  const PICKS = ['theme', 'accent', 'heat-view', 'range-quick', 'cmode', 'payer', 'repeat-freq', 'rec-freq', 'rec-wday', 'split', 'custom', 'set-date', 'mode', 'trip-pick', 'pick'];
   function markPicked(root) {
     root.querySelectorAll(PICKS.map((a) => `button[data-act="${a}"]`).join(',')).forEach((b) => { if (!b.closest('.stepper')) b.setAttribute('aria-pressed', b.classList.contains('on')); });
     root.querySelectorAll('button[data-act="repeat-toggle"]').forEach((b) => b.setAttribute('aria-pressed', !!b.querySelector('.sw.on')));
@@ -1071,6 +1071,7 @@
 
   // header date button + the one hidden date input it opens (showPicker where supported)
   function dateChip(d) {
+    if (d.recId) return `<span class="date-chip">🔁 ${d.repFreq === 'weekly' ? 'Weekly' : 'Monthly'}</span>`; // a repeat has no one date
     return `<button class="date-chip" data-act="pick-date" aria-label="Date: ${dayLabel(d.date)}, tap to change">📅 ${dayLabel(d.date)}</button>
       <input type="date" id="kh-date" class="vh" data-field="date" value="${d.date}" max="${ymd(today0())}" tabindex="-1" aria-hidden="true">`;
   }
@@ -1104,7 +1105,7 @@
 
   function sheetAdd() {
     const d = sheet.d;
-    const title = d.id ? 'Edit kharcha' : 'New kharcha';
+    const title = d.recId ? 'Edit repeat' : d.id ? 'Edit kharcha' : 'New kharcha';
     if (d.step === 1) {
       const keys = ['1', '2', '3', 'del', '4', '5', '6', '+', '7', '8', '9', '-', 'C', '.', '0', '='];
       const keyLabel = { del: ICON.del, '-': '−', C: 'C' };
@@ -1116,7 +1117,7 @@
           ${dateChip(d)}
         </div>
         <div class="sh-body" style="display:flex;flex-direction:column">
-          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${dateRow(d)}<span class="amt-tools"><button class="paste-btn" data-act="paste">📋 Paste from SMS</button><button class="paste-btn" data-act="voice">🎤 Say it</button></span>${d.id ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
+          <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${d.recId ? '' : `${dateRow(d)}<span class="amt-tools"><button class="paste-btn" data-act="paste">📋 Paste from SMS</button><button class="paste-btn" data-act="voice">🎤 Say it</button></span>`}${d.id || d.recId ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
         </div>
         <div class="sh-foot">
           <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
@@ -1163,7 +1164,7 @@
         </div>`}`;
     return `
       <div class="sh-top">
-        <span class="sh-lead"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>${d.id ? '' : `<button class="icon-btn" data-act="step" data-step="2" aria-label="Back">${ICON.back}</button>`}</span>
+        <span class="sh-lead"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>${d.id || d.recId ? '' : `<button class="icon-btn" data-act="step" data-step="2" aria-label="Back">${ICON.back}</button>`}</span>
         <h2>${title}</h2>
         ${dateChip(d)}
       </div>
@@ -1197,29 +1198,47 @@
         <div class="sec-label">Description <span class="opt">optional</span></div>
         <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" aria-label="Description" maxlength="140" autocomplete="off" enterkeyhint="done">
         <div id="cat-hint">${catHintHtml(d)}</div>
-        ${(() => { const on = d.fav === undefined ? isFav(d) : d.fav; return `<button class="chip fav-toggle ${on ? 'on' : ''}" data-act="fav-toggle" aria-pressed="${on}">${on ? '⭐ Favourite' : '☆ Save as favourite'}</button>`; })()}
+        ${d.recId ? '' : (() => { const on = d.fav === undefined ? isFav(d) : d.fav; return `<button class="chip fav-toggle ${on ? 'on' : ''}" data-act="fav-toggle" aria-pressed="${on}">${on ? '⭐ Favourite' : '☆ Save as favourite'}</button>`; })()}
         ${(() => {
           const recent = recentNotes(d.catId).filter((n) => n !== d.note.trim());
           return recent.length ? `<div class="chips note-chips">${recent.map((n) => `<button class="chip" data-act="use-note" data-note="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
         })()}
 
-        <div class="sec-label">Trip or event <span class="opt">optional</span></div>
+        ${d.recId ? '' : `<div class="sec-label">Trip or event <span class="opt">optional</span></div>
         <div class="chips trip-chips">
           ${(S.trips || []).filter((t) => !t.closed || t.id === d.tripId).map((t) => `<button class="chip ${d.tripId === t.id ? 'on' : ''}" data-act="trip-pick" data-id="${t.id}">🧳 ${esc(t.name)}</button>`).join('')}
           ${d.newTrip ? '' : `<button class="chip" data-act="trip-new">+ New</button>`}
         </div>
-        ${d.newTrip ? `<div class="field" style="margin-top:8px"><input class="txt" id="kh-trip-name" placeholder="e.g. Goa trip, Riya's wedding" aria-label="Trip or event name" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn small dark" data-act="trip-create">Add</button></div>` : ''}
+        ${d.newTrip ? `<div class="field" style="margin-top:8px"><input class="txt" id="kh-trip-name" placeholder="e.g. Goa trip, Riya's wedding" aria-label="Trip or event name" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn small dark" data-act="trip-create">Add</button></div>` : ''}`}
 
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
-        ${d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DOW[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
+        ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DOW[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
           ${d.repeat ? `<div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${(d.repeatFreq || 'monthly') === k ? 'on' : ''}" data-act="repeat-freq" data-f="${k}">${l}</button>`).join('')}</div>` : ''}</div>`}
-        ${d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
+        ${d.recId ? `<button class="btn full danger" data-act="rec-del" data-id="${d.recId}" style="margin:18px 0 6px">Stop repeating</button>`
+          : d.id ? `<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
         <button class="btn full accent" id="sh-save" data-act="save" ${share > 0 && share <= total ? '' : 'disabled'}>${saveLabel(d, share)}</button>
       </div>`;
+  }
+
+  /* ----- editing a repeat ----- */
+  const recOf = (id) => (S.recurring || []).find((r) => r.id === id);
+  // the latest date a repeat has already added, so an edit never adds that one again
+  const lastAdded = (id) => S.entries.reduce((m, e) => (e.recurringId === id && e.date > m ? e.date : m), '');
+  const recNextOf = (d, r) => repeatNext(r, d.repFreq, d.repDay, d.repWday, lastAdded(r.id), ymd(today0()));
+  function repeatEditCard(d) {
+    const r = recOf(d.recId);
+    if (!r) return '';
+    const next = recNextOf(d, r), weekly = d.repFreq === 'weekly';
+    return `<div class="sec-label">Repeats</div><div class="card" style="padding:12px 0 0">
+      <div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${d.repFreq === k ? 'on' : ''}" data-act="rec-freq" data-f="${k}">${l}</button>`).join('')}</div>
+      ${weekly ? `<div class="seg rec-days">${DOW.map((n, i) => `<button class="${d.repWday === i ? 'on' : ''}" data-act="rec-wday" data-w="${i}">${n}</button>`).join('')}</div>`
+        : `<div class="rec-on"><span>On the</span><div class="stepper"><button data-act="rec-day" data-n="-1" aria-label="Earlier day" ${d.repDay <= 1 ? 'disabled' : ''}>−</button><b class="num">${ordinal(d.repDay)}</b><button data-act="rec-day" data-n="1" aria-label="Later day" ${d.repDay >= 28 ? 'disabled' : ''}>+</button></div></div>`}
+      <p class="hint" style="margin:0 14px 12px">${next <= ymd(today0()) ? `The one due ${dayLabel(next)} gets added when you save.` : `Next one on ${dayLabel(next)}.`} Entries it already added stay as they are.</p>
+    </div>`;
   }
 
   // ----- split maths shared by the sheet and saving
@@ -1236,7 +1255,7 @@
     if (!d.custom && d.split === 2) return `${name ? esc(name) + ' owes' : 'They owe'} you <b class="num">${money(others)}</b>`;
     return `The others owe you <b class="num">${money(others)}</b>${!d.custom ? ` · about ${money(share)} each` : ''}`;
   }
-  const saveLabel = (d, share) => (d.id ? 'Save changes' : `Add ${money(share)}`);
+  const saveLabel = (d, share) => (d.id || d.recId ? 'Save changes' : `Add ${money(share)}`);
   // live update while typing an exact share or a name, without redrawing the inputs
   function updateShareUI() {
     const d = sheet && sheet.d;
@@ -1516,7 +1535,7 @@
     const was = sheet;
     sheet = null;
     // closing a new, unsaved entry with an amount typed: keep it so it can be brought back
-    if (was && was.type === 'add' && !was.done && !was.d.id && amountValue(was.d.amountStr) > 0) {
+    if (was && was.type === 'add' && !was.done && !was.d.id && !was.d.recId && amountValue(was.d.amountStr) > 0) {
       lastDraft = was.d;
       toast(`Entry of ${money(amountValue(was.d.amountStr))} discarded`, null, { label: 'Restore', act: 'restore-draft' });
     }
@@ -1562,6 +1581,55 @@
     };
     showSheet();
   }
+  // change a repeat (the rent went up, the maid's day moved): the same sheet, with how often and which day in place of a date
+  function openRepeat(r) {
+    dropUndo();
+    sheet = {
+      type: 'add',
+      d: {
+        recId: r.id, amountStr: String(r.total), catId: r.catId, split: r.split, mode: r.mode, note: r.note || '', date: r.next,
+        payer: r.paidAll ? 'me' : r.iOwe ? 'friend' : 'each', owedBy: r.owedBy || '',
+        custom: r.custom === 'shares' && !r.parts ? 'exact' : r.custom || null,
+        exactStr: r.custom === 'exact' || (r.custom === 'shares' && !r.parts) ? String(r.share) : '',
+        partsMe: r.parts ? r.parts[0] : 1, partsOthers: r.parts ? r.parts[1] : 1, step: 3, tripId: null,
+        repFreq: r.freq === 'weekly' ? 'weekly' : 'monthly', repDay: r.day, repWday: parseYmd(r.next).getDay(),
+      },
+    };
+    showSheet();
+  }
+  // what a repeat adds, taken from a saved entry or the repeat sheet
+  function ruleFrom(r, e) {
+    ['catId', 'total', 'split', 'share', 'mode', 'note', 'paidAll', 'iOwe', 'owedBy'].forEach((k) => { r[k] = e[k]; });
+    delete r.custom; delete r.parts;
+    if (e.custom) r.custom = e.custom;
+    if (e.parts) r.parts = e.parts.slice();
+  }
+  function saveRepeat() {
+    const d = sheet.d, r = recOf(d.recId);
+    if (!r) { closeSheet(); toast('That repeat was stopped'); return; }
+    const total = amountValue(d.amountStr);
+    if (!(total > 0) || !d.catId) return;
+    if (total >= 1e8) { toast('That amount is too big'); return; }
+    const share = shareOf(d, total);
+    if (!(share > 0) || share > total) { toast(`Your share has to be more than ${money(0)} and at most the full bill`); return; }
+    const payer = isShared(d, total, share) ? d.payer : 'each';
+    const snap = JSON.stringify(S);
+    const next = recNextOf(d, r);
+    const e = {
+      catId: d.catId, total, split: d.custom ? Math.max(2, d.split) : d.split, share, mode: d.mode, note: d.note.trim(),
+      paidAll: payer === 'me', iOwe: payer === 'friend', owedBy: payer !== 'each' ? d.owedBy.trim() : '',
+    };
+    if (d.custom) { e.custom = d.custom; if (d.custom === 'shares') e.parts = [d.partsMe, d.partsOthers]; }
+    ruleFrom(r, e);
+    r.next = next;
+    if (d.repFreq === 'weekly') { r.freq = 'weekly'; r.day = Math.min(28, parseYmd(next).getDate()); } else { delete r.freq; r.day = d.repDay; }
+    sheet.done = true;
+    closeSheet();
+    buzz();
+    const caught = runRecurring(); // one that's now due is added under the same Undo
+    const name = r.note || catOf(r.catId).name;
+    commit(snap, `Changed ${name}${caught ? ` · added the one due ${dayLabel(next)}` : ''} · next ${dayLabel(r.next)}`);
+  }
 
   function pressKey(k) {
     const d = sheet.d;
@@ -1592,7 +1660,7 @@
     if (!(amountValue(d.amountStr) > 0)) return;
     if (amountValue(d.amountStr) >= 1e8) { toast('That amount is too big'); return; }
     if (isExpr(d.amountStr)) d.amountStr = String(amountValue(d.amountStr)); // keep the result, not the sum
-    d.step = d.id && d.catId ? 3 : 2;
+    d.step = (d.id || d.recId) && d.catId ? 3 : 2;
     renderSheet();
   }
 
@@ -2140,8 +2208,8 @@
       case 'pick': {
         const changed = d.catId !== b.dataset.id || d.catGuess; // a guessed category still brings its usual split
         d.catId = b.dataset.id; d.catGuess = false;
-        if (!d.id && changed && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId);
-        if (changed) catMode(d);
+        if (!d.id && !d.recId && changed && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId);
+        if (changed && !d.recId) catMode(d);
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
@@ -2153,7 +2221,7 @@
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
       case 'fav-add': if (tappedTwice(`f${favKey((favList().find((x) => x.id === b.dataset.id) || {}).name)}`)) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
-      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId); catMode(d); sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
+      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.recId && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId); if (!d.recId) catMode(d); sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
@@ -2200,6 +2268,10 @@
         commit(snap, "Okay, won't ask about that one again"); break;
       }
       case 'repeat-freq': d.repeatFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
+      case 'rec-edit': { const r = recOf(b.dataset.id); if (r) openRepeat(r); break; }
+      case 'rec-freq': d.repFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
+      case 'rec-wday': d.repWday = Number(b.dataset.w); sheet.keepScroll = true; renderSheet(); break;
+      case 'rec-day': d.repDay = Math.min(28, Math.max(1, d.repDay + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
       case 'cmode': d.custom = b.dataset.mode;
@@ -2213,7 +2285,7 @@
         d[k] = Math.min(k === 'partsMe' ? 20 : 50, Math.max(1, (Number(d[k]) || 1) + (Number(b.dataset.n) || 0)));
         sheet.keepScroll = true; renderSheet(); break;
       }
-      case 'save': saveDraft(); break;
+      case 'save': if (d.recId) saveRepeat(); else saveDraft(); break;
       case 'delete': {
         const snap = JSON.stringify(S);
         S.entries = S.entries.filter((e) => e.id !== d.id);
@@ -2292,7 +2364,7 @@
         $('#toast').hidden = true;
         if (lastDraft && !sheet) { sheet = { type: 'add', d: lastDraft }; lastDraft = null; showSheet(); }
         // tapped after already opening a new, still empty entry: bring the draft back into it
-        else if (lastDraft && sheet && sheet.type === 'add' && !sheet.d.id && !sheet.d.amountStr) { sheet.d = lastDraft; lastDraft = null; renderSheet(); }
+        else if (lastDraft && sheet && sheet.type === 'add' && !sheet.d.id && !sheet.d.recId && !sheet.d.amountStr) { sheet.d = lastDraft; lastDraft = null; renderSheet(); }
         break;
       case 'goto-month': ui.statsOffset = Number(b.dataset.o); ui.enter = true; render(); window.scrollTo(0, 0); break;
       case 'smode': ui.enter = true; ui.statsMode = b.dataset.mode; ui.statsOffset = 0; ui.drillFrom = null; ui.tripId = null; render(); break;
@@ -2313,6 +2385,7 @@
         const snap = JSON.stringify(S);
         const r = (S.recurring || []).find((x) => x.id === b.dataset.id);
         S.recurring = (S.recurring || []).filter((x) => x.id !== b.dataset.id);
+        if (sheet && sheet.d && sheet.d.recId === b.dataset.id) { sheet.done = true; closeSheet(); } // stopped from its own edit sheet
         commit(snap, `Stopped repeating ${r ? r.note || catOf(r.catId).name : 'it'}`); break;
       }
       case 'cat-del': {
@@ -2504,7 +2577,7 @@
       else if (ev.key === '=') { pressKey('='); ev.preventDefault(); }
       else if (ev.key === 'Backspace') { pressKey('del'); ev.preventDefault(); }
       else if (ev.key === 'Enter') { goNext(); ev.preventDefault(); }
-    } else if (d.step === 3 && ev.key === 'Enter') { saveDraft(); ev.preventDefault(); }
+    } else if (d.step === 3 && ev.key === 'Enter') { if (d.recId) saveRepeat(); else saveDraft(); ev.preventDefault(); }
   });
 
   // re-render when the day changes: coming back to the app after midnight, or with it left open on screen

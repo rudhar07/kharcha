@@ -199,6 +199,14 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .rec-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rec-row b { display: block; font-size: 15px; }
 .rec-row small { display: block; font-size: 13px; color: var(--muted); }
+.rec-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; padding: 2px 0; border-radius: 10px; }
+.rec-open:active { background: var(--press); }
+.rec-days { margin: 0 12px 12px; }
+.rec-days button { font-size: 13px; }
+.rec-on { margin: 0 12px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rec-on .stepper { margin: 0; gap: 12px; }
+.rec-on .stepper button { width: 40px; height: 40px; font-size: 20px; }
+.rec-on .stepper b { font-size: 17px; min-width: 56px; }
 
 .trip-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; }
 .trip-chips::-webkit-scrollbar { display: none; }
