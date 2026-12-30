@@ -100,6 +100,16 @@
     const t = today0(), ms = ymd(monthStart(t)), me = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 1));
     return r2(S.entries.reduce((a, e) => (e.catId === catId && e.date >= ms && e.date < me ? a + e.share : a), 0));
   }
+  // where this month is heading: everyday spending at its pace so far, plus repeats like rent counted on their own dates, not once a day
+  function monthPace(ms, me, elapsed, mdays) {
+    const td = ymd(today0()), end = ymd(me), live = new Set((S.recurring || []).map((r) => r.id));
+    let fixed = 0, flow = 0;
+    inRange(ymd(ms), end).forEach((e) => { if (live.has(e.recurringId)) fixed += e.share; else flow += e.share; });
+    (S.recurring || []).forEach((r) => { // still to come this month
+      for (let x = r.next, i = 0; x > td && x < end && i < 6; x = r.freq === 'weekly' ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, r.day), i++) fixed += r.share;
+    });
+    return Math.round(fixed + (flow / elapsed) * mdays);
+  }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
   // add every monthly repeat that has come due (catches up after the app wasn't opened for a while)
   function runRecurring() {
@@ -446,7 +456,7 @@
       const left = r2(B - month);
       const daysLeft = dayDiff(me, t);
       const elapsed = dayDiff(t, ms) + 1, mdays = dayDiff(me, ms);
-      const pace = elapsed >= 3 && elapsed < mdays && month > 0 ? Math.round((month / elapsed) * mdays) : 0;
+      const pace = elapsed >= 3 && elapsed < mdays && month > 0 ? monthPace(ms, me, elapsed, mdays) : 0;
       const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
       const note = left >= 0
         ? `${money(left)} left${daysLeft === 1 ? ' · last day of the month' : ` · about ${money(Math.floor(left / daysLeft))} a day for the next ${daysLeft} days`}${paceTxt}`
@@ -722,7 +732,7 @@
       ? `${n} ${n === 1 ? 'entry' : 'entries'}`
       : `${money(p.elapsed ? total / p.elapsed : 0)} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
     // month-end projection from the pace so far
-    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${moneyR((total / p.elapsed) * p.days)}</b> by ${shortDate(addDays(p.end, -1))}`;
+    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${moneyR(monthPace(p.start, p.end, p.elapsed, p.days))}</b> by ${shortDate(addDays(p.end, -1))}`;
 
     // daily bars
     let chart = '';
