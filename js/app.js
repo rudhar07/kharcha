@@ -1923,9 +1923,9 @@
   });
 
   /* ================= events ================= */
-  // one-tap adds (favourites, Add again) ignore the second tap of a quick double tap
-  let lastOneTap = 0;
-  const tappedTwice = () => { const now = Date.now(), twice = now - lastOneTap < 700; if (!twice) lastOneTap = now; return twice; };
+  // one-tap adds (favourites, Add again) ignore the second tap of a quick double tap on the same chip
+  let lastOneTap = 0, lastOneKey = '';
+  const tappedTwice = (key) => { const now = Date.now(), twice = key === lastOneKey && now - lastOneTap < 700; if (!twice) { lastOneTap = now; lastOneKey = key; } return twice; };
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]');
     if (!b || b.disabled) return;
@@ -2007,7 +2007,7 @@
         commit(snap, `Removed ${f ? f.name : 'favourite'}`); break;
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
-      case 'fav-add': if (tappedTwice()) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
+      case 'fav-add': if (tappedTwice(`f${favKey((favList().find((x) => x.id === b.dataset.id) || {}).name)}`)) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
       case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
@@ -2086,7 +2086,7 @@
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
-        if (!src || tappedTwice()) break;
+        if (!src || tappedTwice(`r${src.catId}|${src.total}|${src.share}`)) break; // the chip points at the newest copy once re-rendered, so key on what it adds
         const snap = JSON.stringify(S);
         const copy = { ...src, id: uid(), ts: Date.now(), date: ymd(today0()), note: '', settled: false };
         delete copy.recurringId;
