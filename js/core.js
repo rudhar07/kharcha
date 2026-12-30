@@ -160,10 +160,13 @@
     if (!(amount > 0) || amount >= 1e8) return null;
     const mm = t.match(/\b(?:paid to|sent to|to|at|towards)\s+([A-Za-z][A-Za-z0-9&.' -]{1,28}?)(?=\s+(?:on|via|ref|refno|upi|using|from|for|a\/c)\b|[.,]|$)/i);
     const out = { amount, note: mm ? mm[1].trim().replace(/\s+/g, ' ') : '' };
+    // a spend that also mentions its cashback ("Cashback of Rs 45 credited") is still a spend
+    const noCb = t.replace(/\bcash ?back\b[^\n]*?\b(?:credited|received)\b|\b(?:credited|received)\b[^.\n]{0,20}?\bcash ?back\b/gi, ' ');
+    const c = /(?:rs[.:]?|inr|₹)\s*\d|\b\d[\d,]*\.\d{2}\b/i.test(noCb) ? noCb : t;
     // money coming in (salary, a friend paying you back, a refund) is not a spend
-    if (/\b(?:credited|received|deposited|refund(?:ed)?)\b/i.test(t) && !/\b(?:debited|debit|spent|paid|sent|withdrawn|purchase)\b/i.test(t)) out.credit = true;
+    if (/\b(?:credited|received|deposited|refund(?:ed)?)\b/i.test(c) && !/\b(?:debited|debit|spent|paid|sent|withdrawn|purchase)\b/i.test(c)) out.credit = true;
     // a refund names the purchase or payment it reverses, but it is still money coming back
-    if (/\brefund(?:ed)?\b/i.test(t) && !/\b(?:debited|spent|withdrawn)\b/i.test(t)) out.credit = true;
+    if (/\brefund(?:ed)?\b/i.test(c) && !/\b(?:debited|spent|withdrawn)\b/i.test(c)) out.credit = true;
     return out;
   }
 

@@ -115,6 +115,11 @@ test('parseSms: money coming in is flagged as a credit', () => {
   assert.equal(parseSms('Rs 250.00 refunded to your account for the failed transaction paid to Zomato').credit, true);
   assert.equal(parseSms('Rs 500 debited from A/c XX1234 for a refund to customer').credit, undefined);
 });
+test('parseSms: a spend that mentions its cashback is still a spend', () => {
+  assert.equal(parseSms('Txn of Rs 450 on card XX12 at SWIGGY. Cashback of Rs 45 credited.').credit, undefined);
+  assert.equal(parseSms('INR 2,000.00 used on Credit Card XX12 at AMAZON. Cashback received Rs 20').credit, undefined);
+  assert.equal(parseSms('Cashback of Rs 50 credited to your Paytm wallet').credit, true);
+});
 
 /* ---------------- shareOf ---------------- */
 test('shareOf: even split', () => {
