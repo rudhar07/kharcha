@@ -242,3 +242,6 @@ is('movie 600 for 2 tickets', { amount: 600, split: 1 });
 // a lone number before log/people is still the price
 is('chai 20 log', { amount: 20, split: 1, note: '' });
 is('auto 30 people', { amount: 30, split: 1 });
+
+// "for three of us" is the split, and "of us" stays out of the note
+is('lunch 450 for three of us', { amount: 450, split: 3, catId: 'food', note: 'Lunch' });

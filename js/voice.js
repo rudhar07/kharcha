@@ -141,7 +141,7 @@
 
   // ---------- parse ----------
   var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1 };
-  var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1 };
+  var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, us: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1 };
   var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, logon: 1, friends: 1, ways: 1, way: 1 };
 
   function normalize(text) {
