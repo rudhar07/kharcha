@@ -84,7 +84,8 @@
     var bigCat = null;
     // 7. One big spend share of the period.
     if (enoughPeriod && periodTotal >= 1000 * sc) {
-      var big = periodEntries.reduce(function (m, e) { return !m || num(e.share) > num(m.share) ? e : m; }, null);
+      // rent or another repeat is no news: the big spend worth pointing out is one you chose
+      var big = periodEntries.reduce(function (m, e) { return e.recurringId ? m : !m || num(e.share) > num(m.share) ? e : m; }, null);
       var share = big ? num(big.share) / periodTotal : 0;
       if (share >= 0.3) {
         var pct = Math.round(share * 100);
@@ -106,9 +107,10 @@
         entries.some(function (e) { return e.date >= pf && e.date < pe; });
       if (prevAny && firstKey < pe) {
         var cur = {}, prev = {};
-        periodEntries.forEach(function (e) { cur[e.catId] = (cur[e.catId] || 0) + num(e.share); });
+        // repeats land on their own dates, so rent would read 'Bills up ₹18,000' every rent week: leave them out
+        periodEntries.forEach(function (e) { if (!e.recurringId) cur[e.catId] = (cur[e.catId] || 0) + num(e.share); });
         entries.forEach(function (e) {
-          if (e.date >= pf && e.date < pe) prev[e.catId] = (prev[e.catId] || 0) + num(e.share);
+          if (e.date >= pf && e.date < pe && !e.recurringId) prev[e.catId] = (prev[e.catId] || 0) + num(e.share);
         });
         var best = null;
         Object.keys(Object.assign({}, cur, prev)).forEach(function (id) {
