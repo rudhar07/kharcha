@@ -102,13 +102,19 @@
   }
   // where this month is heading: everyday spending at its pace so far, plus repeats like rent counted on their own dates, not once a day
   function monthPace(ms, me, elapsed, mdays) {
-    const td = ymd(today0()), end = ymd(me), live = new Set((S.recurring || []).map((r) => r.id));
-    let fixed = 0, flow = 0;
+    const end = ymd(me), live = new Set((S.recurring || []).map((r) => r.id));
+    let fixed = repeatsDue(end), flow = 0;
     inRange(ymd(ms), end).forEach((e) => { if (live.has(e.recurringId)) fixed += e.share; else flow += e.share; });
-    (S.recurring || []).forEach((r) => { // still to come this month
-      for (let x = r.next, i = 0; x > td && x < end && i < 6; x = r.freq === 'weekly' ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, r.day), i++) fixed += r.share;
-    });
     return Math.round(fixed + (flow / elapsed) * mdays);
+  }
+  // repeats still to come before a date, like Netflix on the 14th or the maid next Saturday
+  function repeatsDue(end) {
+    const td = ymd(today0());
+    let sum = 0;
+    (S.recurring || []).forEach((r) => {
+      for (let x = r.next, i = 0; x > td && x < end && i < 6; x = r.freq === 'weekly' ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, r.day), i++) sum += r.share;
+    });
+    return r2(sum);
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
   // add every monthly repeat that has come due (catches up after the app wasn't opened for a while)
@@ -458,8 +464,14 @@
       const elapsed = dayDiff(t, ms) + 1, mdays = dayDiff(me, ms);
       const pace = elapsed >= 3 && elapsed < mdays && month > 0 ? monthPace(ms, me, elapsed, mdays) : 0;
       const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
+      // what a day can take once the repeats still due this month (Netflix, the maid) are set aside
+      const due = daysLeft > 1 ? repeatsDue(ymd(me)) : 0, free = r2(left - due);
+      const perDay = daysLeft === 1 ? ' · last day of the month'
+        : !due ? ` · about ${money(Math.floor(left / daysLeft))} a day for the next ${daysLeft} days`
+          : free > 0 ? ` · about ${money(Math.floor(free / daysLeft))} a day for the next ${daysLeft} days, after ${money(due)} of repeats`
+            : ` · ${money(due)} of repeats still to come`;
       const note = left >= 0
-        ? `${money(left)} left${daysLeft === 1 ? ' · last day of the month' : ` · about ${money(Math.floor(left / daysLeft))} a day for the next ${daysLeft} days`}${paceTxt}`
+        ? `${money(left)} left${perDay}${paceTxt}`
         : `Over budget by ${money(-left)}${paceTxt}`;
       budget = `<div class="card budget ${left < 0 ? 'over' : ''}">
         <div class="line"><span class="label">${MONTH[t.getMonth()]} budget</span><span class="num"><b>${money(month)}</b> <span class="label">of ${money(B)}</span></span></div>
