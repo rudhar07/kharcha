@@ -402,7 +402,7 @@
     d.custom = null; d.exactStr = '';
     if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
     if (r.note) d.note = r.note;
-    if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = catOf(r.catId).lastSplit || 1; }
+    if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = usualSplit(r.catId); }
     d.step = r.catId ? 3 : 2;
     renderSheet();
     toast(`Heard "${heard}"`);
@@ -1009,6 +1009,14 @@
   }
 
   /* ================= add / edit sheet ================= */
+  // the split a category opens with: the most common in your last 5 entries in it, so one dinner ÷ 3 doesn't make the next solo lunch ÷ 3
+  function usualSplit(catId) {
+    const recent = sorted(S.entries.filter((e) => e.catId === catId && !e.custom && !e.tripId && !e.recurringId)).slice(0, 5);
+    if (!recent.length) return catOf(catId).lastSplit || 1;
+    const n = new Map();
+    recent.forEach((e) => n.set(e.split, (n.get(e.split) || 0) + 1));
+    return recent.reduce((best, e) => (n.get(e.split) > n.get(best) ? e.split : best), recent[0].split); // a tie goes to the newest
+  }
   function catOrder() {
     // most used in the last 60 days first, then your own order
     const from = ymd(addDays(today0(), -60));
@@ -2130,7 +2138,7 @@
       case 'pick': {
         const changed = d.catId !== b.dataset.id || d.catGuess; // a guessed category still brings its usual split
         d.catId = b.dataset.id; d.catGuess = false;
-        if (!d.id && changed && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1;
+        if (!d.id && changed && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId);
         d.step = 3; renderSheet(); break;
       }
       case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
@@ -2142,7 +2150,7 @@
       }
       case 'fav-toggle': d.fav = !(d.fav === undefined ? isFav(d) : d.fav); sheet.keepScroll = true; renderSheet(); break;
       case 'fav-add': if (tappedTwice(`f${favKey((favList().find((x) => x.id === b.dataset.id) || {}).name)}`)) break; addFromFav(b.dataset.id, sheet && sheet.d ? sheet.d.date : null); break;
-      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = catOf(d.catId).lastSplit || 1; sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
+      case 'cat-switch': d.catId = b.dataset.id; d.catGuess = false; if (!d.id && !d.splitTouched && !d.custom) d.split = usualSplit(d.catId); sheet.keepScroll = true; renderSheet(); toast(`Switched to ${catOf(d.catId).name}`); break;
       case 'use-note': {
         d.note = b.dataset.note;
         const i = $('[data-field="note"]');
