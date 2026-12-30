@@ -2283,7 +2283,13 @@
   // re-render when the day changes: coming back to the app after midnight, or with it left open on screen
   let lastDay = ymd(today0());
   const dayCheck = () => {
-    if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) { lastDay = ymd(today0()); runRecurring(); render(); }
+    if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) {
+      lastDay = ymd(today0());
+      const n = runRecurring();
+      render();
+      // say what was added, like on opening the app, but never over an Undo that is still up
+      if (n && !$('#toast')._undo) toast(`Added ${n} repeating ${n > 1 ? 'entries' : 'entry'}`);
+    }
   };
   document.addEventListener('visibilitychange', dayCheck);
   setInterval(dayCheck, 30000);
