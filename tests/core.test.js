@@ -591,3 +591,37 @@ test('usualMode: the most used way to pay in the last 5 entries of a category, a
   assert.equal(usualMode([], 'f', 'bogus'), 'upi');
   assert.equal(usualMode(undefined, 'f'), 'upi');
 });
+
+test('repeatNext: editing a repeat keeps the period it was going to add next', () => {
+  const { repeatNext } = K;
+  const rent = { next: '2027-01-01', day: 1 }; // rent on the 1st, December's already added
+  assert.equal(repeatNext(rent, 'monthly', 1, 0, '2026-12-01', '2026-12-31'), '2027-01-01'); // nothing changed
+  assert.equal(repeatNext(rent, 'monthly', 15, 0, '2026-12-01', '2026-12-31'), '2027-01-15'); // later day: not a second December rent
+  const late = { next: '2027-01-20', day: 20 }; // added on 20 Dec
+  assert.equal(repeatNext(late, 'monthly', 5, 0, '2026-12-20', '2026-12-31'), '2027-01-05'); // earlier day: January isn't skipped
+  const due = { next: '2026-12-20', day: 20 }; // on 10 Dec, December not added yet
+  assert.equal(repeatNext(due, 'monthly', 5, 0, '2026-11-20', '2026-12-10'), '2026-12-05'); // already due: added now, not skipped
+  assert.equal(repeatNext(due, 'monthly', 28, 0, '2026-11-20', '2026-12-10'), '2026-12-28');
+});
+
+test('repeatNext: weekly day changes stay in the week not yet added', () => {
+  const { repeatNext } = K;
+  const maid = { freq: 'weekly', next: '2027-01-02', day: 26 }; // Saturdays, Sat 26 Dec added
+  assert.equal(repeatNext(maid, 'weekly', 26, 6, '2026-12-26', '2026-12-31'), '2027-01-02'); // unchanged
+  assert.equal(repeatNext(maid, 'weekly', 26, 1, '2026-12-26', '2026-12-31'), '2027-01-04'); // Monday after
+  assert.equal(repeatNext(maid, 'weekly', 26, 5, '2026-12-26', '2026-12-31'), '2027-01-08'); // Friday of that week
+});
+
+test('repeatNext: a new frequency starts from today and never repeats a date already added', () => {
+  const { repeatNext } = K;
+  const monthly = { next: '2027-01-28', day: 28 }; // added Mon 28 Dec
+  assert.equal(repeatNext(monthly, 'weekly', 28, 6, '2026-12-28', '2026-12-31'), '2027-01-02'); // next Saturday
+  assert.equal(repeatNext(monthly, 'weekly', 28, 4, '2026-12-28', '2026-12-31'), '2026-12-31'); // today is Thursday: added today
+  assert.equal(repeatNext(monthly, 'weekly', 28, 1, '2026-12-28', '2026-12-28'), '2027-01-04'); // not again on the day already added
+  const weekly = { freq: 'weekly', next: '2027-01-02', day: 26 };
+  assert.equal(repeatNext(weekly, 'monthly', 1, 0, '2026-12-26', '2026-12-31'), '2027-01-01');
+  assert.equal(repeatNext(weekly, 'monthly', 28, 0, '2026-12-26', '2026-12-31'), '2027-01-28'); // 28 Dec has passed
+  assert.equal(repeatNext(weekly, 'monthly', 10, 0, '', '2027-02-10'), '2027-02-10');
+  // entries moved later than where it would go are never added twice
+  assert.equal(repeatNext({ next: '2027-01-01', day: 1 }, 'monthly', 1, 0, '2027-01-03', '2027-01-03'), '2027-02-01');
+});

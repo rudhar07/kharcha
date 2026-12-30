@@ -210,6 +210,19 @@
   }
 
   const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
+  // where an edited repeat adds itself next. r is the repeat before the edit, last the latest date it already added ('' if none), td today.
+  // Same frequency: stays in the period it was going to add next (a month's rent already added isn't added again, one not yet added isn't skipped).
+  // A new frequency starts from today. Never on or before a date it already added.
+  function repeatNext(r, freq, day, wday, last, td) {
+    const weekly = freq === 'weekly', same = (r.freq === 'weekly') === weekly;
+    const step = (x) => (weekly ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, day));
+    const from = parseYmd(same ? r.next : td);
+    let x;
+    if (weekly) x = ymd(addDays(from, (wday - from.getDay() + 7) % 7));
+    else { x = ymd(new Date(from.getFullYear(), from.getMonth(), day)); if (!same && x < td) x = step(x); }
+    for (let i = 0; i < 60 && last && x <= last; i++) x = step(x);
+    return x;
+  }
 
   // the keypad string may be a sum like "120+77-10"
   const amountValue = (s) => {
@@ -274,7 +287,7 @@
 
   const api = {
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode,
+    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
