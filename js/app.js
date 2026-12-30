@@ -865,7 +865,7 @@
         </div>
         <label class="btn full">Restore from backup<input type="file" accept="application/json,.json" data-act-file="restore" hidden></label>
         <button class="btn full danger ${eraseArmed ? 'armed' : ''}" data-act="erase">${eraseArmed ? 'Tap again to erase everything' : 'Erase all data'}</button>
-        <p class="hint">${S.entries.length} entries saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = Math.floor((Date.now() - S.settings.lastBackup) / 864e5); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
+        <p class="hint">${S.entries.length} entries saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = backupDays(); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
       </div>
 
       <h3>Install on your phone</h3>
@@ -1823,6 +1823,8 @@
     download(name, text, 'application/json');
     done('Backup downloaded');
   }
+  // calendar days since the last backup, so last night's backup reads 'yesterday', not 'today'
+  const backupDays = () => { const b = new Date(S.settings.lastBackup); return dayDiff(today0(), new Date(b.getFullYear(), b.getMonth(), b.getDate())); };
   // every couple of weeks, if there are new entries, offer a one-tap backup
   let backupNudged = false;
   function maybeBackupNudge() {
@@ -1833,7 +1835,7 @@
     const t = $('#toast');
     if (t && !t.hidden) return;
     backupNudged = true;
-    toast(st.lastBackup ? `Last backup ${Math.floor((Date.now() - st.lastBackup) / 864e5)} days ago · ${since} new ${since === 1 ? 'entry' : 'entries'}` : `Your ${n} entries live only on this phone`, null, { label: 'Back up', act: 'backup' });
+    toast(st.lastBackup ? `Last backup ${backupDays()} days ago · ${since} new ${since === 1 ? 'entry' : 'entries'}` : `Your ${n} entries live only on this phone`, null, { label: 'Back up', act: 'backup' });
   }
 
   function download(name, text, type) {
