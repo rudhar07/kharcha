@@ -925,11 +925,18 @@
     }, 700);
   }
 
+  // buttons that pick one option (theme, split, payer, date, Paid with…) tell screen readers which one is picked
+  const PICKS = ['theme', 'accent', 'heat-view', 'range-quick', 'cmode', 'payer', 'repeat-freq', 'split', 'custom', 'set-date', 'mode', 'trip-pick', 'pick'];
+  function markPicked(root) {
+    root.querySelectorAll(PICKS.map((a) => `button[data-act="${a}"]`).join(',')).forEach((b) => { if (!b.closest('.stepper')) b.setAttribute('aria-pressed', b.classList.contains('on')); });
+    root.querySelectorAll('button[data-act="repeat-toggle"]').forEach((b) => b.setAttribute('aria-pressed', !!b.querySelector('.sw.on')));
+  }
   function render() {
     document.body.classList.toggle('settings', ui.tab === 'settings');
     document.body.classList.toggle('empty-app', !S.entries.length);
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
     $('#view').innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'stats' ? statsView() : settingsView();
+    markPicked($('#view'));
     runCounts();
     if (ui.tab === 'home') { maybeSwipeHint(); setTimeout(checkMilestones, 600); setTimeout(maybeBackupNudge, 1800); }
     if (ui.enter) { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); ui.enter = false; }
@@ -1385,6 +1392,7 @@
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
     el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheetCollect();
+    markPicked(el);
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     const st = sheet.d ? sheet.d.step : 0;
