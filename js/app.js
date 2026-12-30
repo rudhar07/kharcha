@@ -566,7 +566,7 @@
 
   function tripsView() {
     const tabs = `<div class="top"><h1>Stats</h1><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></div>
-      <div class="seg stats-seg" role="tablist">${STATS_TABS.map(([m, l]) => `<button class="${m === 'trips' ? 'on' : ''}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}</div>`;
+      <div class="seg stats-seg" role="tablist">${STATS_TABS.map(([m, l]) => `<button class="${m === 'trips' ? 'on' : ''}" role="tab" aria-selected="${m === 'trips'}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}</div>`;
     const trips = (S.trips || []).slice().sort((a, b) => b.ts - a.ts);
     const t = ui.tripId && tripOf(ui.tripId);
     if (!t) {
@@ -770,7 +770,7 @@
         <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
       </div>
       <div class="seg stats-seg" role="tablist">
-        ${STATS_TABS.map(([m, l]) => `<button class="${m === mode ? 'on' : ''}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}
+        ${STATS_TABS.map(([m, l]) => `<button class="${m === mode ? 'on' : ''}" role="tab" aria-selected="${m === mode}" data-act="smode" data-mode="${m}">${l}</button>`).join('')}
       </div>
       ${mode === 'day' && ui.drillFrom ? `<button class="chip back-chip" data-act="undrill">← Back to ${period(ui.drillFrom.mode, ui.drillFrom.offset).label}</button>` : ''}
       ${mode === 'range' ? rangePicker() : `<div class="pnav">
