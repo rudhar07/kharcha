@@ -2284,7 +2284,14 @@
   let lastDay = ymd(today0());
   const dayCheck = () => {
     if (document.visibilityState === 'visible' && ymd(today0()) !== lastDay) {
-      lastDay = ymd(today0());
+      // an earlier day, week or month open in Stats stays on that same one (the current one moves on to the new day)
+      const was = parseYmd(lastDay), now = today0();
+      const keep = (mode, off) => !off ? off : Math.min(0, off - (mode === 'day' ? dayDiff(now, was)
+        : mode === 'week' ? dayDiff(weekStart(now), weekStart(was)) / 7
+          : mode === 'month' ? (now.getFullYear() - was.getFullYear()) * 12 + now.getMonth() - was.getMonth() : 0));
+      ui.statsOffset = keep(ui.statsMode, ui.statsOffset);
+      if (ui.drillFrom) ui.drillFrom.offset = keep(ui.drillFrom.mode, ui.drillFrom.offset);
+      lastDay = ymd(now);
       const n = runRecurring();
       render();
       // say what was added, like on opening the app, but never over an Undo that is still up
