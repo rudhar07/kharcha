@@ -995,7 +995,7 @@
 
   // header date button + the one hidden date input it opens (showPicker where supported)
   function dateChip(d) {
-    return `<button class="date-chip" data-act="pick-date" aria-label="Change date">📅 ${dayLabel(d.date)}</button>
+    return `<button class="date-chip" data-act="pick-date" aria-label="Date: ${dayLabel(d.date)}, tap to change">📅 ${dayLabel(d.date)}</button>
       <input type="date" id="kh-date" class="vh" data-field="date" value="${d.date}" max="${ymd(today0())}" tabindex="-1" aria-hidden="true">`;
   }
   function dateRow(d) {
