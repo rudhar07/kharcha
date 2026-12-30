@@ -868,7 +868,7 @@
       </div>
 
       <h3>Accent colour</h3>
-      <div class="swatches">${Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch ${(S.settings.accent || 'orange') === k ? 'on' : ''}" style="--sw:${c}" data-act="accent" data-accent="${k}" aria-label="${k}"></button>`).join('')}</div>
+      <div class="swatches">${Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch ${(S.settings.accent || 'orange') === k ? 'on' : ''}" style="--sw:${c}" data-act="accent" data-accent="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)}"></button>`).join('')}</div>
 
       <h3>Your data</h3>
       <div class="card stack">
