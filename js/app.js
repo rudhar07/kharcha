@@ -1393,6 +1393,7 @@
     const keep = body ? body.scrollTop : 0;
     el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheetCollect();
     markPicked(el);
+    { const h = $('h2', el); el.setAttribute('aria-label', h ? h.textContent.trim() : 'Search'); } // the sheet is a dialog: name it after its title
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     const st = sheet.d ? sheet.d.step : 0;
