@@ -293,7 +293,7 @@
       listening: `<div class="mic live">🎤</div><b>Listening…</b><span id="listen-heard">Say something like<br>${ex}</span>
         <div class="l-btns"><button class="btn small accent" data-act="voice-done">Done</button><button class="btn small" data-act="voice-type">⌨️ Type instead</button></div>`,
       type: `<div class="mic still">⌨️</div><b>${esc(msg || 'Type or dictate it')}</b><span>Tap the box, then the 🎤 on your keyboard, and say ${ex}</span>
-        <div class="say-row"><input class="txt" id="kh-say" placeholder="auto 197 split 2" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn small accent" data-act="voice-say">Add</button></div>
+        <div class="say-row"><input class="txt" id="kh-say" placeholder="auto 197 split 2" aria-label="What you spent, like auto 197 split 2" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn small accent" data-act="voice-say">Add</button></div>
         <div class="l-btns"><button class="btn small" data-act="voice-retry">🎤 Try voice again</button></div>`,
     }[state];
     voiceEl.innerHTML = `<div class="listen-card"><button class="icon-btn l-x" data-act="voice-close" aria-label="Close">${ICON.close}</button>${body}</div>`;
@@ -807,7 +807,7 @@
       <h3>Monthly budget</h3>
       <div class="card">
         <label class="field"><span class="prefix">${CUR.sym.trim()}</span>
-          <input type="number" inputmode="numeric" min="0" step="1" placeholder="No budget" data-set="budget" value="${S.settings.budget || ''}">
+          <input type="number" inputmode="numeric" min="0" step="1" placeholder="No budget" aria-label="Monthly budget" data-set="budget" value="${S.settings.budget || ''}">
         </label>
         <p class="hint">Shows how much is left this month on Home. Leave empty for no budget.</p>
       </div>
@@ -852,7 +852,7 @@
 
       <h3>Your UPI ID</h3>
       <div class="card">
-        <label class="field"><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. yourname@okaxis" data-set="upi" maxlength="60" value="${esc(S.settings.upi || '')}"></label>
+        <label class="field"><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. yourname@okaxis" aria-label="Your UPI ID" data-set="upi" maxlength="60" value="${esc(S.settings.upi || '')}"></label>
         <p class="hint">Optional. Added to WhatsApp reminders from To collect, so friends know where to pay.</p>
       </div>
 
@@ -1068,7 +1068,7 @@
     const customPanel = !d.custom ? '' : `<div class="card custom-box">
         <div class="seg">${[['exact', 'My exact share'], ['shares', 'By shares']].map(([k, l]) => `<button class="${d.custom === k ? 'on' : ''}" data-act="cmode" data-mode="${k}">${l}</button>`).join('')}</div>
         ${d.custom === 'exact'
-          ? `<label class="field" style="margin-top:12px"><span class="prefix">${CUR.sym.trim()}</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" autocomplete="off" maxlength="10"></label>
+          ? `<label class="field" style="margin-top:12px"><span class="prefix">${CUR.sym.trim()}</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" aria-label="My exact share" autocomplete="off" maxlength="10"></label>
              <p class="hint">For when it wasn't even: say you had the bigger dish, enter exactly what yours cost.</p>`
           : `<div class="parts">
                <div><span class="label">You</span><div class="stepper"><button data-act="parts" data-who="me" data-n="-1" aria-label="Fewer shares for you">−</button><b class="num">${d.partsMe}</b><button data-act="parts" data-who="me" data-n="1" aria-label="More shares for you">+</button></div></div>
@@ -1080,7 +1080,7 @@
         <div class="sec-label">Who paid the bill?</div>
         <div class="seg payer">${[['each', 'Each their own'], ['me', 'I paid all'], ['friend', 'Friend paid']].map(([k, l]) => `<button class="${d.payer === k ? 'on' : ''}" data-act="payer" data-p="${k}">${l}</button>`).join('')}</div>
         ${d.payer === 'each' ? '' : `<div class="owe-box" style="padding:10px 0 0">
-          <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="${d.payer === 'me' ? 'Who owes you? (optional)' : 'Who paid? (optional)'}" list="kh-names" maxlength="40" autocomplete="off">
+          <input class="txt" style="width:100%" data-field="owedBy" value="${esc(d.owedBy)}" placeholder="${d.payer === 'me' ? 'Who owes you? (optional)' : 'Who paid? (optional)'}" aria-label="${d.payer === 'me' ? 'Who owes you' : 'Who paid'}" list="kh-names" maxlength="40" autocomplete="off">
           <datalist id="kh-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
           <p id="sh-owe">${oweText(d, total, share)}</p>
         </div>`}`;
@@ -1118,7 +1118,7 @@
         ${payer}
 
         <div class="sec-label">Description <span class="opt">optional</span></div>
-        <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" maxlength="140" autocomplete="off" enterkeyhint="done">
+        <input class="txt" style="width:100%" data-field="note" value="${esc(d.note)}" placeholder="${esc(notePlaceholder(c.name))}" aria-label="Description" maxlength="140" autocomplete="off" enterkeyhint="done">
         <div id="cat-hint">${catHintHtml(d)}</div>
         ${(() => { const on = d.fav === undefined ? isFav(d) : d.fav; return `<button class="chip fav-toggle ${on ? 'on' : ''}" data-act="fav-toggle" aria-pressed="${on}">${on ? '⭐ Favourite' : '☆ Save as favourite'}</button>`; })()}
         ${(() => {
@@ -1131,7 +1131,7 @@
           ${(S.trips || []).filter((t) => !t.closed || t.id === d.tripId).map((t) => `<button class="chip ${d.tripId === t.id ? 'on' : ''}" data-act="trip-pick" data-id="${t.id}">🧳 ${esc(t.name)}</button>`).join('')}
           ${d.newTrip ? '' : `<button class="chip" data-act="trip-new">+ New</button>`}
         </div>
-        ${d.newTrip ? `<div class="field" style="margin-top:8px"><input class="txt" id="kh-trip-name" placeholder="e.g. Goa trip, Riya's wedding" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn small dark" data-act="trip-create">Add</button></div>` : ''}
+        ${d.newTrip ? `<div class="field" style="margin-top:8px"><input class="txt" id="kh-trip-name" placeholder="e.g. Goa trip, Riya's wedding" aria-label="Trip or event name" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn small dark" data-act="trip-create">Add</button></div>` : ''}
 
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
@@ -1381,7 +1381,7 @@
     return `
       <div class="sh-top">
         <button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button>
-        <input class="txt search-in" id="kh-search" type="search" value="${esc(sheet.q || '')}" placeholder="Search kharcha" autocomplete="off" enterkeyhint="search">
+        <input class="txt search-in" id="kh-search" type="search" value="${esc(sheet.q || '')}" placeholder="Search kharcha" aria-label="Search kharcha" autocomplete="off" enterkeyhint="search">
       </div>
       <div class="sh-body" id="sr-results">${searchResults(sheet.q || '')}<div style="height:20px"></div></div>`;
   }
