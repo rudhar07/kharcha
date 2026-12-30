@@ -2441,7 +2441,16 @@
       try { fab.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
       fabHeld = false; armed = false; cancel(); fabTimer = setTimeout(() => { fabHeld = true; armed = true; buzz(15); voiceUI('ready'); }, 450);
     });
-    const release = () => { cancel(); if (armed) { armed = false; startVoice(); } };
+    // let go well off the + (it stays the target while held): like any button, that cancels, so no mic and no keypad
+    const far = (e) => {
+      const p = e.changedTouches ? e.changedTouches[0] : e, r = fab.getBoundingClientRect();
+      return !!p && typeof p.clientX === 'number' && (p.clientX < r.left - 32 || p.clientX > r.right + 32 || p.clientY < r.top - 32 || p.clientY > r.bottom + 32);
+    };
+    const release = (e) => {
+      cancel();
+      if (far(e)) { fabHeld = true; if (armed) { armed = false; closeVoice(); } return; }
+      if (armed) { armed = false; startVoice(); }
+    };
     fab.addEventListener('touchend', release);
     fab.addEventListener('pointerup', release);
     ['pointerleave', 'pointercancel'].forEach((t) => fab.addEventListener(t, cancel));
