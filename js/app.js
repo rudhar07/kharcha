@@ -1612,7 +1612,7 @@
     for (const x of m.values()) {
       const key = `rp:${x.last.catId}:${Math.round(x.last.total * 100)}`;
       // a monthly bill shows up about once a month, not every other day
-      if (x.months.size >= 3 && x.n <= x.months.size + 1 && !cel.includes(key) && !catOf(x.last.catId).archived) return { e: x.last, key };
+      if (x.months.size >= 3 && x.n <= x.months.size + 1 && !cel.includes(key) && !catOf(x.last.catId).archived) return { e: x.last, key, months: x.months.size };
     }
     return null;
   }
@@ -1620,7 +1620,7 @@
     const c = repeatCandidate();
     if (!c) return '';
     const cat = catOf(c.e.catId), what = c.e.note || cat.name;
-    return `<div class="card rep-prompt"><span class="em" style="--c:${catColor(cat)}">🔁</span><span class="grow"><b>${esc(what)} · <span class="num">${money(c.e.total)}</span> every month?</b><span class="sub" style="display:block;margin:0">It's shown up in 3 different months. Make it a monthly repeat so it adds itself.</span>
+    return `<div class="card rep-prompt"><span class="em" style="--c:${catColor(cat)}">🔁</span><span class="grow"><b>${esc(what)} · <span class="num">${money(c.e.total)}</span> every month?</b><span class="sub" style="display:block;margin:0">It's shown up in ${c.months} different months. Make it a monthly repeat so it adds itself.</span>
       <span class="rp-btns"><button class="btn small accent" data-act="rep-yes" data-id="${c.e.id}" data-k="${c.key}">Make it repeat</button><button class="btn small" data-act="rep-no" data-k="${c.key}">No thanks</button></span></span></div>`;
   }
 
