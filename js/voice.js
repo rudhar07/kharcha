@@ -169,7 +169,7 @@
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
   function findSplit(toks, blocked) {
     for (var i = 0; i < toks.length; i++) {
-      var t = toks[i], n = null, used = null, tentative = false;
+      var t = toks[i], n = null, used = null, tentative = false, soft = false;
       if (t === 'split' || t === 'splitting' || t === 'splits') {
         var k = i + 1;
         if (toks[k] === 'it') k++; // "split it 3 ways"
@@ -217,11 +217,11 @@
       } else if (PEOPLE[t] && t !== 'friends' && i > 0) {
         // "3 ways", "do log", "teen people": a small count right before ("with 4 friends" is 5 people, so not that)
         n = countAt(toks, i - 1, blocked);
-        if (n != null && n <= 50) used = [i - 1, i];
+        if (n != null && n <= 50) { used = [i - 1, i]; soft = true; }
       }
       if (used) {
         used.forEach(function (x) { blocked[x] = true; });
-        return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative };
+        return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative, soft: soft };
       }
     }
     return null;
@@ -295,8 +295,9 @@
     var sp = findSplit(toks, blocked);
     var amt = findAmount(toks, blocked);
     // "2 samosas for 40": the number after "for" is the price when it is bigger than the rest
-    if (sp && sp.tentative && (!amt || sp.n > 50 || amt.value <= sp.n)) {
-      sp.tokens.forEach(function (x) { delete blocked[x]; });
+    // "chai 20 log" with no other number: the 20 is the price, not 20 people
+    if (sp && (sp.tentative && (!amt || sp.n > 50 || amt.value <= sp.n) || sp.soft && !amt)) {
+      (sp.soft ? sp.tokens.slice(0, 1) : sp.tokens).forEach(function (x) { delete blocked[x]; }); // "log"/"people" stays out of the note
       sp = null;
       amt = findAmount(toks, blocked);
     }

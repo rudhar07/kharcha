@@ -238,3 +238,7 @@ is('dinner with 4 friends 2000', { amount: 2000, split: 1 });
 is('hotel 6000 for 2 nights', { amount: 6000, split: 1, note: 'Hotel 2 nights' });
 is('parking 50 for 3 hours', { amount: 50, split: 1 });
 is('movie 600 for 2 tickets', { amount: 600, split: 1 });
+
+// a lone number before log/people is still the price
+is('chai 20 log', { amount: 20, split: 1, note: '' });
+is('auto 30 people', { amount: 30, split: 1 });
