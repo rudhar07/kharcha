@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -53,10 +53,11 @@
       const j = JSON.parse(raw), d = clean(j);
       if (d) {
         // readable, but some items in it couldn't be kept: a copy of it as it was is set aside before the first save
-        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
+        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs', 'payments'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
         if (fewer) {
           try { if (!Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw)) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ }
         }
+        reconcile(d); // part payments that already cover what's owed (a hand-edited backup) square that person off
         return d;
       }
     } catch (e) { /* fall through */ }
@@ -170,7 +171,6 @@
     }
     return best || fallback;
   }
-  const personKey = (e) => (e.owedBy || '').trim().toLowerCase() || `?${e.id}`;
   // expenses you log again and again (same category, bill and split) in the last 30 days
   // ones a repeat adds by itself (rent, the weekly maid) are left out: a tap would pay them twice
   function repeats() {
@@ -497,14 +497,13 @@
     }
 
     let collect = '';
-    const p = pending();
-    if (p.length) {
-      // net each person first, like the Balances sheet does
-      const nets = new Map();
-      p.forEach((e) => { const k = personKey(e); nets.set(k, r2((nets.get(k) || 0) + (e.paidAll ? e.owedAmt : -e.owedAmt))); });
+    const bals = balances(S.entries, S.payments);
+    if (bals.size) {
+      // net each person first, less what they've paid back in part, like the Balances sheet does
+      const nets = new Map([...bals].map(([k, b]) => [k, b.net]));
       const get = r2([...nets.values()].filter((v) => v > 0).reduce((a, v) => a + v, 0));
       const owe = r2(-[...nets.values()].filter((v) => v < 0).reduce((a, v) => a + v, 0));
-      const people = [...nets.values()].filter((v) => v !== 0).length || new Set(p.map(personKey)).size;
+      const people = [...nets.values()].filter((v) => v !== 0).length || bals.size;
       collect = `<button class="card collect" data-act="collect">
         <span class="em">🤝</span>
         <span class="grow bal">
@@ -1292,13 +1291,13 @@
     const nameOf = (k) => { if (!names.has(k)) names.set(k, displayName(k, 'they')); return names.get(k); };
     let body = '';
     if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All square</b>Nobody owes anybody.</div>`;
+    const bals = balances(S.entries, S.payments);
     for (const [k, g] of groups) {
-      const get = r2(g.items.filter((e) => e.paidAll).reduce((a, e) => a + e.owedAmt, 0));
-      const owe = r2(g.items.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
-      const net = r2(get - owe);
+      const b = bals.get(k), net = b.net; // what's left once part payments are taken off
+      const pays = sorted(b.pays);
       const line = net > 0 ? `owes you <span class="num">${money(net)}</span>` : net < 0 ? `<span class="neg">you owe <span class="num">${money(-net)}</span></span>` : 'even';
       body += `<div class="person">
-        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
+        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 || pays.length ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
           const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(nameOf(personKey(e)))} paid ${money(e.total)}`;
@@ -1308,7 +1307,16 @@
             <span class="amt num ${e.iOwe ? 'neg' : ''}">${e.iOwe ? '−' : '+'}${money(e.owedAmt)}</span>
             <button class="settle" data-act="settle" data-id="${e.id}" aria-label="Settle ${esc(e.note || c.name)}, ${dayLabel(e.date)}">Settle</button>
           </div>`;
+        }).join('')}${pays.map((x) => {
+          const what = x.amt > 0 ? 'Paid you back' : 'You paid back';
+          return `<div class="item">
+            <span class="em" aria-hidden="true">💸</span>
+            <span class="grow"><span class="t">${what}</span><span class="m">${dayLabel(x.date)} · part payment</span></span>
+            <span class="amt num">${x.amt > 0 ? '−' : '+'}${money(Math.abs(x.amt))}</span>
+            <button class="settle soft" data-act="pay-del" data-id="${x.id}" aria-label="Remove ${what.toLowerCase()} ${money(Math.abs(x.amt))}, ${dayLabel(x.date)}">Remove</button>
+          </div>`;
         }).join('')}</div>
+        ${net ? `<button class="paste-btn" data-act="pay" data-k="${esc(k)}">+ ${net > 0 ? `${k.startsWith('?') ? 'They' : esc(g.name)} paid part of it` : `I paid ${k.startsWith('?') ? 'them' : esc(g.name)} part of it`}</button>` : ''}
       </div>`;
     }
     return `
@@ -1318,6 +1326,46 @@
         <span style="width:44px"></span>
       </div>
       <div class="sh-body">${body}<p class="hint" style="text-align:center;margin:6px 0 20px">+ they owe you · − you owe them</p></div>`;
+  }
+
+  /* ----- part payment: "Rahul paid me ₹500" or "I paid Rahul ₹200", at most what's left ----- */
+  const payLeft = () => { const b = balances(S.entries, S.payments).get(sheet.k); return b ? b.net : 0; };
+  function payHint(v, left) {
+    if (v > left) return `<span class="neg">That's more than the ${money(left)} left</span>`;
+    if (v === left) return 'That settles it all';
+    return v > 0 ? `${money(r2(left - v))} will be left` : `How much? ${money(left)} is left`;
+  }
+  function sheetPay() {
+    const k = sheet.k, net = payLeft(), left = Math.abs(net), v = amountValue(sheet.d.amountStr);
+    const name = k.startsWith('?') ? '' : displayName(k, '');
+    const title = !net ? 'Part payment' : net > 0 ? `${esc(name || 'They')} paid you` : `You paid ${esc(name || 'them')}`;
+    const top = `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${title}</h2><span style="width:44px"></span></div>`;
+    if (!net) return top + `<div class="sh-body"><div class="empty"><div class="e">✅</div><b>All square</b>Nothing is left to pay here.</div></div>`;
+    const keys = ['1', '2', '3', 'del', '4', '5', '6', '+', '7', '8', '9', '-', 'C', '.', '0', '='];
+    const keyLabel = { del: ICON.del, '-': '−', C: 'C' };
+    const keyAria = { del: 'Delete', '+': 'Plus', '-': 'Minus', C: 'Clear', '=': 'Equals' };
+    return top + `
+      <div class="sh-body" style="display:flex;flex-direction:column">
+        <div class="amount-wrap"><div id="amt">${amountHtml(sheet.d.amountStr)}</div><p class="sub" id="pay-sub">${payHint(v, left)}</p></div>
+      </div>
+      <div class="sh-foot">
+        <div class="keypad">${keys.map((x) => `<button class="${/^[0-9.]$/.test(x) ? '' : 'op'}" data-act="key" data-k="${x}" aria-label="${keyAria[x] || x}">${keyLabel[x] || x}</button>`).join('')}</div>
+        <button class="btn full dark" id="next" data-act="pay-save" style="margin-top:10px" ${v > 0 && v <= left ? '' : 'disabled'}>Record payment</button>
+      </div>`;
+  }
+  function savePay() {
+    const k = sheet.k, v = amountValue(sheet.d.amountStr);
+    const name = k.startsWith('?') ? '' : displayName(k, '');
+    const snap = JSON.stringify(S);
+    const r = recordPayment(S, k, v, ymd(today0()), Date.now());
+    if (r.error === 'over') { toast(`That's more than the ${money(r.max)} left`); return; }
+    if (!r.ok) return;
+    closeSheet(); // back to Balances
+    sheetMovedAt = performance.now();
+    buzz();
+    let msg = r.amt > 0 ? `${name || 'They'} paid ${money(r.amt)}` : `Paid ${name || 'them'} ${money(-r.amt)}`;
+    msg += r.settled ? ' · all settled up' : r.amt > 0 ? ` · ${money(r.left)} left` : ` · you still owe ${money(-r.left)}`;
+    commit(snap, msg);
   }
 
   /* ----- saving goal sheet ----- */
@@ -1507,7 +1555,7 @@
     const el = $('#sheet');
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
-    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheetCollect();
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheet.type === 'pay' ? sheetPay() : sheetCollect();
     markPicked(el);
     { const h = $('h2', el); el.setAttribute('aria-label', h ? h.textContent.trim() : 'Search'); } // the sheet is a dialog: name it after its title
     const nb = $('.sh-body', el);
@@ -1660,6 +1708,11 @@
     d.amountStr = s;
     $('#amt').innerHTML = amountHtml(s);
     $('#next').disabled = !(amountValue(s) > 0);
+    if (sheet.type === 'pay') {
+      const v = amountValue(s), left = Math.abs(payLeft());
+      $('#next').disabled = !(v > 0 && v <= left);
+      $('#pay-sub').innerHTML = payHint(v, left);
+    }
   }
 
   function goNext() {
@@ -1969,6 +2022,10 @@
     location.reload();
   }
   function commit(snap, msg) {
+    // an edit, delete or settle that leaves someone's part payments covering all they owe squares them off
+    const paidBy = new Map((S.payments || []).map((p) => [payKey(p), p.who]));
+    const even = reconcile(S).filter((k) => !k.startsWith('?')).map((k) => displayName(k, paidBy.get(k) || k));
+    if (even.length && msg) msg += ` · even with ${even.join(', ')} now`;
     const ok = save(); render(); renderSheetKeep();
     if (ok || rawAtRisk === null) toast(ok ? msg : 'Could not save — phone storage may be full', snap);
   }
@@ -2302,14 +2359,35 @@
         closeSheet(); commit(snap, 'Entry deleted'); break;
       }
       case 'settle': case 'settle-all': {
+        const e = act === 'settle' && S.entries.find((x) => x.id === b.dataset.id);
+        const k = e ? personKey(e) : b.dataset.k;
+        if (!k) break;
         const snap = JSON.stringify(S);
-        let amt = 0;
-        S.entries.forEach((e) => {
-          const hit = act === 'settle' ? e.id === b.dataset.id
-            : (e.paidAll || e.iOwe) && !e.settled && personKey(e) === b.dataset.k;
-          if (hit) { e.settled = true; amt += e.paidAll ? e.owedAmt : -e.owedAmt; }
-        });
-        commit(snap, r2(amt) ? `Settled ${money(Math.abs(r2(amt)))}` : 'Settled up · it evened out'); break;
+        const left = () => { const x = balances(S.entries, S.payments).get(k); return x ? x.net : 0; };
+        const before = left();
+        let even = false;
+        if (e) { e.settled = true; even = reconcile(S).includes(k); } // part payments that now cover the rest square them off
+        else settleUp(S, k); // the remainder, after any part payments
+        const amt = r2(before - left());
+        commit(snap, (amt ? `Settled ${money(Math.abs(amt))}` : 'Settled up · it evened out') + (even && !k.startsWith('?') ? ` · even with ${displayName(k, k)} now` : '')); break;
+      }
+      case 'pay': {
+        const x = balances(S.entries, S.payments).get(b.dataset.k);
+        if (!x || !x.net) break;
+        const backTo = sheet && sheet.type === 'collect' ? { ...sheet, scroll: ($('#sheet .sh-body') || {}).scrollTop || 0 } : null;
+        sheet = { type: 'pay', k: b.dataset.k, d: { amountStr: '', step: 1 }, backTo };
+        showSheet();
+        sheetMovedAt = performance.now();
+        break;
+      }
+      case 'pay-save': savePay(); break;
+      case 'pay-del': {
+        const x = (S.payments || []).find((p) => p.id === b.dataset.id);
+        if (!x) break;
+        const snap = JSON.stringify(S);
+        S.payments = S.payments.filter((p) => p !== x);
+        const who = x.who ? displayName(payKey(x), x.who) : '';
+        commit(snap, x.amt > 0 ? `Removed ${who ? `${who}'s` : 'a'} part payment of ${money(x.amt)}` : `Removed your part payment of ${money(-x.amt)}${who ? ` to ${who}` : ''}`); break;
       }
       case 'repeat': {
         const src = S.entries.find((x) => x.id === b.dataset.id);
@@ -2580,13 +2658,13 @@
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
     // a keypad key keeps focus after a click: typing (and Enter) still goes to the amount, not that key
-    if (sheet.type !== 'add' || (ev.target.closest('input, button, label') && !ev.target.closest('[data-act="key"]'))) return;
+    if ((sheet.type !== 'add' && sheet.type !== 'pay') || (ev.target.closest('input, button, label') && !ev.target.closest('[data-act="key"]'))) return;
     const d = sheet.d;
     if (d.step === 1) {
       if (/^[0-9.+-]$/.test(ev.key)) { pressKey(ev.key); ev.preventDefault(); }
       else if (ev.key === '=') { pressKey('='); ev.preventDefault(); }
       else if (ev.key === 'Backspace') { pressKey('del'); ev.preventDefault(); }
-      else if (ev.key === 'Enter') { goNext(); ev.preventDefault(); }
+      else if (ev.key === 'Enter') { if (sheet.type === 'pay') savePay(); else goNext(); ev.preventDefault(); }
     } else if (d.step === 3 && ev.key === 'Enter') { if (d.recId) saveRepeat(); else saveDraft(); ev.preventDefault(); }
   });
 
