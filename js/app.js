@@ -2331,8 +2331,8 @@
       lastDay = ymd(now);
       const n = runRecurring();
       render();
-      // say what was added, like on opening the app, but never over an Undo that is still up
-      if (n && !$('#toast')._undo) toast(`Added ${n} repeating ${n > 1 ? 'entries' : 'entry'}`);
+      // say what was added; this replaces any Undo still showing, so it can't take the new repeats back out
+      if (n) toast(`Added ${n} repeating ${n > 1 ? 'entries' : 'entry'}`);
     }
   };
   document.addEventListener('visibilitychange', dayCheck);
