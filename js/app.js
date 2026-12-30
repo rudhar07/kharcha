@@ -2338,6 +2338,8 @@
     if (ev.key === 'Enter' && ev.target.id === 'kh-trip-name') { ev.preventDefault(); const b = $('[data-act="trip-create"]'); if (b) b.click(); return; }
     if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.set || ev.target.dataset.catBudget || ev.target.dataset.catName || ev.target.dataset.catEmoji)) { ev.target.blur(); return; }
     if (ev.key === 'Enter' && ev.target.id === 'kh-say') { ev.preventDefault(); handleSaid(ev.target.value); return; }
+    // the keyboard's done / search key puts the keyboard away, so the Save button and results come back into view
+    if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('input[enterkeyhint="done"], input[enterkeyhint="search"]')) { ev.preventDefault(); ev.target.blur(); return; }
     if (ev.key === 'Escape' && voiceEl) { closeVoice(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
