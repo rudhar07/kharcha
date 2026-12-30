@@ -85,6 +85,12 @@ test('custom category names match', () => {
   assert.equal(V.parse('dog food 700', { categories: cats }).catId, 'x1');
 });
 
+test('a letter used as a category icon does not catch every phrase with that letter', () => {
+  const cats = [{ id: 'm', emoji: 'M', name: 'Maid' }, ...CATS];
+  assert.equal(V.parse('Metro 40', { categories: cats }).catId, 'metro');
+  assert.equal(V.parse('maid 2000', { categories: cats }).catId, 'm');
+});
+
 // no amount
 test('"nothing here" -> null', () => assert.equal(p('nothing here'), null));
 test('empty -> null', () => { assert.equal(p(''), null); assert.equal(p(null), null); });

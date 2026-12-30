@@ -261,7 +261,8 @@
       return { cat: c, ws: ws };
     });
     for (var e = 0; e < cats.length; e++) {
-      if (cats[e].emoji && String(raw).indexOf(cats[e].emoji) !== -1) return { cat: cats[e], tokens: [] };
+      // a letter or digit used as a category's icon ("M" for Maid) is not an emoji to look for in what was said
+      if (cats[e].emoji && /[^\x00-\x7f]/.test(cats[e].emoji) && String(raw).indexOf(cats[e].emoji) !== -1) return { cat: cats[e], tokens: [] };
     }
     for (var i = 0; i < toks.length; i++) {
       if (blocked[i]) continue;
