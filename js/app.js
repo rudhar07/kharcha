@@ -416,7 +416,7 @@
       const pace = elapsed >= 3 && elapsed < mdays && month > 0 ? Math.round((month / elapsed) * mdays) : 0;
       const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
       const note = left >= 0
-        ? `${money(left)} left · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft === 1 ? 'today' : `the next ${daysLeft} days`}${paceTxt}`
+        ? `${money(left)} left${daysLeft === 1 ? ' · last day of the month' : ` · about ${money(Math.floor(left / daysLeft))} a day for the next ${daysLeft} days`}${paceTxt}`
         : `Over budget by ${money(-left)}${paceTxt}`;
       budget = `<div class="card budget ${left < 0 ? 'over' : ''}">
         <div class="line"><span class="label">${MONTH[t.getMonth()]} budget</span><span class="num"><b>${money(month)}</b> <span class="label">of ${money(B)}</span></span></div>
