@@ -1427,7 +1427,11 @@
     setTimeout(() => { if (!sheet) { el.hidden = true; el.innerHTML = ''; } }, 280);
   }
   let ignorePop = false;
-  function backToSearch(prev) { sheet = { ...prev }; renderSheet(); }
+  function backToSearch(prev) {
+    sheet = { ...prev }; renderSheet();
+    const nb = $('.sh-body', $('#sheet'));
+    if (nb && prev.scroll) nb.scrollTop = prev.scroll; // back where you were in a long list
+  }
   function closeSheet() {
     if (!sheet) return;
     if (sheet.backTo) { backToSearch(sheet.backTo); return; } // same history step, just swap back
@@ -1984,7 +1988,7 @@
         const e = S.entries.find((x) => x.id === b.dataset.id);
         if (!e) break;
         // opened from Search, Balances or a category: closing or Back returns to that list
-        const backTo = sheet && ['search', 'collect', 'cat'].includes(sheet.type) ? { ...sheet } : null;
+        const backTo = sheet && ['search', 'collect', 'cat'].includes(sheet.type) ? { ...sheet, scroll: ($('#sheet .sh-body') || {}).scrollTop || 0 } : null;
         openAdd(e);
         if (backTo && sheet) sheet.backTo = backTo;
         break;
