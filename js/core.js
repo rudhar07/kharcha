@@ -136,8 +136,8 @@
         if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
         return out;
       }), true);
-    const trips = uniq((Array.isArray(d.trips) ? d.trips : []).map((t) => fix(t, ['ts'])).filter((t) => t && idOk(t.id))
-      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; }), false);
+    const trips = uniq((Array.isArray(d.trips) ? d.trips : []).map((t) => fix(t, ['ts', 'used'])).filter((t) => t && idOk(t.id))
+      .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; if (num(t.used) && t.used > 0) out.used = t.used; return out; }), false);
     const goals = uniq((Array.isArray(d.goals) ? d.goals : []).map((g) => fix(g, ['target', 'ts', 'done'], ['by']))
       .filter((g) => g && idOk(g.id) && num(g.target) && Math.round(g.target) > 0 && Math.round(g.target) < 1e8)
       .map((g) => {

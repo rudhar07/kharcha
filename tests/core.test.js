@@ -353,6 +353,12 @@ test('clean: categories and trips', () => {
   assert.deepEqual(out.categories, [{ id: 'c', emoji: '🍕', name: 'Pizza', lastSplit: 1 }, { id: 'd', emoji: '📦', name: 'Category', lastSplit: 1, budget: 500, archived: true }]);
   assert.deepEqual(out.trips, [{ id: 't', name: 'Trip', ts: 0 }]);
 });
+test('clean: a trip keeps when it was last picked for an entry, and drops a bad value', () => {
+  const out = clean(minimal({ trips: [{ id: 'a', name: 'Goa', ts: 5, used: 1800000000000 }, { id: 'b', name: 'Ooty', ts: 5, used: 'x' }, { id: 'c', name: 'Pune', ts: 5, used: -3 }] }));
+  assert.equal(out.trips[0].used, 1800000000000);
+  assert.equal('used' in out.trips[1], false);
+  assert.equal('used' in out.trips[2], false);
+});
 test('clean: HTML in names stays a plain string, sliced to its max length', () => {
   const evil = '<img src=x onerror=alert(1)>'.repeat(10);
   const out = clean(minimal({

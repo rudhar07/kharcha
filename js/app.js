@@ -134,12 +134,12 @@
     S.trips = S.trips || []; S.trips.push(t);
     return t;
   }
-  // keep tagging the trip you used in the last 3 days, so a Goa trip needs one tap to start
+  // keep tagging the trip you picked for an entry in the last 3 days, so a Goa trip needs one tap to start
+  // one-tap adds (favourites, Add again) take the tag but don't stretch those 3 days, or the trip would never end
   function activeTripId() {
     const since = Date.now() - 3 * 864e5;
-    const last = S.entries.filter((e) => e.tripId && e.ts > since).sort((a, b) => b.ts - a.ts)[0];
-    const t = last && tripOf(last.tripId);
-    return t && !t.closed ? t.id : null;
+    const t = (S.trips || []).filter((x) => !x.closed && x.used > since).sort((a, b) => b.used - a.used)[0];
+    return t ? t.id : null;
   }
   // unnamed people are never lumped together: each unnamed entry is its own person
   // the nicest spelling of a person's name across entries ("Rahul" over "rahul")
@@ -1581,7 +1581,7 @@
       settled: payer !== 'each' && payer === origPayer ? !!d.settled : false,
     };
     if (d.custom) { entry.custom = d.custom; if (d.custom === 'shares') entry.parts = [d.partsMe, d.partsOthers]; }
-    if (d.tripId && tripOf(d.tripId)) entry.tripId = d.tripId;
+    if (d.tripId && tripOf(d.tripId)) { entry.tripId = d.tripId; if (!d.id) tripOf(d.tripId).used = Date.now(); }
     if (orig && orig.recurringId) entry.recurringId = orig.recurringId;
     if (d.fav !== undefined) saveFav(entry, d.fav);
     sheet.done = true;
