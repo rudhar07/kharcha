@@ -288,6 +288,8 @@
       voiceEl.setAttribute('role', 'dialog');
       voiceEl.setAttribute('aria-label', 'Add by voice');
       document.body.appendChild(voiceEl);
+      // on Home nothing else holds a Back step, so the card takes one: Back closes the card, not the app
+      if (!sheet && ui.tab === 'home') history.pushState({ kh: 'voice' }, '');
     }
     const ex = '"auto 197 split 2"';
     const body = {
@@ -300,9 +302,11 @@
     }[state];
     voiceEl.innerHTML = `<div class="listen-card"><button class="icon-btn l-x" data-act="voice-close" aria-label="Close">${ICON.close}</button>${body}</div>`;
   }
-  function closeVoice() {
+  // keepStep: the sheet opening next takes over the card's Back step
+  function closeVoice(keepStep) {
     voiceSkip = true; stopVoice();
     if (voiceEl) { const el = voiceEl; voiceEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 250); }
+    if (!keepStep && history.state && history.state.kh === 'voice') { ignorePop = true; history.back(); }
   }
   function handleSaid(text) {
     const V = window.KharchaVoice;
@@ -311,7 +315,7 @@
     const r = V && V.parse(text, { categories: S.categories.filter((c) => !c.archived), guess: guessCat });
     if (!r) { voiceUI('type', `Heard "${text}" but no amount in it`); const i = $('#kh-say'); if (i) i.value = text; return; }
     if (r.amount >= 1e8) { voiceUI('type', `Heard "${text}" but that amount is too big`); const i = $('#kh-say'); if (i) i.value = text; return; }
-    closeVoice();
+    closeVoice(true);
     voiceEntry(r, text);
   }
   function startVoice() {
@@ -1423,7 +1427,8 @@
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     document.body.classList.add('locked');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
-    history.pushState({ kh: 'sheet' }, '');
+    if (history.state && history.state.kh === 'voice') history.replaceState({ kh: 'sheet' }, '');
+    else history.pushState({ kh: 'sheet' }, '');
   }
   let lastDraft = null;
   function hideSheet() {
