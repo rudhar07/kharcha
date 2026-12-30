@@ -19,14 +19,15 @@
     return Array.from(s)[0];
   };
   const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
-  // symbol and number format for each currency Kharcha can show
+  // symbol and number format for each currency Kharcha can show; scale is roughly what ₹1 of everyday spending
+  // is in that currency, so amount thresholds (a ₹200 move, a ₹1,000 month) mean about the same everywhere
   const CURRENCIES = {
-    INR: { sym: '₹', loc: 'en-IN', name: 'Indian rupee' }, USD: { sym: '$', loc: 'en-US', name: 'US dollar' },
-    EUR: { sym: '€', loc: 'en-IE', name: 'Euro' }, GBP: { sym: '£', loc: 'en-GB', name: 'British pound' },
-    AED: { sym: 'AED ', loc: 'en-AE', name: 'UAE dirham' }, SGD: { sym: 'S$', loc: 'en-SG', name: 'Singapore dollar' },
-    CAD: { sym: 'C$', loc: 'en-CA', name: 'Canadian dollar' }, AUD: { sym: 'A$', loc: 'en-AU', name: 'Australian dollar' },
-    NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee' }, LKR: { sym: 'Rs ', loc: 'en-IN', name: 'Sri Lankan rupee' },
-    BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka' }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen' },
+    INR: { sym: '₹', loc: 'en-IN', name: 'Indian rupee', scale: 1 }, USD: { sym: '$', loc: 'en-US', name: 'US dollar', scale: 0.05 },
+    EUR: { sym: '€', loc: 'en-IE', name: 'Euro', scale: 0.05 }, GBP: { sym: '£', loc: 'en-GB', name: 'British pound', scale: 0.04 },
+    AED: { sym: 'AED ', loc: 'en-AE', name: 'UAE dirham', scale: 0.2 }, SGD: { sym: 'S$', loc: 'en-SG', name: 'Singapore dollar', scale: 0.07 },
+    CAD: { sym: 'C$', loc: 'en-CA', name: 'Canadian dollar', scale: 0.07 }, AUD: { sym: 'A$', loc: 'en-AU', name: 'Australian dollar', scale: 0.08 },
+    NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee', scale: 1.6 }, LKR: { sym: 'Rs ', loc: 'en-IN', name: 'Sri Lankan rupee', scale: 3.5 },
+    BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka', scale: 1.4 }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen', scale: 2 },
   };
 
   const DEFAULT_CATS = [

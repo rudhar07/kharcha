@@ -19,7 +19,8 @@
   }
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); } // b - a in days
-  function money(n) { var c = window.KharchaCur || { sym: '₹', loc: 'en-IN' }; return c.sym + Math.round(n).toLocaleString(c.loc); }
+  function currency() { return root.KharchaCur || { sym: '₹', loc: 'en-IN', scale: 1 }; }
+  function money(n) { var c = currency(); return c.sym + Math.round(n).toLocaleString(c.loc); }
   function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
   function times(x) { var r = Math.round(x * 10) / 10; return (r % 1 ? r.toFixed(1) : String(r)) + 'x'; }
   function isWeekend(d) { var w = d.getDay(); return w === 0 || w === 6; }
@@ -32,6 +33,8 @@
     var today = parse(o.today), from = parse(o.from), to = parse(o.to);
     if (!today || !from || !to || to <= from) return [];
     var mode = o.mode === 'week' ? 'week' : 'month';
+    // amount thresholds are in rupees; scale them to the currency you use
+    var sc = currency().scale > 0 ? currency().scale : 1;
     var unit = mode;
     var cats = {};
     (Array.isArray(o.categories) ? o.categories : []).forEach(function (c) {
@@ -75,7 +78,7 @@
 
     var bigCat = null;
     // 7. One big spend share of the period.
-    if (enoughPeriod && periodTotal >= 1000) {
+    if (enoughPeriod && periodTotal >= 1000 * sc) {
       var big = periodEntries.reduce(function (m, e) { return !m || num(e.share) > num(m.share) ? e : m; }, null);
       var share = big ? num(big.share) / periodTotal : 0;
       if (share >= 0.3) {
@@ -106,14 +109,14 @@
         Object.keys(Object.assign({}, cur, prev)).forEach(function (id) {
           var c = cur[id] || 0, p = prev[id] || 0, d = c - p;
           var rel = p > 0 ? Math.abs(d) / p : Infinity;
-          if (Math.abs(d) >= 200 && rel >= 0.25 && (!best || Math.abs(d) > Math.abs(best.d))) {
+          if (Math.abs(d) >= 200 * sc && rel >= 0.25 && (!best || Math.abs(d) > Math.abs(best.d))) {
             best = { id: id, d: d, rel: rel };
           }
         });
         if (best) {
           // A rise driven by the one big spend says the same thing twice.
           var dup = bigCat != null && String(best.id) === String(bigCat) && best.d > 0;
-          add((dup ? 5 : 40) + Math.min(best.rel, 2) * 10 + Math.min(Math.abs(best.d) / 200, 10),
+          add((dup ? 5 : 40) + Math.min(best.rel, 2) * 10 + Math.min(Math.abs(best.d) / (200 * sc), 10),
             catIcon(best.id, best.d > 0 ? '📈' : '📉'),
             catLabel(best.id) + ' is ' + (best.d > 0 ? 'up ' : 'down ') + money(Math.abs(best.d)) + ' vs ' + prevWord);
         }
