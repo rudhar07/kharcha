@@ -9,7 +9,8 @@
   const money = (n) => {
     n = r2(n);
     const frac = Math.round(Math.abs(n) * 100) % 100 !== 0;
-    return CUR.sym + n.toLocaleString(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
+    // the minus goes before the symbol (−₹50, not ₹-50), and a rounding leftover like -0 is just ₹0
+    return (n < 0 ? '−' : '') + CUR.sym + Math.abs(n).toLocaleString(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
   };
 
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
