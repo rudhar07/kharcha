@@ -871,11 +871,14 @@
         <p class="hint">${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} saved on this phone. ${S.settings.lastBackup ? `Last backup ${(() => { const d = backupDays(); return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; })()}.` : '<b>No backup yet.</b>'} Everything stays on this device, with no account and no server. Backup file opens your share sheet, so you can save it to Google Drive, Files or WhatsApp.</p>
       </div>
 
-      <h3>Install on your phone</h3>
+      ${installed() ? '' : `<h3>Install on your phone</h3>
       <div class="card">
         <p class="sub" style="margin:0">iPhone (Safari): tap <b>Share</b> → <b>Add to Home Screen</b>.<br>Android (Chrome): tap <b>⋮</b> → <b>Add to Home screen</b>.<br>It then opens full screen and works offline.</p>
-      </div>`;
+      </div>`}`;
   }
+
+  // opened from the Home Screen icon: no need to explain how to install it
+  const installed = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
   // totals roll up to their new value instead of jumping
   const lastCounts = {};
