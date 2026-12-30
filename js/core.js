@@ -65,13 +65,42 @@
         return true;
       });
     };
-    const categories = uniq(d.categories.filter((c) => c && idOk(c.id)).map((c) => {
+    // older or hand-edited files: "120" for 120, a number for an id, 1/12/2026 or a full timestamp for a date
+    const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    const toDay = (x) => {
+      if (typeof x !== 'string' || dateOk(x)) return x;
+      let m = x.trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/), y, mo, dd;
+      if (m) [, y, mo, dd] = m.map(Number);
+      else if ((m = x.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) [, dd, mo, y] = m.map(Number); // day first, as written in India
+      else if (/^\d{4}-\d{2}-\d{2}T/.test(x) && !isNaN(new Date(x))) return ymd(new Date(x));
+      else return x;
+      const t = new Date(y, mo - 1, dd);
+      return y >= 1970 && t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === dd ? ymd(t) : x;
+    };
+    const fix = (o, nums, dates = []) => {
+      if (!o || typeof o !== 'object') return o;
+      o = { ...o };
+      nums.forEach((k) => { if (typeof o[k] === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(o[k])) o[k] = Number(o[k]); });
+      ['id', 'catId', 'tripId', 'recurringId'].forEach((k) => { if (Number.isInteger(o[k]) && o[k] >= 0) o[k] = String(o[k]); });
+      dates.forEach((k) => { o[k] = toDay(o[k]); });
+      return o;
+    };
+    const categories = uniq(d.categories.map((c) => fix(c, ['lastSplit', 'budget'])).filter((c) => c && idOk(c.id)).map((c) => {
       const out = { id: c.id, emoji: firstGrapheme(str(c.emoji, 16)) || '📦', name: str(c.name, 24).trim() || 'Category', lastSplit: splitOk(c.lastSplit) ? c.lastSplit : 1 };
       if (num(c.budget) && Math.round(c.budget) > 0 && Math.round(c.budget) < 1e8) out.budget = Math.round(c.budget);
       if (c.archived) out.archived = true;
       return out;
     }), false);
+    // an entry is never dropped for a missing id, split or a date that only its timestamp has
     const entries = uniq(d.entries
+      .map((e) => {
+        e = fix(e, ['ts', 'total', 'split', 'share'], ['date']);
+        if (!e || typeof e !== 'object') return e;
+        if (!idOk(e.id)) e.id = uid();
+        if (!dateOk(e.date) && num(e.ts) && e.ts > 0) e.date = ymd(new Date(e.ts));
+        if (!splitOk(e.split)) e.split = num(e.share) && e.share > 0 && num(e.total) ? Math.min(50, Math.max(1, Math.round(e.total / e.share))) : 1;
+        return e;
+      })
       .filter((e) => e && idOk(e.id) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
       .map((e) => {
         const total = r2(e.total);
@@ -93,7 +122,7 @@
         }
         return out;
       }), true);
-    const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : [])
+    const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day'], ['next']))
       .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
@@ -107,23 +136,22 @@
         if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
         return out;
       }), true);
-    const trips = uniq((Array.isArray(d.trips) ? d.trips : []).filter((t) => t && idOk(t.id))
+    const trips = uniq((Array.isArray(d.trips) ? d.trips : []).map((t) => fix(t, ['ts'])).filter((t) => t && idOk(t.id))
       .map((t) => { const out = { id: t.id, name: str(t.name, 30).trim() || 'Trip', ts: num(t.ts) ? t.ts : 0 }; if (t.closed) out.closed = true; return out; }), false);
-    const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
-    const goals = uniq((Array.isArray(d.goals) ? d.goals : [])
+    const goals = uniq((Array.isArray(d.goals) ? d.goals : []).map((g) => fix(g, ['target', 'ts', 'done'], ['by']))
       .filter((g) => g && idOk(g.id) && num(g.target) && Math.round(g.target) > 0 && Math.round(g.target) < 1e8)
       .map((g) => {
         const out = {
           id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
           target: Math.round(g.target), ts: num(g.ts) ? g.ts : 0,
-          log: (Array.isArray(g.log) ? g.log : []).filter((l) => l && num(l.amt) && r2(l.amt) !== 0 && Math.abs(r2(l.amt)) < 1e8 && dateOk(l.date))
+          log: (Array.isArray(g.log) ? g.log : []).map((l) => fix(l, ['ts', 'amt'], ['date'])).filter((l) => l && num(l.amt) && r2(l.amt) !== 0 && Math.abs(r2(l.amt)) < 1e8 && dateOk(l.date))
             .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
         };
         if (dateOk(g.by)) out.by = g.by;
         if (num(g.done)) out.done = g.done;
         return out;
       }), true).slice(0, 30);
-    const favs = uniq((Array.isArray(d.favs) ? d.favs : [])
+    const favs = uniq((Array.isArray(d.favs) ? d.favs : []).map((f) => fix(f, ['total', 'split', 'share']))
       .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total)
       .map((f) => {
         const out = { id: f.id, name: str(f.name, 140).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
@@ -143,7 +171,7 @@
       entries.forEach((e) => { if (!has(e.catId)) e.catId = other.id; });
       recurring.forEach((r) => { if (!has(r.catId)) r.catId = other.id; });
     }
-    const st = d.settings;
+    const st = fix(d.settings, ['budget', 'lastBackup', 'lastBackupCount']);
     return {
       v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)),
       settings: {

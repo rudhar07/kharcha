@@ -209,19 +209,43 @@ test('clean: rejects garbage, null and wrong versions', () => {
     assert.equal(clean(bad), null, JSON.stringify(bad));
   }
 });
-test('clean: drops bad entries, keeps good ones', () => {
+test('clean: drops entries with no usable amount or date, keeps good ones', () => {
   const good = { id: 'ok', catId: 'c', date: '2026-12-01', total: 10, split: 1 };
   const out = clean(minimal({
     entries: [
-      good, null, 'x', 5,
-      { ...good, id: '' }, { ...good, id: 'has space' }, { ...good, id: 'x'.repeat(41) },
-      { ...good, date: '1/12/2026' }, { ...good, date: 20261201 },
-      { ...good, total: 0 }, { ...good, total: -5 }, { ...good, total: '10' }, { ...good, total: NaN }, { ...good, total: Infinity }, { ...good, total: 1e8 },
-      { ...good, split: 0 }, { ...good, split: 51 }, { ...good, split: 1.5 }, { ...good, split: '2' },
+      good, null, 'x', 5, { ...good, id: 'd1', date: 20261201 }, { ...good, id: 'd2', date: 'someday' },
+      { ...good, id: 't1', total: 0 }, { ...good, id: 't2', total: -5 }, { ...good, id: 't3', total: NaN }, { ...good, id: 't4', total: Infinity }, { ...good, id: 't5', total: 1e8 }, { ...good, id: 't6', total: 'ten' },
     ],
   }));
   assert.equal(out.entries.length, 1);
   assert.equal(out.entries[0].id, 'ok');
+});
+test('clean: an older or hand-edited entry is kept: text numbers, number ids, other date formats, missing split', () => {
+  const good = { catId: 'c', date: '2026-12-01', total: 10, split: 1 };
+  const out = clean(minimal({
+    entries: [
+      { ...good, id: '' }, { ...good, id: 'has space' }, { ...good, id: 'x'.repeat(41) }, { ...good, id: 17, catId: 0 },
+      { ...good, id: 'a', total: '120', share: ' 60 ', split: '2', ts: '5' },
+      { ...good, id: 'b', date: '1/12/2026' }, { ...good, id: 'c', date: '2026/1/5' }, { ...good, id: 'd', date: '31-12-2026' },
+      { ...good, id: 'e', date: '2026-12-01T10:30:00' }, { ...good, id: 'f', date: undefined, ts: new Date(2026, 6, 4, 12).getTime() },
+      { ...good, id: 'g', split: undefined, share: 2.5 }, { ...good, id: 'h', split: 0 }, { ...good, id: 'i', split: 51 }, { ...good, id: 'j', split: 1.5 },
+      { ...good, id: 'k', date: '31/02/2026', ts: 0 },
+    ],
+  }));
+  assert.equal(out.entries.length, 14);
+  const by = Object.fromEntries(out.entries.map((e) => [e.id, e]));
+  assert.ok(out.entries.slice(0, 3).every((e) => /^[\w-]{1,40}$/.test(e.id) && e.total === 10));
+  assert.equal(by['17'].total, 10);
+  assert.deepEqual([by.a.total, by.a.share, by.a.split, by.a.ts], [120, 60, 2, 5]);
+  assert.deepEqual([by.b.date, by.c.date, by.d.date, by.e.date, by.f.date], ['2026-12-01', '2026-01-05', '2026-12-31', '2026-12-01', '2026-07-04']);
+  assert.deepEqual([by.g.split, by.h.split, by.i.split, by.j.split], [4, 1, 1, 1]);
+  assert.equal(by.k, undefined);
+  const s = clean(minimal({ settings: { budget: '15000', lastBackupCount: '4' }, categories: [{ id: 'c', budget: '500', lastSplit: '3' }], goals: [{ id: 9, target: '1000', log: [{ amt: '50', date: '5/12/2026' }] }] }));
+  assert.equal(s.settings.budget, 15000);
+  assert.equal(s.settings.lastBackupCount, 4);
+  assert.deepEqual([s.categories[0].budget, s.categories[0].lastSplit], [500, 3]);
+  assert.deepEqual(s.goals[0], { id: '9', emoji: '🎯', name: 'My goal', target: 1000, ts: 0, log: [{ ts: 0, date: '2026-12-05', amt: 50 }] });
+  assert.deepEqual(clean(out), out);
 });
 test('clean: entry fields get safe defaults', () => {
   const e = clean(minimal({ entries: [{ id: 'e', catId: 'c', date: '2026-12-01', total: 10.005, split: 1, mode: 'bitcoin', ts: 'now', note: 7, recurringId: 'bad id', tripId: '', parts: [1, 2] }] })).entries[0];
