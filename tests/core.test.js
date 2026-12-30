@@ -542,7 +542,7 @@ const everything = () => ({
     { id: 'f2', name: 'Exact lunch', catId: 'c1', total: 400, split: 2, share: 150, mode: 'card', custom: 'exact' },
     { id: 'f3', name: 'Parts', catId: 'c1', total: 300, split: 2, share: 100, mode: 'cash', custom: 'shares', parts: [1, 2] },
   ],
-  settings: { budget: 25000, theme: 'dark', lastMode: 'card', currency: 'EUR', upi: 'me@okbank', accent: 'purple', swipeHinted: true, lastBackup: 1766000000000, lastBackupCount: 5, cel: ['streak7:2026-12-01', 'budget:2026-11', 'rp:c3:120000'], remindAt: '21:15' },
+  settings: { budget: 25000, budgetLog: { '2026-11': 20000, '2026-12': 25000 }, theme: 'dark', lastMode: 'card', currency: 'EUR', upi: 'me@okbank', accent: 'purple', swipeHinted: true, lastBackup: 1766000000000, lastBackupCount: 5, cel: ['streak7:2026-12-01', 'budget:2026-11', 'rp:c3:120000'], remindAt: '21:15' },
 });
 test('backup round trip: a state using every feature comes back identical through JSON and clean()', () => {
   const s = everything();
