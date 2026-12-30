@@ -1342,7 +1342,7 @@
       const hay = [e.note, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share).slice(1), MODES[e.mode], dayLabel(e.date), e.date].join(' ').toLowerCase();
       return terms.every((t) => hay.includes(t));
     }));
-    if (!hits.length) return `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>`;
+    if (!hits.length) return S.entries.length ? `<div class="empty"><b>Nothing found</b>Try another word or amount.</div>` : `<div class="empty"><b>Nothing to search yet</b>Expenses you add will show up here.</div>`;
     const tot = r2(hits.reduce((a, e) => a + e.share, 0));
     const shown = hits.slice(0, 150);
     let html = `<div class="day-head" style="margin-top:6px"><h2>${hits.length} ${hits.length === 1 ? 'entry' : 'entries'}</h2><span class="num">${money(tot)} in all</span></div><div class="list">`;
