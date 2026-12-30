@@ -2053,7 +2053,8 @@
     if (!items.length) return null;
     const name = k.startsWith('?') ? '' : displayName(k, items[0].owedBy.trim());
     const owe = r2(all.filter((e) => e.iOwe).reduce((a, e) => a + e.owedAmt, 0));
-    const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0) - owe);
+    const b = balances(S.entries, S.payments).get(k), paid = b ? b.paid : 0; // part payments already made
+    const tot = r2(items.reduce((a, e) => a + e.owedAmt, 0) - owe - paid);
     if (tot <= 0) return null;
     const lines = items.map((e) => {
       const what = e.note || catOf(e.catId).name;
@@ -2065,7 +2066,8 @@
       `Hey${name ? ' ' + name : ''}! Quick reminder about the money from our split${items.length > 1 ? 's' : ''}:`,
       ...lines,
       owe ? `• Minus what I owe you: −${money(owe)}` : '',
-      items.length > 1 || owe ? `Total: ${money(tot)}` : '',
+      paid > 0 ? `• Minus what you've already paid: −${money(paid)}` : paid < 0 ? `• Plus what I've already paid you: +${money(-paid)}` : '',
+      items.length > 1 || owe || paid ? `${paid > 0 ? 'Left to pay' : 'Total'}: ${money(tot)}` : '',
       upi ? `UPI me at ${upi} whenever you can 🙂` : 'Send it on UPI whenever you can 🙂',
     ].filter(Boolean).join('\n');
   }
