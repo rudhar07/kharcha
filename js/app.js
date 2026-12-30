@@ -2349,6 +2349,8 @@
       return;
     }
     if (t.dataset.actFile === 'restore' && t.files[0]) {
+      // a video or photo picked by mistake isn't read into memory: a real backup is a few MB at most
+      if (t.files[0].size > 30e6) { toast('That file is too big to be a Kharcha backup'); t.value = ''; return; }
       const reader = new FileReader();
       reader.onload = () => {
         let j = null;
