@@ -2018,7 +2018,7 @@
       case 'trip-create': {
         const i = $('#kh-trip-name');
         const name = i ? i.value.trim().slice(0, 30) : '';
-        if (name) { d.tripId = tripNamed(name).id; save(); }
+        if (name) { d.tripId = tripNamed(name).id; save(); render(); } // the Trips list behind shows it at once
         d.newTrip = false; sheet.keepScroll = true; renderSheet(); break;
       }
       case 'trip-open': ui.tripId = b.dataset.id; render(); window.scrollTo(0, 0); break;
