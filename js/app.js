@@ -1387,6 +1387,8 @@
       <div class="sh-body" id="sr-results">${searchResults(sheet.q || '')}<div style="height:20px"></div></div>`;
   }
 
+  // when a tap opens a sheet or moves to the next step, the second tap of a quick double tap lands on the new screen: ignore it
+  let sheetMovedAt = 0;
   function renderSheet() {
     if (!sheet) return;
     const el = $('#sheet');
@@ -1398,7 +1400,7 @@
     const nb = $('.sh-body', el);
     if (nb && sheet.keepScroll) nb.scrollTop = keep;
     const st = sheet.d ? sheet.d.step : 0;
-    if (nb && sheet.lastStep && st !== sheet.lastStep) nb.classList.add(st > sheet.lastStep ? 'fwd' : 'back');
+    if (nb && sheet.lastStep && st !== sheet.lastStep) { nb.classList.add(st > sheet.lastStep ? 'fwd' : 'back'); sheetMovedAt = performance.now(); }
     sheet.lastStep = st;
     sheet.keepScroll = false;
   }
@@ -1414,6 +1416,7 @@
     sheetOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     el.hidden = false;
     el.tabIndex = -1;
+    sheetMovedAt = performance.now();
     setBehind(true);
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     document.body.classList.add('locked');
@@ -1948,6 +1951,7 @@
     const d = sheet && sheet.d;
     // taps on a sheet that is already closing do nothing
     if (b.closest('#sheet') && !sheet) return;
+    if (b.closest('#sheet') && performance.now() - sheetMovedAt < 300) return;
     switch (act) {
       case 'tab': goTab(b.dataset.tab); break;
       case 'add': if (b.id === 'fab' && fabHeld) { fabHeld = false; break; } openAdd(null, b.dataset.date); break;
