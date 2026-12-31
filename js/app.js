@@ -1316,7 +1316,7 @@
           const what = x.amt > 0 ? 'Paid you back' : 'You paid back';
           return `<div class="item">
             <span class="em" aria-hidden="true">💸</span>
-            <span class="grow"><span class="t">${what}</span><span class="m">${dayLabel(x.date)} · part payment</span></span>
+            <span class="grow"><span class="t">${what}</span><span class="m">${dayLabel(x.date)} · part payment${x.trip && tripOf(x.trip) ? ` · 🧳 ${esc(tripOf(x.trip).name)}` : ''}</span></span>
             <span class="amt num">${x.amt > 0 ? '−' : '+'}${money(Math.abs(x.amt))}</span>
             <button class="settle soft" data-act="pay-del" data-id="${x.id}" aria-label="Remove ${what.toLowerCase()} ${money(Math.abs(x.amt))}, ${dayLabel(x.date)}">Remove</button>
           </div>`;
