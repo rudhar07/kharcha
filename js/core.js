@@ -348,6 +348,44 @@
     S.payments = (S.payments || []).concat(p);
     return { ok: true, amt: signed, left: r2(b.net - signed), settled: false, id: p.id };
   }
+  // ----- part payments tagged to a trip: what a trip owes with each person is its open entries less the payments tagged to it
+  function tripBalances(entries, payments, trip) {
+    return balances(entries.filter((e) => e.tripId === trip), (payments || []).filter((p) => p.trip === trip));
+  }
+  // how much can be paid toward a trip with a person: what's left on the trip, but never past what's left with them
+  // overall where both run the same way (that would pay their whole balance past zero); net is the trip's signed balance
+  function tripRoom(S, trip, k) {
+    const t = tripBalances(S.entries, S.payments, trip).get(k), b = balances(S.entries, S.payments).get(k);
+    if (!t || !t.net || !b || !b.net) return { net: 0, max: 0 };
+    const left = Math.abs(t.net);
+    return { net: t.net, max: Math.sign(b.net) === Math.sign(t.net) ? Math.min(left, Math.abs(b.net)) : left };
+  }
+  // that trip's entries with a person settled and its payments with them absorbed; returns what was left on the trip
+  function settleTrip(S, trip, k) {
+    const t = tripBalances(S.entries, S.payments, trip).get(k);
+    S.entries.forEach((e) => { if (e.tripId === trip && isOpen(e) && personKey(e) === k) e.settled = true; });
+    if (S.payments) S.payments = S.payments.filter((p) => !(p.trip === trip && payKey(p) === k));
+    return t ? t.net : 0;
+  }
+  // a part payment toward one trip, like recordPayment: paying all that's left with the person settles everything with
+  // them, paying all that's left on the trip settles that trip's part
+  function recordTripPayment(S, trip, k, amt, date, ts) {
+    const room = tripRoom(S, trip, k);
+    amt = r2(Number(amt) || 0);
+    if (!room.max) return { error: 'none' };
+    if (!(amt > 0)) return { error: 'zero' };
+    if (amt > room.max) return { error: 'over', max: room.max };
+    const signed = room.net > 0 ? amt : -amt;
+    if (signed === balances(S.entries, S.payments).get(k).net) { settleUp(S, k); return { ok: true, amt: signed, left: 0, settled: true, all: true }; }
+    if (signed === room.net) { settleTrip(S, trip, k); return { ok: true, amt: signed, left: 0, settled: true }; }
+    const e = tripBalances(S.entries, S.payments, trip).get(k).items[0], named = (e.owedBy || '').trim();
+    const p = { id: uid(), who: named, amt: signed, date, ts: ts || Date.now() };
+    if (!named) p.eid = e.id;
+    p.trip = trip;
+    S.payments = (S.payments || []).concat(p);
+    return { ok: true, amt: signed, left: r2(room.net - signed), settled: false, id: p.id };
+  }
+
   // after entries change (edited, deleted, settled one by one), part payments must never pay past zero: a person whose
   // payments now cover all that's left (or more) is settled up, and payments for someone with nothing open are dropped.
   // returns the keys that were squared off this way
@@ -359,6 +397,19 @@
       const e = S.entries.find((x) => x.id === p.eid), n = e && (e.owedBy || '').trim();
       if (n) { p.who = n; delete p.eid; }
     });
+    // a trip's payments stay within that trip: a trip that's gone, or whose part with the person is now covered (an entry
+    // edited, deleted, settled or taken off the trip), lets them go as plain payments to that person, or settles that
+    // trip's part when they cover it exactly, so no money is lost or paid twice
+    if (Array.isArray(S.trips)) S.payments.forEach((p) => { if (p.trip && !S.trips.some((t) => t.id === p.trip)) delete p.trip; });
+    const pairs = new Map();
+    S.payments.forEach((p) => { if (p.trip) pairs.set(`${p.trip}\n${payKey(p)}`, [p.trip, payKey(p)]); });
+    pairs.forEach(([trip, k]) => {
+      const t = tripBalances(S.entries, S.payments, trip).get(k);
+      if (t && t.owed && (t.owed > 0 ? t.paid < t.owed && t.paid >= 0 : t.paid > t.owed && t.paid <= 0)) return;
+      if (t && t.owed && t.paid === t.owed) { settleTrip(S, trip, k); return; }
+      S.payments.forEach((p) => { if (p.trip === trip && payKey(p) === k) delete p.trip; });
+    });
+    if (!S.payments.length) return [];
     const bs = balances(S.entries, S.payments), out = [];
     new Set(S.payments.map(payKey)).forEach((k) => {
       const b = bs.get(k);
@@ -413,7 +464,7 @@
 
   const api = {
     toCsv, csvCell, csvName, CSV_HEAD,
-    personKey, payKey, balances, settleUp, recordPayment, reconcile,
+    personKey, payKey, balances, settleUp, recordPayment, reconcile, tripBalances, tripRoom, settleTrip, recordTripPayment,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
   };
