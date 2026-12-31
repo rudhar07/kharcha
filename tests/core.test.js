@@ -1004,3 +1004,10 @@ test('reconcile: a deleted trip\'s payments lose the tag and stay with the perso
   assert.deepEqual(S.payments, [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1 }]);
   assert.equal(balances(S.entries, S.payments).get('rahul').net, 600);
 });
+
+test('toCsv: a part payment made toward a trip names that trip', () => {
+  const S = { categories: [], trips: [{ id: 't1', name: 'Goa', ts: 1 }], entries: [], payments: [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }] };
+  const row = K.toCsv(S).replace(/^\ufeff/, '').split('\r\n')[1].split(',');
+  assert.equal(row[12], 'Goa');
+  assert.equal(row[13], 'Payment');
+});
