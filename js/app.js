@@ -1609,7 +1609,7 @@
       let hay = hays.get(e);
       if (hay === undefined) {
         const c = catOf(e.catId);
-        hay = fold([e.note, c.emoji, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), e.date].join(' '));
+        hay = fold([e.note, c.emoji, c.name, e.owedBy, e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '', String(e.total), String(e.share), e.total.toFixed(2), e.share.toFixed(2), money(e.share), money(e.total), MODES[e.mode], dayLabel(e.date), `${DOW[parseYmd(e.date).getDay()]} ${shortDate(parseYmd(e.date))} ${e.date.slice(0, 4)}`, e.date].join(' '));
         hays.set(e, hay);
       }
       return terms.every((t) => hay.includes(t));
