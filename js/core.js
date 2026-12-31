@@ -350,7 +350,52 @@
     return out;
   }
 
+  // ----- CSV export: entries and part payments, oldest first, ready for Excel or Sheets
+  // the first 13 columns are the ones older exports had, so old spreadsheets still line up; new ones go at the end
+  const CSV_HEAD = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person',
+    'Owed to you', 'You owe', 'Settled', 'Trip', 'Type', 'Paid to you', 'You paid'];
+  // numbers stay plain numbers; text is quoted when it must be, and text a spreadsheet would run as a formula gets an apostrophe
+  function csvCell(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(r2(v)) : '';
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  // from and to (YYYY-MM-DD, to not included) limit it to a range; leave them out for everything
+  function toCsv(S, range) {
+    const from = (range && range.from) || '', to = (range && range.to) || '';
+    const inside = (d) => (!from || d >= from) && (!to || d < to);
+    const cats = S.categories || [], trips = S.trips || [];
+    const catName = (id) => (cats.find((c) => c.id === id) || { name: 'Other' }).name;
+    const dateOf = (x) => x.date || (x.ts ? ymd(new Date(x.ts)) : '');
+    const rows = [];
+    (S.entries || []).forEach((e) => {
+      if (!inside(dateOf(e))) return;
+      const trip = e.tripId && trips.find((t) => t.id === e.tripId);
+      rows.push({ date: dateOf(e), ts: e.ts || 0, cells: [
+        dateOf(e), catName(e.catId), e.note || '', e.total, e.custom ? 'custom' : e.split, e.share, MODES[e.mode] || '',
+        e.paidAll ? 'Me' : e.iOwe ? 'Friend' : (e.custom || e.split > 1 ? 'Each their own' : 'Me'),
+        e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
+        trip ? trip.name : '', 'Expense', '', '',
+      ] });
+    });
+    (S.payments || []).forEach((p) => {
+      if (!inside(dateOf(p)) || !p.amt) return;
+      const who = (p.who || '').trim();
+      const toMe = p.amt > 0, amt = Math.abs(p.amt);
+      rows.push({ date: dateOf(p), ts: p.ts || 0, cells: [
+        dateOf(p), '', toMe ? `${who || 'A friend'} paid you` : `You paid ${who || 'a friend'}`, '', '', '', '', toMe ? 'Friend' : 'Me',
+        who, '', '', '', '', 'Payment', toMe ? amt : '', toMe ? '' : amt,
+      ] });
+    });
+    rows.sort((a, b) => (a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1));
+    return '\ufeff' + [CSV_HEAD, ...rows.map((r) => r.cells)].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+  // kharcha-2026-12-31.csv for one day, kharcha-2026-12-26-to-2026-12-30.csv for a range (both days included)
+  const csvName = (from, last) => `kharcha-${from}${last && last !== from ? `-to-${last}` : ''}.csv`;
+
   const api = {
+    toCsv, csvCell, csvName, CSV_HEAD,
     personKey, payKey, balances, settleUp, recordPayment, reconcile,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
