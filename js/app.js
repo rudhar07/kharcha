@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -2133,21 +2133,13 @@
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  function csvCell(v) {
-    let s = String(v ?? '');
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  }
-  function exportCsv(list, name) {
-    const head = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person', 'Owed to you', 'You owe', 'Settled', 'Trip'];
-    const rows = sorted(list || S.entries).reverse().map((e) => [
-      e.date, catOf(e.catId).name, e.note, e.total, e.custom ? 'custom' : e.split, e.share, MODES[e.mode] || '',
-      e.paidAll ? 'Me' : e.iOwe ? 'Friend' : (e.custom || e.split > 1 ? 'Each their own' : 'Me'),
-      e.owedBy || '', e.paidAll ? e.owedAmt : '', e.iOwe ? e.owedAmt : '', e.paidAll || e.iOwe ? (e.settled ? 'Yes' : 'No') : '',
-      e.tripId && tripOf(e.tripId) ? tripOf(e.tripId).name : '',
-    ]);
-    const text = '\ufeff' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
-    download(name || `kharcha-${ymd(today0())}.csv`, text, 'text/csv;charset=utf-8');
+  // entries and part payments in the range (all of them with no range) as a CSV file; says what went in
+  function exportCsv(range, name) {
+    const inside = (d) => !range || (d >= range.from && d < range.to);
+    const n = S.entries.filter((e) => inside(e.date)).length, np = (S.payments || []).filter((x) => x.amt && inside(x.date)).length;
+    if (!n && !np) { toast('Nothing to export yet'); return; }
+    download(name || csvName(ymd(today0())), toCsv(S, range), 'text/csv;charset=utf-8');
+    toast(`Exported ${n === 1 ? '1 entry' : `${n} entries`}${np ? ` and ${np === 1 ? '1 payment' : `${np} payments`}` : ''} as CSV`);
   }
 
   /* ================= theme ================= */
@@ -2415,9 +2407,7 @@
       case 'range-quick': ui.range = rangeQuick(b.dataset.k); render(); break;
       case 'range-csv': {
         const p = period('range', 0);
-        const list = inRange(p.from, p.to);
-        exportCsv(list, `kharcha-${p.from}-to-${ymd(addDays(p.end, -1))}.csv`);
-        toast(`Exported ${list.length === 1 ? '1 entry' : `${list.length} entries`} as CSV`);
+        exportCsv({ from: p.from, to: p.to }, csvName(p.from, ymd(addDays(p.end, -1))));
         break;
       }
       case 'goal-new':
@@ -2508,9 +2498,7 @@
         delete c.archived;
         commit(snap, `${c.name} is back`); break;
       }
-      case 'csv':
-        if (!S.entries.length) { toast('Nothing to export yet'); break; }
-        exportCsv(); toast(`Exported ${S.entries.length} ${S.entries.length === 1 ? 'entry' : 'entries'} as CSV`); break;
+      case 'csv': exportCsv(); break;
       case 'backup': $('#toast').hidden = true; backupNow(); break;
       case 'rescue-old': { let raw = null; try { raw = localStorage.getItem(b.dataset.k); } catch (e) { /* storage blocked */ }
         if (raw) { download(`kharcha-older-data-${ymd(new Date(Number(b.dataset.k.slice(KEY.length + 12)) || Date.now()))}.json`, raw, 'application/json'); toast('Older data downloaded as a file'); }
