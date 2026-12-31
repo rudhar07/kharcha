@@ -168,6 +168,8 @@
       if (!n || personKey(e) !== k) continue;
       if (!best || (best === best.toLowerCase() && n !== n.toLowerCase())) best = n;
     }
+    // a friend with part payments and no entries left is known by the name on those
+    if (!best) (S.payments || []).forEach((p) => { if (p.who && payKey(p) === k && (!best || (best === best.toLowerCase() && p.who !== p.who.toLowerCase()))) best = p.who; });
     return best || fallback;
   }
   // expenses you log again and again (same category, bill and split) in the last 30 days
@@ -1295,14 +1297,16 @@
     const names = new Map(); // each person's name looked up once, not once per entry
     const nameOf = (k) => { if (!names.has(k)) names.set(k, displayName(k, 'they')); return names.get(k); };
     let body = '';
-    if (!p.length) body = `<div class="empty"><div class="e">✅</div><b>All square</b>Nobody owes anybody.</div>`;
     const bals = balances(S.entries, S.payments);
+    // a friend whose entries were renamed or deleted still shows with what they paid, until it's evened out
+    bals.forEach((b, k) => { if (!groups.has(k)) groups.set(k, { name: displayName(k, 'Not named'), items: [] }); });
+    if (!groups.size) body = `<div class="empty"><div class="e">✅</div><b>All square</b>Nobody owes anybody.</div>`;
     for (const [k, g] of groups) {
       const b = bals.get(k), net = b.net; // what's left once part payments are taken off
       const pays = sorted(b.pays);
       const line = net > 0 ? `owes you <span class="num">${money(net)}</span>` : net < 0 ? `<span class="neg">you owe <span class="num">${money(-net)}</span></span>` : 'even';
       body += `<div class="person">
-        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 || pays.length ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
+        <div class="person-head"><b>${esc(g.name)} · ${line}</b><span class="ph-btns">${net > 0 && g.items.length ? `<button class="remind" data-act="remind" data-k="${esc(k)}" aria-label="Remind ${esc(g.name)} on WhatsApp">${ICON.wa}Remind</button>` : ''}${g.items.length > 1 || pays.length ? `<button class="settle" data-act="settle-all" data-k="${esc(k)}" aria-label="Settle all with ${esc(g.name)}">Settle all</button>` : ''}</span></div>
         <div class="list">${g.items.map((e) => {
           const c = catOf(e.catId);
           const who = e.paidAll ? `you paid ${money(e.total)}` : `${esc(nameOf(personKey(e)))} paid ${money(e.total)}`;
