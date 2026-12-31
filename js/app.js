@@ -898,7 +898,7 @@
 
       ${(S.recurring || []).length ? `<h3>Repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
         const c = catOf(r.catId);
-        return `<div class="rec-row"><button class="rec-open" data-act="rec-edit" data-id="${r.id}" aria-label="Change ${esc(r.note || c.name)}"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every ${DOW[parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span></button><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
+        return `<div class="rec-row"><button class="rec-open" data-act="rec-edit" data-id="${r.id}" aria-label="Change ${esc(r.note || c.name)}"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every week on ${DAY_NAMES[Number.isInteger(r.wday) ? r.wday : parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span></button><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
       }).join('')}<p class="hint">Tap one to change its amount or day. Changing or stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
       <h3>Saving goals</h3>
@@ -1215,7 +1215,7 @@
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
-        ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DOW[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
+        ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DAY_NAMES[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
           ${d.repeat ? `<div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${(d.repeatFreq || 'monthly') === k ? 'on' : ''}" data-act="repeat-freq" data-f="${k}">${l}</button>`).join('')}</div>` : ''}</div>`}
         ${d.recId ? `<button class="btn full danger" data-act="rec-del" data-id="${d.recId}" style="margin:18px 0 6px">Stop repeating</button>`
           : d.id ? `${followCard(d)}<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
