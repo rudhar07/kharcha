@@ -220,6 +220,9 @@
   function normalize(text) {
     return String(text)
       .toLowerCase()
+      // iPhone dictation in Hindi writes १२० for 120, and ends a sentence with ।
+      .replace(/[\u0966-\u096f]/g, function (d) { return String(d.charCodeAt(0) - 0x0966); })
+      .replace(/[\u0964\u0965\u0970]/g, ' ')
       .replace(/(\d),(?=\d)/g, '$1')
       .replace(/₹/g, ' rs ')
       .replace(/\b(rs|inr)\.?(?=\d)/g, ' rs ')

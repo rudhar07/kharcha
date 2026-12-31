@@ -343,3 +343,10 @@ is('ek hazaar saade teen sau', { amount: 1350 });
 // a fraction word with no hundred or thousand after it is not a number
 is('saade teen 400', { amount: 400 });
 is('sava 300', { amount: 300 });
+
+// Devanagari digits, from iPhone dictation with a Hindi keyboard
+is('auto १९७', { amount: 197, catId: 'auto' });
+is('चाय २०', { amount: 20 });
+is('₹१,२४०.५० groceries', { amount: 1240.5, catId: 'groceries' });
+is('dinner ९०० split ३', { amount: 900, split: 3, catId: 'food' });
+is('cab ४५०।', { amount: 450, catId: 'cab', note: '' });
