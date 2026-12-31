@@ -633,6 +633,45 @@ test('repeatNext: a new frequency starts from today and never repeats a date alr
   assert.equal(repeatNext({ next: '2027-01-01', day: 1 }, 'monthly', 1, 0, '2027-01-03', '2027-01-03'), '2027-02-01');
 });
 
+test('weekly repeats: the next date on a weekday, from any day of the week', () => {
+  const { nextWeekly, onWeekday } = K;
+  // Thu 31 Dec 2026
+  assert.equal(nextWeekly('2026-12-31', 4), '2027-01-07'); // already Thursday: a week later
+  assert.equal(nextWeekly('2026-12-31', 5), '2027-01-01'); // Friday: the next day, into the new year
+  assert.equal(nextWeekly('2026-12-31', 1), '2027-01-04'); // Monday
+  assert.equal(nextWeekly('2026-12-31', 3), '2027-01-06'); // Wednesday: the day before has passed
+  assert.equal(nextWeekly('2027-02-27', 0), '2027-02-28'); // Sunday at the end of February
+  assert.equal(nextWeekly('2028-02-28', 2), '2028-02-29'); // a leap day
+  for (let w = 0; w < 7; w++) {
+    const x = nextWeekly('2026-12-31', w);
+    assert.equal(K.parseYmd(x).getDay(), w);
+    assert.ok(x > '2026-12-31' && x <= '2027-01-07');
+  }
+  assert.equal(onWeekday('2026-12-31', 4), '2026-12-31'); // on or after: today counts
+  assert.equal(onWeekday('2026-12-31', 1), '2027-01-04');
+});
+
+test('repeat catch-up: each missed week is added once, on its weekday, across a month and a year', () => {
+  const { repeatsDueBy, repeatAfter } = K;
+  const maid = { freq: 'weekly', wday: 1, day: 7, next: '2026-12-07' }; // Mondays, last opened in early December
+  const due = repeatsDueBy(maid, '2027-01-12');
+  assert.deepEqual(due, ['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11']);
+  assert.equal(new Set(due).size, due.length);
+  assert.ok(due.every((x) => K.parseYmd(x).getDay() === 1));
+  assert.equal(repeatAfter(maid, due[due.length - 1]), '2027-01-18'); // next after catch-up
+  assert.deepEqual(repeatsDueBy(maid, '2026-12-06'), []); // nothing due yet
+  assert.deepEqual(repeatsDueBy({ ...maid, next: '2026-12-31', wday: 4 }, '2026-12-31'), ['2026-12-31']); // due today: added today
+  assert.deepEqual(repeatsDueBy({ ...maid, next: '2026-12-31', wday: 4 }, '2027-01-01'), ['2026-12-31']);
+  assert.equal(repeatsDueBy({ ...maid, next: '2020-01-06' }, '2027-01-12').length, 110); // capped at about two years
+  // a weekly repeat whose next date isn't on its weekday (an old file) moves onto the weekday after that one
+  assert.deepEqual(repeatsDueBy({ freq: 'weekly', wday: 6, day: 1, next: '2026-12-30' }, '2027-01-10'), ['2026-12-30', '2027-01-02', '2027-01-09']);
+  // monthly is as before: day 28 every month, February included, across the new year
+  const rent = { day: 28, next: '2026-11-28' };
+  assert.deepEqual(repeatsDueBy(rent, '2027-03-01'), ['2026-11-28', '2026-12-28', '2027-01-28', '2027-02-28']);
+  assert.equal(repeatAfter(rent, '2027-02-28'), '2027-03-28');
+  assert.equal(repeatsDueBy({ day: 1, next: '2020-01-01' }, '2027-01-12').length, 24);
+});
+
 /* ---------------- part payments ---------------- */
 const { balances, recordPayment, settleUp, reconcile, payKey } = K;
 const owed = (id, who, amt, o = {}) => ({ id, ts: 1, date: '2026-12-01', total: amt * 2, split: 2, share: amt, catId: 'c', mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: who, owedAmt: amt, settled: false, ...o });
