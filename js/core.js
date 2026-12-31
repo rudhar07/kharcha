@@ -247,13 +247,15 @@
   }
   // where an edited repeat adds itself next. r is the repeat before the edit, last the latest date it already added ('' if none), td today.
   // Same frequency: stays in the period it was going to add next (a month's rent already added isn't added again, one not yet added isn't skipped).
-  // A new frequency starts from today. Never on or before a date it already added.
+  // A new frequency starts from today. A weekly one moved onto today's weekday is added today, unless it already added one today
+  // (one left on its day isn't, so an entry you deleted today doesn't come back).
+  // Never on or before a date it already added.
   function repeatNext(r, freq, day, wday, last, td) {
     const weekly = freq === 'weekly', same = (r.freq === 'weekly') === weekly;
     const step = (x) => (weekly ? nextWeekly(x, wday) : nextMonthly(x, day));
     const from = parseYmd(same ? r.next : td);
     let x;
-    if (weekly) x = onWeekday(ymd(from), wday);
+    if (weekly) { x = onWeekday(ymd(from), wday); if (x > td && wday === parseYmd(td).getDay() && !(same && r.wday === wday)) x = td; }
     else { x = ymd(onMonthDay(from.getFullYear(), from.getMonth(), day)); if (!same && x < td) x = step(x); }
     for (let i = 0; i < 60 && last && x <= last; i++) x = step(x);
     return x;
