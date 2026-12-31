@@ -121,6 +121,8 @@
     return r2(sum);
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  // a monthly repeat's day as "the …": 31 lands on every month's last day, so it says so
+  const monthDay = (n) => (n === 31 ? 'last day' : ordinal(n));
   // add every repeat that has come due, each missed week or month once (catches up after the app wasn't opened for a while)
   function runRecurring() {
     const td = ymd(today0());
@@ -909,7 +911,7 @@
 
       ${(S.recurring || []).length ? `<h3>Repeats</h3><div class="card" style="padding:4px 14px">${S.recurring.map((r) => {
         const c = catOf(r.catId);
-        return `<div class="rec-row"><button class="rec-open" data-act="rec-edit" data-id="${r.id}" aria-label="Change ${esc(r.note || c.name)}"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every week on ${DAY_NAMES[Number.isInteger(r.wday) ? r.wday : parseYmd(r.next).getDay()]}` : `Every month on the ${ordinal(r.day)}`} · next ${dayLabel(r.next)}</small></span></button><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
+        return `<div class="rec-row"><button class="rec-open" data-act="rec-edit" data-id="${r.id}" aria-label="Change ${esc(r.note || c.name)}"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><span class="grow"><b>${esc(r.note || c.name)} · <span class="num">${money(r.share)}</span></b><small>${r.freq === 'weekly' ? `Every week on ${DAY_NAMES[Number.isInteger(r.wday) ? r.wday : parseYmd(r.next).getDay()]}` : `Every month on the ${monthDay(r.day)}`} · next ${dayLabel(r.next)}</small></span></button><button class="x" data-act="rec-del" data-id="${r.id}" aria-label="Stop repeating ${esc(r.note || c.name)}">×</button></div>`;
       }).join('')}<p class="hint">Tap one to change its amount or day. Changing or stopping a repeat keeps the entries it already added.</p></div>` : ''}
 
       <h3>Saving goals</h3>
@@ -1226,7 +1228,7 @@
         <div class="sec-label">Paid with</div>
         <div class="chips">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${d.mode === k ? 'on' : ''}" data-act="mode" data-mode="${k}">${v}</button>`).join('')}</div>
 
-        ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DAY_NAMES[parseYmd(d.date).getDay()]}` : `Adds this on the ${ordinal(Math.min(28, parseYmd(d.date).getDate()))} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
+        ${d.recId ? repeatEditCard(d) : d.id ? '' : `<div class="card" style="padding:0;margin-top:16px"><button class="toggle" data-act="repeat-toggle"><span class="grow"><b>Repeat this</b><small>${d.repeat ? (d.repeatFreq === 'weekly' ? `Adds this every ${DAY_NAMES[parseYmd(d.date).getDay()]}` : `Adds this on the ${monthDay(parseYmd(d.date).getDate())} of every month`) : 'For rent, subscriptions, the gym, a weekly maid'}</small></span><span class="sw ${d.repeat ? 'on' : ''}"></span></button>
           ${d.repeat ? `<div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${(d.repeatFreq || 'monthly') === k ? 'on' : ''}" data-act="repeat-freq" data-f="${k}">${l}</button>`).join('')}</div>` : ''}</div>`}
         ${d.recId ? `<button class="btn full danger" data-act="rec-del" data-id="${d.recId}" style="margin:18px 0 6px">Stop repeating</button>`
           : d.id ? `${followCard(d)}<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
@@ -1248,7 +1250,7 @@
     return `<div class="sec-label">Repeats</div><div class="card" style="padding:12px 0 0">
       <div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${d.repFreq === k ? 'on' : ''}" data-act="rec-freq" data-f="${k}">${l}</button>`).join('')}</div>
       ${weekly ? `<div class="seg rec-days">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button class="${d.repWday === i ? 'on' : ''}" data-act="rec-wday" data-w="${i}" aria-label="${DAY_NAMES[i]}">${DOW[i]}</button>`).join('')}</div>`
-        : `<div class="rec-on"><span>On the</span><div class="stepper"><button data-act="rec-day" data-n="-1" aria-label="Earlier day" ${d.repDay <= 1 ? 'disabled' : ''}>−</button><b class="num">${ordinal(d.repDay)}</b><button data-act="rec-day" data-n="1" aria-label="Later day" ${d.repDay >= 28 ? 'disabled' : ''}>+</button></div></div>`}
+        : `<div class="rec-on"><span>On the</span><div class="stepper"><button data-act="rec-day" data-n="-1" aria-label="Earlier day" ${d.repDay <= 1 ? 'disabled' : ''}>−</button><b class="num">${monthDay(d.repDay)}</b><button data-act="rec-day" data-n="1" aria-label="Later day" ${d.repDay >= 31 ? 'disabled' : ''}>+</button></div></div>`}
       <p class="hint" style="margin:0 14px 12px">${next <= ymd(today0()) ? `The one due ${dayLabel(next)} gets added when you save.` : `Next one on ${dayLabel(next)}.`} Entries it already added stay as they are.</p>
     </div>`;
   }
@@ -1720,7 +1722,7 @@
         exactStr: r.custom === 'exact' || (r.custom === 'shares' && !r.parts) ? String(r.share) : '',
         partsMe: r.parts ? r.parts[0] : 1, partsOthers: r.parts ? r.parts[1] : 1, step: 3, tripId: null,
         // the other frequency starts on today's weekday or date, so switching to it lands somewhere sensible
-        repFreq: weekly ? 'weekly' : 'monthly', repDay: weekly ? Math.min(28, t.getDate()) : r.day,
+        repFreq: weekly ? 'weekly' : 'monthly', repDay: weekly ? t.getDate() : r.day,
         repWday: !weekly ? t.getDay() : Number.isInteger(r.wday) ? r.wday : parseYmd(r.next).getDay(),
       },
     };
@@ -1827,7 +1829,8 @@
     if (follow) ruleFrom(follow, entry);
     sheet.done = true;
     if (!d.id && d.repeat) {
-      const day = Math.min(28, parseYmd(entry.date).getDate());
+      // a weekly one keeps the old 1–28 day it has always stored; it isn't used to pick its dates
+      const day = d.repeatFreq === 'weekly' ? Math.min(28, parseYmd(entry.date).getDate()) : parseYmd(entry.date).getDate();
       const rule = {
         id: uid(), catId: entry.catId, total, split: entry.split, share, mode: entry.mode, note: entry.note,
         paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day,
@@ -2393,7 +2396,7 @@
         const e = S.entries.find((x) => x.id === b.dataset.id);
         if (!e) break;
         const snap = JSON.stringify(S);
-        const day = Math.min(28, parseYmd(e.date).getDate());
+        const day = parseYmd(e.date).getDate();
         const rule = { id: uid(), catId: e.catId, total: e.total, split: e.split, share: e.share, mode: e.mode, note: e.note, paidAll: e.paidAll, iOwe: e.iOwe, owedBy: e.owedBy, day, next: nextMonthly(e.date, day) };
         if (e.custom) rule.custom = e.custom;
         if (e.parts) rule.parts = e.parts.slice();
@@ -2401,7 +2404,7 @@
         S.recurring = (S.recurring || []).concat(rule);
         S.settings.cel = (S.settings.cel || []).concat(b.dataset.k).slice(-60);
         const caught = runRecurring(); // fill in any months already missed, under the same Undo
-        commit(snap, `${e.note || catOf(e.catId).name} now repeats on the ${ordinal(day)} of every month${caught ? ` (+${caught} missed month${caught > 1 ? 's' : ''})` : ''}`); break;
+        commit(snap, `${e.note || catOf(e.catId).name} now repeats on the ${monthDay(day)} of every month${caught ? ` (+${caught} missed month${caught > 1 ? 's' : ''})` : ''}`); break;
       }
       case 'rep-no': {
         const snap = JSON.stringify(S);
@@ -2412,7 +2415,7 @@
       case 'rec-edit': { const r = recOf(b.dataset.id); if (r) openRepeat(r); break; }
       case 'rec-freq': d.repFreq = b.dataset.f; sheet.keepScroll = true; renderSheet(); break;
       case 'rec-wday': d.repWday = Number(b.dataset.w); sheet.keepScroll = true; renderSheet(); break;
-      case 'rec-day': d.repDay = Math.min(28, Math.max(1, d.repDay + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
+      case 'rec-day': d.repDay = Math.min(31, Math.max(1, d.repDay + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
       case 'rec-follow': d.alsoRep = !d.alsoRep; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
       case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
