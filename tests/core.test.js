@@ -901,3 +901,95 @@ test('csvName: one day or a range', () => {
   assert.equal(K.csvName('2026-12-31', '2026-12-31'), 'kharcha-2026-12-31.csv');
   assert.equal(K.csvName('2026-12-26', '2026-12-30'), 'kharcha-2026-12-26-to-2026-12-30.csv');
 });
+
+/* ---------------- part payments tagged to a trip ---------------- */
+const { tripBalances, tripRoom, settleTrip, recordTripPayment } = K;
+const onTrip = (e, trip = 't1') => ({ ...e, tripId: trip });
+const tripState = (entries, payments = []) => ({ entries, payments, trips: [{ id: 't1', name: 'Goa', ts: 1 }, { id: 't2', name: 'Pune', ts: 2 }] });
+
+test('tripBalances: only that trip\'s entries, less only the payments tagged to it', () => {
+  const S = tripState([onTrip(owed('a', 'Rahul', 1000)), owed('b', 'Rahul', 200), onTrip(owed('c', 'Rahul', 50), 't2')],
+    [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }, { id: 'q', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
+  const t = tripBalances(S.entries, S.payments, 't1').get('rahul');
+  assert.equal(t.owed, 1000); assert.equal(t.paid, 400); assert.equal(t.net, 600);
+  assert.equal(tripBalances(S.entries, S.payments, 't2').get('rahul').net, 50);
+  // the person's balance still counts every payment, tagged or not
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 750);
+});
+
+test('recordTripPayment: part of a trip is tagged and shows as paid and left; the rest settles that trip only', () => {
+  const S = tripState([onTrip(owed('a', 'Rahul', 1000)), owed('b', 'Rahul', 200)]);
+  const r = recordTripPayment(S, 't1', 'rahul', 400, '2026-12-31', 9);
+  assert.equal(r.ok, true); assert.equal(r.amt, 400); assert.equal(r.left, 600); assert.equal(r.settled, false);
+  assert.deepEqual(S.payments, [{ id: r.id, who: 'Rahul', amt: 400, date: '2026-12-31', ts: 9, trip: 't1' }]);
+  const r2_ = recordTripPayment(S, 't1', 'rahul', 600, '2026-12-31');
+  assert.equal(r2_.settled, true); assert.equal(r2_.all, undefined);
+  assert.deepEqual(S.payments, []);
+  assert.deepEqual(S.entries.map((e) => e.settled), [true, false]);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 200);
+});
+
+test('recordTripPayment: you pay them part of a trip, and an unnamed friend is paid against their own entry', () => {
+  const S = tripState([onTrip(iOwed('a', 'Sam', 500)), onTrip(owed('u', '', 300))]);
+  assert.equal(recordTripPayment(S, 't1', 'sam', 150, '2026-12-31').amt, -150);
+  assert.equal(tripBalances(S.entries, S.payments, 't1').get('sam').net, -350);
+  recordTripPayment(S, 't1', '?u', 100, '2026-12-31');
+  assert.deepEqual(S.payments.map((p) => [p.who, p.eid, p.amt, p.trip]), [['Sam', undefined, -150, 't1'], ['', 'u', 100, 't1']]);
+});
+
+test('recordTripPayment: never past what is left on the trip, nor past what is left with the person overall', () => {
+  // ₹1,000 owed on Goa, but you owe Rahul ₹700 back home: only ₹300 is left with him overall
+  const S = tripState([onTrip(owed('a', 'Rahul', 1000)), iOwed('b', 'Rahul', 700)]);
+  assert.deepEqual(tripRoom(S, 't1', 'rahul'), { net: 1000, max: 300 });
+  assert.deepEqual(recordTripPayment(S, 't1', 'rahul', 301, '2026-12-31'), { error: 'over', max: 300 });
+  assert.equal(recordTripPayment(S, 't1', 'rahul', 0, '2026-12-31').error, 'zero');
+  assert.equal(recordTripPayment(S, 't2', 'rahul', 5, '2026-12-31').error, 'none');
+  assert.equal(recordTripPayment(S, 't1', 'nobody', 5, '2026-12-31').error, 'none');
+  // paying all that's left with him settles everything, like Balances
+  const r = recordTripPayment(S, 't1', 'rahul', 300, '2026-12-31');
+  assert.equal(r.settled, true); assert.equal(r.all, true);
+  assert.equal(S.entries.every((e) => e.settled), true);
+  // a trip running the other way from the person's balance is capped by the trip alone
+  const F = tripState([onTrip(owed('a', 'Riya', 200)), iOwed('b', 'Riya', 900)]);
+  assert.deepEqual(tripRoom(F, 't1', 'riya'), { net: 200, max: 200 });
+  // even overall: nothing can be paid on the trip without squaring them off, so nothing is offered
+  const E = tripState([onTrip(owed('a', 'Kabir', 200)), iOwed('b', 'Kabir', 200)]);
+  assert.deepEqual(tripRoom(E, 't1', 'kabir'), { net: 0, max: 0 });
+});
+
+test('settleTrip: settles that trip\'s part with the person and absorbs only its payments', () => {
+  const S = tripState([onTrip(owed('a', 'Rahul', 1000)), owed('b', 'Rahul', 200), onTrip(owed('c', 'Riya', 50))],
+    [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }, { id: 'q', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.equal(settleTrip(S, 't1', 'rahul'), 600);
+  assert.deepEqual(S.payments.map((p) => p.id), ['q']);
+  assert.deepEqual(S.entries.map((e) => e.settled), [true, false, false]);
+});
+
+test('reconcile: a trip payment the trip no longer covers becomes a plain payment; one that covers it exactly settles it', () => {
+  // ₹400 paid toward Goa, then the Goa bill is taken off the trip: the ₹400 still counts with Rahul
+  const S = tripState([owed('a', 'Rahul', 1000), owed('b', 'Rahul', 200)], [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }]);
+  assert.deepEqual(reconcile(S), []);
+  assert.deepEqual(S.payments, [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1 }]);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 800);
+  // the Goa bill edited down to exactly what was paid toward it: Goa is settled with him, the rest stays
+  const E = tripState([onTrip(owed('a', 'Rahul', 400)), owed('b', 'Rahul', 200)], [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }]);
+  assert.deepEqual(reconcile(E), []);
+  assert.deepEqual(E.payments, []);
+  assert.deepEqual(E.entries.map((e) => e.settled), [true, false]);
+  // edited below what was paid: no money lost, the payment counts against the person
+  const O = tripState([onTrip(owed('a', 'Rahul', 300)), owed('b', 'Rahul', 200)], [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }]);
+  assert.deepEqual(reconcile(O), []);
+  assert.equal(O.payments[0].trip, undefined);
+  assert.equal(balances(O.entries, O.payments).get('rahul').net, 100);
+  // within the trip, it's left alone
+  const K_ = tripState([onTrip(owed('a', 'Rahul', 1000))], [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 't1' }]);
+  assert.deepEqual(reconcile(K_), []);
+  assert.equal(K_.payments[0].trip, 't1');
+});
+
+test('reconcile: a deleted trip\'s payments lose the tag and stay with the person', () => {
+  const S = tripState([onTrip(owed('a', 'Rahul', 1000), 'gone')], [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1, trip: 'gone' }]);
+  assert.deepEqual(reconcile(S), []);
+  assert.deepEqual(S.payments, [{ id: 'p', who: 'Rahul', amt: 400, date: '2026-12-02', ts: 1 }]);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 600);
+});
