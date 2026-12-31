@@ -366,6 +366,40 @@
     retire(S, (p) => payKey(p) !== k);
     return b ? b.net : 0;
   }
+  // one entry marked paid, and only that one: the rest of it was paid just now, so what's left with the person drops by
+  // what was still owed on it. part payments stay as they are while the other open entries the same way can take them;
+  // the part they can't (it could only have been toward this entry) counts as paid toward this entry and is used up,
+  // so no money appears or disappears. returns the person's key, the entry's signed amount (+ they owed you, − you owed
+  // them), absorbed (the part payments used up, same sign), amt = owed − absorbed (what was settled just now), and
+  // before/net (what was left with them before and after)
+  function settleEntry(S, id) {
+    const e = S.entries.find((x) => x.id === id);
+    if (!e || !isOpen(e)) return { error: 'none' };
+    const k = personKey(e), s = e.paidAll ? e.owedAmt : -e.owedAmt;
+    const before = balances(S.entries, S.payments).get(k).net;
+    e.settled = true;
+    const b = balances(S.entries, S.payments).get(k);
+    let absorbed = 0;
+    if (b && Math.sign(b.paid) === Math.sign(s)) {
+      const same = r2(b.items.reduce((t, x) => t + ((x.paidAll ? 1 : -1) === Math.sign(s) ? x.owedAmt : 0), 0));
+      absorbed = Math.min(Math.max(0, r2(Math.abs(b.paid) - same)), Math.abs(s));
+      // used up from payments that way: this entry's trip first, then untagged ones, then others; oldest first
+      const rank = (p) => (e.tripId && p.trip === e.tripId ? 0 : !p.trip ? 1 : 2);
+      const ps = b.pays.filter((p) => Math.sign(p.amt) === Math.sign(s)).sort((x, y) => rank(x) - rank(y) || (x.ts || 0) - (y.ts || 0));
+      let need = absorbed;
+      const gone = new Set();
+      ps.forEach((p) => {
+        if (!(need > 0)) return;
+        const take = Math.min(need, Math.abs(p.amt));
+        need = r2(need - take);
+        if (take === Math.abs(p.amt)) gone.add(p); else p.amt = r2(p.amt - Math.sign(s) * take);
+      });
+      if (gone.size) S.payments = S.payments.filter((p) => !gone.has(p));
+      absorbed = r2(Math.sign(s) * absorbed);
+    }
+    const after = balances(S.entries, S.payments).get(k);
+    return { ok: true, k, owed: s, absorbed, amt: r2(s - absorbed), before, net: after ? after.net : 0 };
+  }
   // a part payment of amt (typed as a positive amount) in whichever direction the balance runs, at most what is left
   function recordPayment(S, k, amt, date, ts) {
     const b = balances(S.entries, S.payments).get(k);
@@ -422,12 +456,12 @@
   }
 
   // after entries change (edited, deleted, settled one by one), part payments must never pay past zero: a person whose
-  // payments now cover all that's left (or more) is settled up, and so is one whose last open entry was just settled.
-  // before is the entries as they were before the change; without it (a backup being loaded) nothing counts as just settled.
-  // a named friend left with payments and nothing open because their entries were renamed or deleted keeps them while
-  // they don't even out: that money did change hands, and Balances shows it (rename them back, or merge, to net it off).
+  // payments now cover all that's left (or more) is settled up. an entry settled on its own uses up its part payments
+  // itself (settleEntry), so what's still there after it is real money.
+  // a named friend left with payments and nothing open because their entries were renamed, deleted or settled keeps them
+  // while they don't even out: that money did change hands, and Balances shows it (rename them back, or merge, to net it off).
   // returns the keys that were squared off this way
-  function reconcile(S, before) {
+  function reconcile(S) {
     if (!S.payments || !S.payments.length) return [];
     // an unnamed friend's entry that has since been given a name takes its part payments along
     S.payments.forEach((p) => {
@@ -448,16 +482,10 @@
       S.payments.forEach((p) => { if (p.trip === trip && payKey(p) === k) delete p.trip; });
     });
     if (!S.payments.length) return [];
-    const now = before ? new Map(S.entries.map((e) => [e.id, e])) : null;
-    // an entry that was open with this person before and is now settled, still theirs
-    const justSettled = (k) => !!before && before.some((e) => {
-      const x = isOpen(e) && personKey(e) === k && now.get(e.id);
-      return x && x.settled && personKey(x) === k;
-    });
     const bs = balances(S.entries, S.payments), out = [];
     new Set(S.payments.map(payKey)).forEach((k) => {
       const b = bs.get(k);
-      if (b && !b.items.length && !justSettled(k)) {
+      if (b && !b.items.length) {
         if (!b.net) retire(S, (p) => payKey(p) !== k); // even anyway: nothing left to show
         return;
       }
@@ -540,7 +568,7 @@
 
   const api = {
     toCsv, csvCell, csvName, CSV_HEAD,
-    personKey, payKey, balances, settleUp, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
+    personKey, payKey, balances, settleUp, settleEntry, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
     r2, uid, CURRENCIES, decimals, roundTo, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext, daysLogged,
   };
