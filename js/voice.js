@@ -3,7 +3,7 @@
    KharchaVoice.listen({ lang, onResult(text), onError(code), onEnd() }) -> { stop() }
      error codes: 'denied' | 'nothing' | 'network' | 'unsupported' | 'other'
    KharchaVoice.parse(text, { categories: [{ id, name, emoji }], guess(text) -> catId|null })
-     -> { amount, split, catId, note } or null when no amount is heard.
+     -> { amount, split, askSplit, catId, note } or null when no amount is heard.
    Pure parsing, no dependencies. */
 (function (root) {
   'use strict';
@@ -307,22 +307,25 @@
 
   var UNITS = { hour: 1, hours: 1, hr: 1, hrs: 1, min: 1, mins: 1, minute: 1, minutes: 1, day: 1, days: 1, night: 1, nights: 1, week: 1, weeks: 1, month: 1, months: 1, year: 1, years: 1, kg: 1, kgs: 1, kilo: 1, kilos: 1, litre: 1, litres: 1, liter: 1, liters: 1, tickets: 1, ticket: 1, plates: 1, plate: 1, pieces: 1, piece: 1, items: 1, dozen: 1, ghante: 1, ghanta: 1, din: 1, raat: 1, mahine: 1, mahina: 1 };
   var SPLIT_JOIN = { by: 1, between: 1, in: 1, into: 1, among: 1 };
-  var SPLIT_WORD = { split: 1, splitting: 1, splits: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1,
+  var SPLIT_WORD = { split: 1, splitting: 1, splits: 1, divide: 1, divided: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1,
     'स्प्लिट': 1, 'बांट': 1, 'बांटो': 1, 'बांटना': 1 };
   // what comes between "split" and the count: "split it 3 ways", "split karo teen log", "split kar do"
   var SPLIT_GLUE = { it: 1, karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1, 'करो': 1, 'कर': 1, 'करदो': 1 };
   var HALF = { half: 1, aadha: 1, adha: 1, aadhe: 1, adhe: 1, aadhaa: 1, aadhi: 1, adhi: 1, 'आधा': 1, 'आधे': 1, 'आधी': 1 };
   function isKarDo(toks, i) { return (toks[i] === 'do' || toks[i] === 'दो') && (toks[i - 1] === 'kar' || toks[i - 1] === 'कर'); }
+  // "baant do" is "divide it", not "divide in two" ("baant do log" still is two)
+  var BAANT = { baant: 1, bant: 1, 'बांट': 1 };
+  function isBaantDo(toks, i) { return (toks[i] === 'do' || toks[i] === 'दो') && BAANT[toks[i - 1]] && !PEOPLE[toks[i + 1]]; }
 
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
   function findSplit(toks, blocked) {
     var pending = null; // "split karo" with no count: two ways, unless "teen log" comes later
     for (var i = 0; i < toks.length; i++) {
-      var t = toks[i], n = null, used = null, tentative = false, soft = false, guess = false;
+      var t = toks[i], n = null, used = null, tentative = false, soft = false, guess = false, counted = null;
       if (SPLIT_WORD[t]) {
         var k = i + 1;
         // "split it 3 ways", "split karo", "split kar do" ("do" is the count only in "kar do log")
-        while (SPLIT_GLUE[toks[k]] || isKarDo(toks, k) && !PEOPLE[toks[k + 1]]) k++;
+        while (SPLIT_GLUE[toks[k]] || (isKarDo(toks, k) || isBaantDo(toks, k)) && !PEOPLE[toks[k + 1]]) k++;
         // "split 900 by 3": the first number is the amount, the one after "by" the count
         var first = readNumber(toks, k, blocked);
         if (first && SPLIT_JOIN[toks[first.end]] && countAt(toks, first.end + 1, blocked) != null) {
@@ -339,15 +342,13 @@
           used = [i, k];
           for (var u = i + 1; u < k; u++) used.push(u);
           if (PEOPLE[toks[k + 1]]) used.push(k + 1);
+          else if (n > 10) counted = k; // "split 900" with no other number: that is the bill, not 900 people
         } else {
-          n = 2; // "split it" with no number: two ways
+          n = 2; // "split it" with no number: two ways, but the app asks how many
           used = [];
           for (var q = i; q < k; q++) used.push(q);
           guess = true;
         }
-      } else if ((t === 'divided' || t === 'divide') && toks[i + 1] === 'by') {
-        n = countAt(toks, i + 2, blocked);
-        if (n != null) used = [i, i + 1, i + 2];
       } else if (t === 'between' || t === 'among' || t === 'amongst') {
         n = countAt(toks, i + 1, blocked);
         if (n != null) {
@@ -372,14 +373,14 @@
         if (n != null && n <= 50) { used = [i - 1, i]; soft = true; }
       }
       if (used && guess) {
-        if (!pending) pending = { split: 2, n: 2, tokens: used, tentative: false, soft: false };
+        if (!pending) pending = { split: 2, n: 2, tokens: used, tentative: false, soft: false, ask: true };
         used.forEach(function (x) { blocked[x] = true; });
         continue;
       }
       if (used && pending && tentative) continue; // keep "split" over a maybe-count like "for 20"
       if (used) {
         used.forEach(function (x) { blocked[x] = true; });
-        return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative, soft: soft };
+        return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative, soft: soft, count: counted };
       }
     }
     return pending;
@@ -467,6 +468,12 @@
       amt = findAmount(toks, blocked);
     }
     if (!amt) amt = findAmount(toks, blocked, true);
+    // "split 900", "dinner split 900": the only number is the bill, and how many is still to ask
+    if (!amt && sp && sp.count != null) {
+      delete blocked[sp.count];
+      sp = { split: 2, ask: true };
+      amt = findAmount(toks, blocked) || findAmount(toks, blocked, true);
+    }
     if (!amt) return null;
     for (var a = amt.start; a < amt.end; a++) blocked[a] = true;
 
@@ -497,6 +504,7 @@
     return {
       amount: Math.round(amt.value * 100) / 100,
       split: sp ? sp.split : 1,
+      askSplit: !!(sp && sp.ask), // split with no count ("dinner 900 split", "baant do"): let the person pick how many
       catId: catId,
       note: note,
     };
