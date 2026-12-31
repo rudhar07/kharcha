@@ -232,6 +232,18 @@
     bills: ['bill', 'bills', 'electricity', 'bijli', 'recharge', 'wifi', 'broadband', 'jio', 'airtel', 'rent', 'gas'],
     health: ['medicine', 'medicines', 'pharmacy', 'chemist', 'doctor', 'apollo', 'hospital', 'dawai', 'gym'],
   };
+  // the same spends written in Devanagari
+  var SYNONYMS_DEVA = {
+    auto: ['ऑटो', 'आटो', 'रिक्शा'], cab: ['कैब', 'टैक्सी', 'उबर', 'ओला'], metro: ['मेट्रो', 'ट्रेन'],
+    food: ['खाना', 'लंच', 'डिनर', 'नाश्ता', 'बिरयानी', 'पिज़्ज़ा', 'समोसा', 'थाली'], chai: ['चाय', 'कॉफी', 'कॉफ़ी'],
+    groceries: ['सब्ज़ी', 'सब्जी', 'दूध', 'राशन', 'किराना'], shopping: ['शॉपिंग', 'कपड़े'], fun: ['मूवी', 'फिल्म', 'पिक्चर'],
+    bills: ['बिजली', 'बिल', 'रिचार्ज', 'किराया'], health: ['दवाई', 'दवा', 'डॉक्टर'],
+  };
+  // these just spell the category's own name, so like "auto" they stay out of the note
+  var NAME_DEVA = { 'ऑटो': 1, 'आटो': 1, 'कैब': 1, 'मेट्रो': 1, 'चाय': 1, 'शॉपिंग': 1 };
+  Object.keys(SYNONYMS_DEVA).forEach(function (cat) {
+    SYNONYMS[cat] = SYNONYMS[cat].concat(SYNONYMS_DEVA[cat].map(devaFold));
+  });
   var SYN_INDEX = {};
   Object.keys(SYNONYMS).forEach(function (cat) {
     SYNONYMS[cat].forEach(function (w) { SYN_INDEX[w] = cat; });
@@ -250,14 +262,17 @@
 
   // ---------- parse ----------
   // rupees as people say it and phones spell it
-  var RUPEES = { rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rupye: 1, rupaya: 1, rupaiya: 1, rupaiye: 1, rupiye: 1, rupiya: 1, rupya: 1, rupe: 1 };
+  var RUPEES = { rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rupye: 1, rupaya: 1, rupaiya: 1, rupaiye: 1, rupiye: 1, rupiya: 1, rupya: 1, rupe: 1,
+    'रुपये': 1, 'रुपए': 1, 'रुपया': 1, 'रुपय': 1, 'रुपैया': 1, 'रु': 1 };
   var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1,
-    karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1 };
+    karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1,
+    'करो': 1, 'कर': 1, 'करदो': 1, 'करना': 1, 'बांट': 1, 'बांटो': 1, 'बांटना': 1, 'स्प्लिट': 1 };
   Object.keys(RUPEES).forEach(function (w) { FILLER[w] = 1; });
   // Hinglish glue: dropped from either end of the note ("auto ke", "dinner ke liye"), kept in the middle ("Rahul ke saath")
   var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, us: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1, mai: 1, mei: 1,
-    liye: 1, liya: 1, hai: 1, tha: 1, hua: 1, hue: 1, wala: 1, wale: 1, waala: 1, waale: 1 };
-  var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, logon: 1, friends: 1, ways: 1, way: 1 };
+    liye: 1, liya: 1, hai: 1, tha: 1, hua: 1, hue: 1, wala: 1, wale: 1, waala: 1, waale: 1,
+    'के': 1, 'का': 1, 'की': 1, 'से': 1, 'में': 1, 'मे': 1, 'लिए': 1, 'लिये': 1, 'है': 1, 'था': 1, 'हुआ': 1, 'हुए': 1, 'वाला': 1, 'वाले': 1 };
+  var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, logon: 1, friends: 1, ways: 1, way: 1, 'लोग': 1, 'लोगों': 1, 'लोगो': 1 };
 
   function normalize(text) {
     return String(text)
@@ -284,10 +299,12 @@
 
   var UNITS = { hour: 1, hours: 1, hr: 1, hrs: 1, min: 1, mins: 1, minute: 1, minutes: 1, day: 1, days: 1, night: 1, nights: 1, week: 1, weeks: 1, month: 1, months: 1, year: 1, years: 1, kg: 1, kgs: 1, kilo: 1, kilos: 1, litre: 1, litres: 1, liter: 1, liters: 1, tickets: 1, ticket: 1, plates: 1, plate: 1, pieces: 1, piece: 1, items: 1, dozen: 1, ghante: 1, ghanta: 1, din: 1, raat: 1, mahine: 1, mahina: 1 };
   var SPLIT_JOIN = { by: 1, between: 1, in: 1, into: 1, among: 1 };
-  var SPLIT_WORD = { split: 1, splitting: 1, splits: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1 };
+  var SPLIT_WORD = { split: 1, splitting: 1, splits: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1,
+    'स्प्लिट': 1, 'बांट': 1, 'बांटो': 1, 'बांटना': 1 };
   // what comes between "split" and the count: "split it 3 ways", "split karo teen log", "split kar do"
-  var SPLIT_GLUE = { it: 1, karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1 };
-  var HALF = { half: 1, aadha: 1, adha: 1, aadhe: 1, adhe: 1, aadhaa: 1, aadhi: 1, adhi: 1 };
+  var SPLIT_GLUE = { it: 1, karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1, 'करो': 1, 'कर': 1, 'करदो': 1 };
+  var HALF = { half: 1, aadha: 1, adha: 1, aadhe: 1, adhe: 1, aadhaa: 1, aadhi: 1, adhi: 1, 'आधा': 1, 'आधे': 1, 'आधी': 1 };
+  function isKarDo(toks, i) { return (toks[i] === 'do' || toks[i] === 'दो') && (toks[i - 1] === 'kar' || toks[i - 1] === 'कर'); }
 
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
   function findSplit(toks, blocked) {
@@ -297,7 +314,7 @@
       if (SPLIT_WORD[t]) {
         var k = i + 1;
         // "split it 3 ways", "split karo", "split kar do" ("do" is the count only in "kar do log")
-        while (SPLIT_GLUE[toks[k]] || toks[k] === 'do' && toks[k - 1] === 'kar' && !PEOPLE[toks[k + 1]]) k++;
+        while (SPLIT_GLUE[toks[k]] || isKarDo(toks, k) && !PEOPLE[toks[k + 1]]) k++;
         // "split 900 by 3": the first number is the amount, the one after "by" the count
         var first = readNumber(toks, k, blocked);
         if (first && SPLIT_JOIN[toks[first.end]] && countAt(toks, first.end + 1, blocked) != null) {
@@ -414,7 +431,7 @@
         }
       }
       var syn = SYN_INDEX[toks[i]] || SYN_INDEX[singular(toks[i])];
-      if (syn && byName[singular(syn)]) return { cat: byName[singular(syn)], tokens: [] }; // keep "Uber", "Biryani" in the note
+      if (syn && byName[singular(syn)]) return { cat: byName[singular(syn)], tokens: NAME_DEVA[toks[i]] ? [i] : [] }; // keep "Uber", "Biryani" in the note
     }
     return null;
   }
@@ -453,7 +470,7 @@
     var rest = [];
     for (var i = 0; i < toks.length; i++) {
       if (blocked[i] || FILLER[toks[i]] || toks[i] === 'only' || toks[i] === 'of' && toks[i - 1] === 'half') continue;
-      if (toks[i] === 'do' && (toks[i - 1] === 'kar' || SPLIT_WORD[toks[i - 1]])) continue; // "split kar do", "baant do"
+      if (isKarDo(toks, i) || (toks[i] === 'do' || toks[i] === 'दो') && SPLIT_WORD[toks[i - 1]]) continue; // "split kar do", "baant do"
       rest.push(toks[i]);
     }
     while (rest.length && EDGE[rest[0]]) rest.shift();

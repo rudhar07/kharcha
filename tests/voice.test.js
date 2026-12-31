@@ -412,3 +412,15 @@ is('chai split karo for 20', { amount: 20, split: 2 });
 is('do it 500', { amount: 500, split: 1, note: 'Do it' });
 is('and do 500 cab', { amount: 500, split: 1 });
 test('"what do i owe" has no amount', () => assert.equal(p('what do i owe'), null));
+
+// Hindi glue and spends written in Devanagari
+is('ऑटो के पच्चीस रुपये', { amount: 25, split: 1, catId: 'auto', note: '' });
+is('चाय बीस रुपए', { amount: 20, catId: 'chai', note: '' });
+is('डिनर डेढ़ सौ स्प्लिट कर दो', { amount: 150, split: 2, catId: 'food', note: 'डिनर' });
+is('खाना ६०० तीन लोगों में बांट दो', { amount: 600, split: 3, catId: 'food', note: 'खाना' });
+is('दो लोग का डिनर पांच सौ', { amount: 500, split: 2, catId: 'food' });
+is('आधा तीन सौ ऑटो', { amount: 300, split: 2, catId: 'auto' });
+is('दवाई २५० के लिए', { amount: 250, catId: 'health', note: 'दवाई' });
+is('रु. 300 सब्ज़ी', { amount: 300, catId: 'groceries' });
+is('मेट्रो चालीस', { amount: 40, catId: 'metro', note: '' });
+is('बिजली का बिल दो हज़ार', { amount: 2000, catId: 'bills' });
