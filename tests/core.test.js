@@ -1153,3 +1153,12 @@ test('Sri Lankan rupees group in thousands and millions, not lakhs; Indian, Nepa
   assert.equal(f('LKR'), '1,234,567');
   for (const k of ['INR', 'NPR', 'BDT']) assert.equal(f(k), '12,34,567');
 });
+
+test('daysLogged: a first week started mid-month counts from the first entry, not the 1st', () => {
+  const start = new Date(2026, 11, 1);
+  assert.equal(K.daysLogged([{ date: '2026-12-28' }, { date: '2026-12-30' }], start, 31), 4);
+  assert.equal(K.daysLogged([{ date: '2026-11-20' }, { date: '2026-12-30' }], start, 31), 31);
+  assert.equal(K.daysLogged([{ date: '2026-12-01' }], start, 10), 10);
+  assert.equal(K.daysLogged([], start, 10), 10);
+  assert.equal(K.daysLogged([{ date: '2026-12-31' }], start, 31), 1);
+});

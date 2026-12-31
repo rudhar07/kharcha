@@ -303,6 +303,13 @@
 
   // the way you usually pay for a category: the most common in your last 5 entries in it you made yourself
   // (a repeat's entries don't count), a tie going to the newest; the fallback when the category has none
+  // the days of a period (start..start+elapsed) you've been logging for: in the period you started, the days
+  // before your first entry don't count, so a first week begun on the 20th isn't averaged over the whole month
+  function daysLogged(entries, start, elapsed) {
+    const first = (entries || []).reduce((m, e) => (e && typeof e.date === 'string' && e.date < m ? e.date : m), '9999');
+    const skip = first > ymd(start) && first !== '9999' ? dayDiff(parseYmd(first), start) : 0;
+    return Math.max(1, elapsed - skip);
+  }
   function usualMode(entries, catId, fallback) {
     const recent = (entries || []).filter((e) => e && e.catId === catId && !e.recurringId && MODES[e.mode])
       .sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1)).slice(0, 5);
@@ -507,7 +514,7 @@
     toCsv, csvCell, csvName, CSV_HEAD,
     personKey, payKey, balances, settleUp, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
+    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext, daysLogged,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

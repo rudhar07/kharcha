@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -103,11 +103,12 @@
     return r2(S.entries.reduce((a, e) => (e.catId === catId && e.date >= ms && e.date < me ? a + e.share : a), 0));
   }
   // where this month is heading: everyday spending at its pace so far, plus repeats like rent counted on their own dates, not once a day
+  // (in the month you started, at the pace of the days since your first entry, not since the 1st)
   function monthPace(ms, me, elapsed, mdays) {
     const end = ymd(me), live = new Set((S.recurring || []).map((r) => r.id));
     let fixed = repeatsDue(end), flow = 0;
     inRange(ymd(ms), end).forEach((e) => { if (live.has(e.recurringId)) fixed += e.share; else flow += e.share; });
-    return Math.round(fixed + (flow / elapsed) * mdays);
+    return Math.round(fixed + flow + (flow / daysLogged(S.entries, ms, elapsed)) * (mdays - elapsed));
   }
   // repeats still to come before a date, like Netflix on the 14th or the maid next Saturday
   function repeatsDue(end) {
@@ -466,7 +467,7 @@
       const left = r2(B - month);
       const daysLeft = dayDiff(me, t);
       const elapsed = dayDiff(t, ms) + 1, mdays = dayDiff(me, ms);
-      const pace = elapsed >= 3 && elapsed < mdays && month > 0 ? monthPace(ms, me, elapsed, mdays) : 0;
+      const pace = daysLogged(S.entries, ms, elapsed) >= 3 && elapsed < mdays && month > 0 ? monthPace(ms, me, elapsed, mdays) : 0;
       const paceTxt = pace ? ` · on pace for ${money(pace)}${pace > B ? ' ⚠️' : ''}` : '';
       // what a day can take once the repeats still due this month (Netflix, the maid) are set aside
       const due = daysLeft > 1 ? repeatsDue(ymd(me)) : 0, free = r2(left - due);
@@ -751,9 +752,9 @@
     const n = entries.length;
     let sub = mode === 'day'
       ? `${n} ${n === 1 ? 'entry' : 'entries'}`
-      : `${money(p.elapsed ? total / p.elapsed : 0)} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
+      : `${money(total / daysLogged(S.entries, p.start, p.elapsed))} a day on average · ${n} ${n === 1 ? 'entry' : 'entries'}`;
     // month-end projection from the pace so far
-    if (mode === 'month' && p.current && p.elapsed >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${moneyR(monthPace(p.start, p.end, p.elapsed, p.days))}</b> by ${shortDate(addDays(p.end, -1))}`;
+    if (mode === 'month' && p.current && daysLogged(S.entries, p.start, p.elapsed) >= 3 && p.elapsed < p.days && total > 0) sub += `<br>On pace for <b class="num">${moneyR(monthPace(p.start, p.end, p.elapsed, p.days))}</b> by ${shortDate(addDays(p.end, -1))}`;
 
     // daily bars
     let chart = '';
@@ -2030,7 +2031,7 @@
     const [bigDay, bigAmt] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0] || [];
     const stats = [
       { label: 'Entries', value: String(entries.length) },
-      { label: 'Avg a day', value: moneyR(total / Math.max(1, p.elapsed)) },
+      { label: 'Avg a day', value: moneyR(total / daysLogged(S.entries, p.start, p.elapsed)) },
     ];
     if (bigDay) stats.push({ label: 'Biggest day', value: `${shortDate(parseYmd(bigDay))} · ${moneyR(bigAmt)}` });
     const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, v]) => {
