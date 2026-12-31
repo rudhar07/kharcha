@@ -14,17 +14,43 @@
     ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
     seventeen: 17, eighteen: 18, nineteen: 19,
     twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
-    // Hinglish
-    ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, che: 6,
-    saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, baarah: 12, terah: 13, chaudah: 14,
-    pandrah: 15, solah: 16, satrah: 17, atharah: 18, unnis: 19, bees: 20, tees: 30, chalis: 40,
-    chaalis: 40, pachas: 50, pachaas: 50, saath: 60, sattar: 70, assi: 80, nabbe: 90, nabbey: 90,
-    dedh: 1.5, dhai: 2.5, dhaai: 2.5, sava: 1.25,
   };
+  // Hindi numbers as people say them and phones spell them, value -> spellings.
+  // Each is one word: they don't join up like "twenty five" ("pachees paanch" is not 30).
+  var HINDI_LIST = [
+    [1, 'ek'], [2, 'do'], [3, 'teen'], [4, 'char chaar'], [5, 'paanch panch paach'],
+    [6, 'chhe chhah chhai chha che chah'], [7, 'saat'], [8, 'aath aat'], [9, 'nau nao'],
+    [10, 'das dus'], [11, 'gyarah gyaarah gyara gyaara igyarah'], [12, 'barah baarah baara'],
+    [13, 'terah'], [14, 'chaudah chauda chodah'], [15, 'pandrah pandra pandhra pundrah'],
+    [16, 'solah sola solaa'], [17, 'satrah satra sattrah'], [18, 'atharah athara attharah atthara athaarah'],
+    [19, 'unnis unis unnees unees'], [20, 'bees'],
+    [21, 'ikkis ikkees ikis ekkis ikkis'], [22, 'baais bais baees baaees baayis'],
+    [23, 'teis teyis teish taeis teees'], [24, 'chaubis chaubees chobis chaubish'],
+    [25, 'pachchis pachees pachis pachchees pacchis pachhis pachiss'],
+    [26, 'chhabbis chhabbees chabbis chhabis chabis'], [27, 'sattais sattaees sataees sataais sattaes'],
+    [28, 'atthais athais atthaees athaees athaes'], [29, 'untees unatees untis unattis'],
+    [30, 'tees'], [31, 'iktees iktis ikattis ekattis ikattees'], [32, 'battees battis batees batis'],
+    [33, 'taintees taintis tentis tetis taitees'], [34, 'chauntees chauntis chontis chautis chautees'],
+    [35, 'paintees paintis pentis paitis paitees'], [36, 'chhattees chhattis chattis chhatis chatis'],
+    [37, 'saintees saintis sentis saitis saitees'], [38, 'adtees adtis artees athtees athtis'],
+    [39, 'untalis untaalis untaalees untalees'], [40, 'chalis chaalis chalees chaalees'],
+    [41, 'iktalis iktaalis iktalees iktaalees ikatalis'], [42, 'bayalis bayaalis bayalees beyalis byalis'],
+    [43, 'taintalis taintaalis tentalis taitalis tetalis tetaalis'],
+    [44, 'chavalis chauvalis chavaalis chawalis chauwalis chaualis'],
+    [45, 'paintalis paintaalis pentalis paitalis pantalis'],
+    [46, 'chhiyalis chhiyaalis chiyalis chhiyalees chhayalis'],
+    [47, 'saintalis saintaalis sentalis saitalis'], [48, 'adtalis adtaalis artalis artaalis athtalis'],
+    [49, 'unchas unchaas unanchas'], [50, 'pachas pachaas pachass'],
+    [60, 'saath'], [70, 'sattar'], [80, 'assi'], [90, 'nabbe nabbey'],
+    [1.5, 'dedh'], [2.5, 'dhai dhaai'], [1.25, 'sava'],
+  ];
+  var HINDI = {};
+  HINDI_LIST.forEach(function (row) {
+    row[1].split(' ').forEach(function (w) { HINDI[w] = row[0]; });
+  });
   // Words that are also ordinary words ("do", "saath" = with): numbers only before sau/hundred/thousand.
-  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, che: 1, sava: 1, dedh: 1, dhai: 1, dhaai: 1, a: 1 };
+  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, sava: 1, dedh: 1, dhai: 1, dhaai: 1, a: 1 };
   var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, k: 1000, lakh: 100000, lakhs: 100000, lac: 100000 };
-
   function kindOf(v) {
     if (v < 10) return 'ones';
     if (v < 20) return 'teen';
@@ -42,16 +68,23 @@
     }
     var nextScale = toks[i + 1] != null && SCALE[toks[i + 1]] != null;
     if (t === 'a' && nextScale) return { v: 1, kind: 'ones' };
-    if (Object.prototype.hasOwnProperty.call(SMALL, t)) {
+    var n = numWord(t);
+    if (n) {
       if (AMBIGUOUS[t] && !nextScale) return null;
-      return { v: SMALL[t], kind: kindOf(SMALL[t]) };
+      return { v: n.v, kind: kindOf(n.v), hi: n.hi };
     }
+    return null;
+  }
+
+  function numWord(t) {
+    if (Object.prototype.hasOwnProperty.call(SMALL, t)) return { v: SMALL[t], hi: false };
+    if (Object.prototype.hasOwnProperty.call(HINDI, t)) return { v: HINDI[t], hi: true };
     return null;
   }
 
   // Longest number phrase starting at i, not crossing blocked tokens. -> { value, end } | null
   function readNumber(toks, i, blocked) {
-    var total = 0, cur = 0, last = null, lastDigit = false, lastScale = Infinity, colloq = false, j = i;
+    var total = 0, cur = 0, last = null, lastDigit = false, lastHi = false, lastScale = Infinity, colloq = false, j = i;
     while (j < toks.length && !blocked[j]) {
       var t = toks[j];
       if (t === 'and' && last === 'scale' && j + 1 < toks.length && !blocked[j + 1] && wordAt(toks, j + 1)) { j++; continue; }
@@ -62,7 +95,7 @@
           if (last === 'scale' && w.v >= lastScale) break;
           cur += w.v;
           last = w.kind;
-        } else if (lastDigit || w.digit) {
+        } else if (lastDigit || w.digit || lastHi || w.hi) {
           break;
         } else if (last === 'tens' && w.kind === 'ones') {
           cur += w.v;
@@ -77,6 +110,7 @@
           break;
         }
         lastDigit = !!w.digit;
+        lastHi = !!w.hi;
       } else if (sc != null && (t !== 'k' || last !== null)) {
         if (sc === 100) {
           if (last === 'scale' && lastScale <= 100) break;
@@ -89,6 +123,7 @@
         last = 'scale';
         lastScale = sc;
         lastDigit = false;
+        lastHi = false;
       } else {
         break;
       }
@@ -105,7 +140,8 @@
     var t = toks[i];
     if (toks[i + 1] != null && SCALE[toks[i + 1]] != null) return null; // "two hundred" is an amount, not two people
     if (/^\d+$/.test(t)) return parseInt(t, 10);
-    if (Object.prototype.hasOwnProperty.call(SMALL, t) && !AMBIGUOUS[t] && Number.isInteger(SMALL[t]) && SMALL[t] > 0) return SMALL[t];
+    var w = numWord(t);
+    if (w && !AMBIGUOUS[t] && Number.isInteger(w.v) && w.v > 0) return w.v;
     if (t === 'do') return 2; // "split do" — fine here, a split count is never a verb
     return null;
   }

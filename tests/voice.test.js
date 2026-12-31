@@ -245,3 +245,42 @@ is('auto 30 people', { amount: 30, split: 1 });
 
 // "for three of us" is the split, and "of us" stays out of the note
 is('lunch 450 for three of us', { amount: 450, split: 3, catId: 'food', note: 'Lunch' });
+
+// ---------- Hindi / Hinglish numbers ----------
+// 1 to 50, with the spellings people and iPhone dictation produce
+is('auto ke pachees', { amount: 25, split: 1, catId: 'auto', note: '' });
+is('auto pachchis', { amount: 25, catId: 'auto' });
+is('auto pachis', { amount: 25 });
+is('chai ikkis', { amount: 21, catId: 'chai' });
+is('chai ikkees', { amount: 21 });
+is('baais metro', { amount: 22, catId: 'metro' });
+is('teis', { amount: 23 });
+is('chaubees auto', { amount: 24 });
+is('chhabbis', { amount: 26 });
+is('sattais chai', { amount: 27 });
+is('atthais', { amount: 28 });
+is('untees', { amount: 29 });
+is('tees auto', { amount: 30 });
+is('battees', { amount: 32 });
+is('paintees cab', { amount: 35, catId: 'cab' });
+is('chhattis', { amount: 36 });
+is('untalis', { amount: 39 });
+is('chaalis auto', { amount: 40 });
+is('bayalis', { amount: 42 });
+is('paintalis chai', { amount: 45, catId: 'chai' });
+is('unchaas', { amount: 49 });
+is('pachaas metro', { amount: 50, catId: 'metro' });
+is('unnees chai', { amount: 19 });
+is('unees chai', { amount: 19 });
+is('pandra auto', { amount: 15 });
+is('gyarah chai', { amount: 11 });
+is('dus chai', { amount: 10 });
+test('every Hindi number from 21 to 50 reads as itself', () => {
+  const said = ['ikkis', 'baais', 'teis', 'chaubis', 'pachchis', 'chhabbis', 'sattais', 'atthais', 'untees', 'tees',
+    'iktees', 'battees', 'taintees', 'chauntees', 'paintees', 'chhattees', 'saintees', 'adtees', 'untalis', 'chalis',
+    'iktalis', 'bayalis', 'taintalis', 'chavalis', 'paintalis', 'chhiyalis', 'saintalis', 'adtalis', 'unchas', 'pachas'];
+  said.forEach((w, k) => assert.equal(p('auto ' + w).amount, 21 + k, w));
+});
+// Hindi words don't add up like English ones: "pachees paanch log" is 25 for five people
+is('dinner pachaas paanch log', { amount: 50, split: 5 });
+is('pachees paanch', { amount: 25 });
