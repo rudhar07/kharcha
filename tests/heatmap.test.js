@@ -34,3 +34,13 @@ test('heatmap: yen and won days are whole units, even small ones', () => {
   assert.equal(H.compact(15834), '₩15.8k');
   window.KharchaCur = CURRENCIES.INR;
 });
+
+test('heatmap: in the year view a month still to come cannot be tapped (it used to open this month instead)', () => {
+  const h = H.yearHtml({ year: 2027, values: { '2027-01-01': 500 }, today: '2027-01-01', current: 0 });
+  const btn = (m) => h.match(new RegExp(`<button[^>]*data-m="${m}"[^>]*>`))[0];
+  assert.doesNotMatch(btn(0), /disabled/);
+  assert.match(btn(1), / disabled/);
+  assert.match(btn(11), / disabled/);
+  const past = H.yearHtml({ year: 2026, values: { '2026-12-31': 500 }, today: '2027-01-01', current: 11 });
+  assert.doesNotMatch(past, / disabled/);
+});

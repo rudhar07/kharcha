@@ -38,7 +38,8 @@
     '.hy-m{appearance:none;-webkit-appearance:none;border:0;margin:0;font:inherit;color:var(--ink);cursor:pointer;',
     'min-width:0;padding:7px 6px 8px;border-radius:12px;background:transparent;text-align:left;',
     'display:flex;flex-direction:column;gap:5px;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .12s ease}',
-    '.hy-m:active{transform:scale(.96);background:var(--press)}',
+    '.hy-m:active:not(:disabled){transform:scale(.96);background:var(--press)}',
+    '.hy-m:disabled{cursor:default}',
     '.hy-m:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',
     '.hy-cur{box-shadow:inset 0 0 0 1.5px var(--ink)}',
     '.hy-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}',
@@ -165,7 +166,7 @@
       var futureMonth = !!today && (prefix + '01') > today;
       var label = FULL[m] + ' ' + year + ': ' + (futureMonth ? 'upcoming' : tot > 0 ? money(tot) : 'no spend');
       out += '<button type="button" class="hy-m' + (m === current ? ' hy-cur' : '') + '" data-act="heat-month" data-m="' + m + '"' +
-        ' aria-label="' + label + '"' + (m === current ? ' aria-current="true"' : '') + '>' +
+        ' aria-label="' + label + '"' + (m === current ? ' aria-current="true"' : '') + (futureMonth ? ' disabled' : '') + '>' +
         '<span class="hy-top" aria-hidden="true"><span class="hy-name">' + MONTHS[m] + '</span>' +
         '<span class="hy-tot' + (tot > 0 ? '' : ' hy-nil') + '">' + (tot > 0 ? compact(tot) : futureMonth ? '' : compact(0)) + '</span></span>' +
         '<span class="hy-grid" aria-hidden="true">';
