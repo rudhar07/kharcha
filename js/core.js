@@ -123,7 +123,7 @@
         }
         return out;
       }), true);
-    const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day'], ['next']))
+    const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day', 'wday'], ['next']))
       .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
@@ -132,7 +132,8 @@
           id: r.id, catId: idOk(r.catId) ? r.catId : '', total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
           note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
         };
-        if (r.freq === 'weekly') out.freq = 'weekly';
+        // a weekly repeat keeps its weekday; one saved before it had one takes the weekday of its next date, so it still fires then
+        if (r.freq === 'weekly') { out.freq = 'weekly'; out.wday = wdayOk(r.wday) ? r.wday : parseYmd(r.next).getDay(); }
         if (r.custom === 'exact' || r.custom === 'shares') out.custom = r.custom;
         if (out.custom === 'shares' && Array.isArray(r.parts) && splitOk(r.parts[0]) && splitOk(r.parts[1])) out.parts = [r.parts[0], r.parts[1]];
         return out;

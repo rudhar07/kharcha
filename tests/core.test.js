@@ -553,7 +553,7 @@ const everything = () => ({
   ],
   recurring: [
     { id: 'r1', catId: 'c3', total: 1200, split: 1, share: 1200, mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-01-05' },
-    { id: 'r2', catId: 'c2', total: 90, split: 3, share: 30, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Office', day: 28, next: '2027-01-06', freq: 'weekly' },
+    { id: 'r2', catId: 'c2', total: 90, split: 3, share: 30, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Office', day: 28, next: '2027-01-06', freq: 'weekly', wday: 3 },
     { id: 'r3', catId: 'c1', total: 500, split: 2, share: 100, mode: 'cash', note: 'Tiffin', paidAll: false, iOwe: true, owedBy: 'Mom', day: 1, next: '2027-01-01', custom: 'exact' },
     { id: 'r4', catId: 'c1', total: 600, split: 2, share: 200, mode: 'card', note: 'Split parts', paidAll: true, iOwe: false, owedBy: 'Bro', day: 15, next: '2027-01-15', custom: 'shares', parts: [1, 2] },
   ],
