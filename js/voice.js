@@ -64,19 +64,55 @@
     [98, 'atthanve atthaanve athanve athaanve'], [99, 'ninyanve ninyaanve ninyanbe ninnyanve neenyanve'],
     [1.5, 'dedh dedhh dhedh dedth'], [2.5, 'dhai dhaai dhaayi'],
   ];
+  // The same in Devanagari, for iPhone dictation with a Hindi keyboard (written without nukta, ँ as ं: see devaFold)
+  var DEVA_LIST = [
+    [1, 'एक'], [2, 'दो'], [3, 'तीन'], [4, 'चार'], [5, 'पांच पाच'], [6, 'छह छः छे छै'], [7, 'सात'], [8, 'आठ'],
+    [9, 'नौ'], [10, 'दस'], [11, 'ग्यारह ग्यारा'], [12, 'बारह बारा'], [13, 'तेरह'], [14, 'चौदह'],
+    [15, 'पंद्रह पन्द्रह पंदरह'], [16, 'सोलह'], [17, 'सत्रह'], [18, 'अठारह'], [19, 'उन्नीस उनीस'], [20, 'बीस'],
+    [21, 'इक्कीस'], [22, 'बाईस बाइस'], [23, 'तेईस तेइस'], [24, 'चौबीस'], [25, 'पच्चीस पचीस'],
+    [26, 'छब्बीस'], [27, 'सत्ताईस सत्ताइस'], [28, 'अट्ठाईस अठाईस अट्ठाइस'], [29, 'उनतीस उन्तीस'],
+    [30, 'तीस'], [31, 'इकतीस इकत्तीस'], [32, 'बत्तीस'], [33, 'तैंतीस तेंतीस'], [34, 'चौंतीस चौतीस'],
+    [35, 'पैंतीस पेंतीस'], [36, 'छत्तीस'], [37, 'सैंतीस सेंतीस'], [38, 'अडतीस'], [39, 'उनतालीस उन्तालीस'],
+    [40, 'चालीस'], [41, 'इकतालीस'], [42, 'बयालीस ब्यालीस'], [43, 'तैंतालीस तेंतालीस'],
+    [44, 'चवालीस चौवालीस चौआलीस'], [45, 'पैंतालीस पेंतालीस'], [46, 'छियालीस छयालीस'],
+    [47, 'सैंतालीस सेंतालीस'], [48, 'अडतालीस'], [49, 'उनचास उन्चास'], [50, 'पचास'],
+    [51, 'इक्यावन इकयावन'], [52, 'बावन'], [53, 'तिरेपन तिरपन'], [54, 'चौवन चव्वन'], [55, 'पचपन'],
+    [56, 'छप्पन'], [57, 'सत्तावन'], [58, 'अट्ठावन अठावन'], [59, 'उनसठ'], [60, 'साठ'],
+    [61, 'इकसठ'], [62, 'बासठ'], [63, 'तिरसठ तिरेसठ'], [64, 'चौंसठ चौसठ'], [65, 'पैंसठ पेंसठ'],
+    [66, 'छियासठ'], [67, 'सडसठ सरसठ'], [68, 'अडसठ'], [69, 'उनहत्तर उनत्तर'], [70, 'सत्तर'],
+    [71, 'इकहत्तर'], [72, 'बहत्तर'], [73, 'तिहत्तर'], [74, 'चौहत्तर'], [75, 'पचहत्तर पचत्तर'],
+    [76, 'छिहत्तर छियत्तर'], [77, 'सतहत्तर सतत्तर'], [78, 'अठहत्तर अठत्तर'], [79, 'उन्यासी उनासी उनयासी'],
+    [80, 'अस्सी'], [81, 'इक्यासी'], [82, 'बयासी'], [83, 'तिरासी'], [84, 'चौरासी'], [85, 'पचासी'],
+    [86, 'छियासी'], [87, 'सत्तासी'], [88, 'अट्ठासी अठासी'], [89, 'नवासी'], [90, 'नब्बे'],
+    [91, 'इक्यानवे इक्यानबे'], [92, 'बानवे बानबे'], [93, 'तिरानवे तिरानबे'], [94, 'चौरानवे चौरानबे'],
+    [95, 'पचानवे पचानबे'], [96, 'छियानवे छियानबे'], [97, 'सत्तानवे सत्तानबे'],
+    [98, 'अट्ठानवे अट्ठानबे अठानवे'], [99, 'निन्यानवे निन्यानबे निनानवे'],
+    [1.5, 'डेढ'], [2.5, 'ढाई'],
+  ];
+  // क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़ -> without the dot (phones write both), ँ -> ं
+  function devaFold(s) {
+    return s
+      .replace(/[\u0958-\u095f]/g, function (c) { return 'कखगजडढफय'.charAt(c.charCodeAt(0) - 0x0958); })
+      .replace(/\u093c/g, '')
+      .replace(/\u0901/g, '\u0902');
+  }
   var HINDI = {};
-  HINDI_LIST.forEach(function (row) {
-    row[1].split(' ').forEach(function (w) { HINDI[w] = row[0]; });
+  HINDI_LIST.concat(DEVA_LIST).forEach(function (row) {
+    row[1].split(' ').forEach(function (w) { HINDI[devaFold(w)] = row[0]; });
   });
   // Words that are also ordinary words ("do", "saath" = with): numbers only before sau/hundred/thousand.
-  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, dedh: 1, dedhh: 1, dhedh: 1, dedth: 1, dhai: 1, dhaai: 1, dhaayi: 1, a: 1 };
+  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, dedh: 1, dedhh: 1, dhedh: 1, dedth: 1, dhai: 1, dhaai: 1, dhaayi: 1, a: 1,
+    'दो': 1, 'डेढ': 1, 'ढाई': 1 };
   // "saade teen sau" = 350, "sava do sau" = 225, "paune do sau" = 175: a quarter or half on the number after,
   // only when a sau/hazaar/lakh follows. Alone before one, "sava sau" = 125 and "paune sau" = 75.
   var FRACTION = { saade: 0.5, sade: 0.5, saadhe: 0.5, sadhe: 0.5, saadey: 0.5, saare: 0.5,
-    sava: 0.25, savaa: 0.25, sawa: 0.25, swa: 0.25, paune: -0.25, pone: -0.25, paone: -0.25, poune: -0.25 };
-  var FRACTION_ALONE = { sava: 1.25, savaa: 1.25, sawa: 1.25, swa: 1.25, paune: 0.75, pone: 0.75, paone: 0.75, poune: 0.75 };
+    sava: 0.25, savaa: 0.25, sawa: 0.25, swa: 0.25, paune: -0.25, pone: -0.25, paone: -0.25, poune: -0.25,
+    'साढे': 0.5, 'सवा': 0.25, 'पौने': -0.25 };
+  var FRACTION_ALONE = { sava: 1.25, savaa: 1.25, sawa: 1.25, swa: 1.25, paune: 0.75, pone: 0.75, paone: 0.75, poune: 0.75,
+    'सवा': 1.25, 'पौने': 0.75 };
   var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, hazzar: 1000, k: 1000,
-    lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000 };
+    lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000,
+    'सौ': 100, 'हजार': 1000, 'लाख': 100000 };
   function kindOf(v) {
     if (v < 10) return 'ones';
     if (v < 20) return 'teen';
@@ -179,7 +215,7 @@
     if (/^\d+$/.test(t)) return parseInt(t, 10);
     var w = numWord(t);
     if (w && !AMBIGUOUS[t] && Number.isInteger(w.v) && w.v > 0) return w.v;
-    if (t === 'do') return 2; // "split do" — fine here, a split count is never a verb
+    if (t === 'do' || t === 'दो') return 2; // "split do" — fine here, a split count is never a verb
     return null;
   }
 
@@ -223,6 +259,7 @@
       // iPhone dictation in Hindi writes १२० for 120, and ends a sentence with ।
       .replace(/[\u0966-\u096f]/g, function (d) { return String(d.charCodeAt(0) - 0x0966); })
       .replace(/[\u0964\u0965\u0970]/g, ' ')
+      .replace(/[\u0900-\u097f]+/g, devaFold)
       .replace(/(\d),(?=\d)/g, '$1')
       .replace(/₹/g, ' rs ')
       .replace(/\b(rs|inr)\.?(?=\d)/g, ' rs ')
