@@ -843,7 +843,7 @@
       const groups = new Map();
       sorted(entries).forEach((e) => { if (!groups.has(e.date)) groups.set(e.date, []); groups.get(e.date).push(e); });
       let shown = 0;
-      listHtml = `<div class="h3-row"><h3>All ${n} ${n === 1 ? 'entry' : 'entries'}</h3><button class="link" data-act="range-csv">Export CSV</button></div>`;
+      listHtml = `<div class="h3-row"><h3>${n === 1 ? '1 entry' : `All ${n} entries`}</h3><button class="link" data-act="range-csv">Export CSV</button></div>`;
       for (const [date, es] of groups) {
         if (shown >= 300) break;
         shown += es.length;
