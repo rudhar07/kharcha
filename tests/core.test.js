@@ -350,7 +350,7 @@ test('clean: goals keep valid fields and drop bad ones', () => {
 test('clean: recurring keeps valid fields and drops bad ones', () => {
   const r = { id: 'r1', catId: 'c', total: 600, split: 2, share: 300, day: 5, next: '2027-01-05', mode: 'card', paidAll: true, iOwe: true, owedBy: 'Sam', custom: 'shares', parts: [1, 1] };
   const out = clean(minimal({
-    recurring: [r, { ...r, id: 'r2', day: 29 }, { ...r, id: 'r3', day: 0 }, { ...r, id: 'r4', share: 700 }, { ...r, id: 'r5', next: 'Jan 5' }, { ...r, id: 'r6', share: 0 }, { ...r, id: 'r7', split: 0 }, null],
+    recurring: [r, { ...r, id: 'r2', day: 32 }, { ...r, id: 'r3', day: 0 }, { ...r, id: 'r4', share: 700 }, { ...r, id: 'r5', next: 'Jan 5' }, { ...r, id: 'r6', share: 0 }, { ...r, id: 'r7', split: 0 }, null],
   }));
   assert.equal(out.recurring.length, 1);
   assert.deepEqual(out.recurring[0], { id: 'r1', catId: 'c', total: 600, split: 2, share: 300, mode: 'card', note: '', paidAll: true, iOwe: false, owedBy: 'Sam', day: 5, next: '2027-01-05', custom: 'shares', parts: [1, 1] });

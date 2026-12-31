@@ -125,7 +125,7 @@
       }), true);
     const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day', 'wday'], ['next']))
       .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
-        && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28
+        && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 31
         && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
       .map((r) => {
         const out = {
@@ -220,7 +220,10 @@
     return true;
   }
 
-  const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
+  // the given day of month m (0-based, may run past 11), or that month's last day when it's shorter: 31 is always the last day
+  const onMonthDay = (y, m, day) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
+  // the next month's date for a monthly repeat on day; each month goes back to day, so 31 Jan → 28 Feb → 31 Mar
+  const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(onMonthDay(d.getFullYear(), d.getMonth() + 1, day)); };
   // weekdays are stored as Date#getDay() gives them: 0 Sunday … 6 Saturday
   const wdayOk = (w) => Number.isInteger(w) && w >= 0 && w <= 6;
   // the first date on or after s that falls on wday
@@ -246,7 +249,7 @@
     const from = parseYmd(same ? r.next : td);
     let x;
     if (weekly) x = onWeekday(ymd(from), wday);
-    else { x = ymd(new Date(from.getFullYear(), from.getMonth(), day)); if (!same && x < td) x = step(x); }
+    else { x = ymd(onMonthDay(from.getFullYear(), from.getMonth(), day)); if (!same && x < td) x = step(x); }
     for (let i = 0; i < 60 && last && x <= last; i++) x = step(x);
     return x;
   }
