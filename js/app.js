@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -1325,7 +1325,8 @@
             <button class="settle soft" data-act="pay-del" data-id="${x.id}" aria-label="Remove ${what.toLowerCase()} ${money(Math.abs(x.amt))}, ${dayLabel(x.date)}">Remove</button>
           </div>`;
         }).join('')}</div>
-        ${net ? `<button class="paste-btn" data-act="pay" data-k="${esc(k)}">+ ${net > 0 ? `${k.startsWith('?') ? 'They' : esc(g.name)} paid part of it` : `I paid ${k.startsWith('?') ? 'them' : esc(g.name)} part of it`}</button>` : ''}
+        ${!g.items.length ? `<p class="hint">Nothing open with ${esc(g.name)}, only part payments. If their entries are under another name now, rename ${esc(g.name)} to that to put them together.</p>` : ''}
+        ${net ? `<button class="paste-btn" data-act="pay" data-k="${esc(k)}">+ ${net > 0 ? `${k.startsWith('?') ? 'They' : esc(g.name)} paid part of it` : `I paid ${k.startsWith('?') ? 'them' : esc(g.name)} part of it`}</button>` : ''}<button class="paste-btn rn" data-act="rename" data-k="${esc(k)}" aria-label="${k.startsWith('?') ? 'Give this friend a name' : `Rename ${esc(g.name)}`}">${k.startsWith('?') ? 'Give a name' : 'Rename'}</button>
       </div>`;
     }
     return `
@@ -1335,6 +1336,53 @@
         <span style="width:44px"></span>
       </div>
       <div class="sh-body">${body}<p class="hint" style="text-align:center;margin:6px 0 20px">+ they owe you · − you owe them</p></div>`;
+  }
+
+  /* ----- rename a friend everywhere at once, or merge them into a friend already there ----- */
+  const many = (n, one, more) => `${n} ${n === 1 ? one : more || `${one}s`}`;
+  function renameInfo() {
+    const k = sheet.k, old = k.startsWith('?') ? '' : displayName(k, '');
+    const n = (sheet.name || '').trim().slice(0, 40).trim(), nk = n.toLowerCase();
+    const into = n && nk !== k && hasPerson(S, nk) ? displayName(nk, n) : '';
+    const es = S.entries.filter((e) => personKey(e) === k);
+    const ps = (S.payments || []).filter((p) => payKey(p) === k);
+    const rs = (S.recurring || []).filter((r) => (r.owedBy || '').trim() && personKey(r) === k);
+    const what = [es.length && many(es.length, 'entry', 'entries'), ps.length && many(ps.length, 'part payment'), rs.length && many(rs.length, 'repeat')].filter(Boolean);
+    const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what[what.length - 1]}` : what[0] || 'nothing';
+    const same = !n || (!into && es.concat(rs).every((x) => x.owedBy === n) && ps.every((p) => p.who === n)); // "riya" to "Riya" still counts
+    const hint = !n ? 'Type the new name'
+      : into ? `<b>${esc(into)}</b> is already in Kharcha. Saving moves ${esc(old || 'this friend')}'s ${list} to ${esc(into)}, so they show as one person.`
+        : same ? 'That\'s the name already' : `Changes the name on ${list}${old ? ` with ${esc(old)}` : ''}.`;
+    return { old, n, into, same, hint, label: into ? `Merge into ${into}` : 'Save name' };
+  }
+  function sheetRename() {
+    const k = sheet.k, r = renameInfo();
+    const names = [...new Set(sorted(S.entries).filter((e) => (e.owedBy || '').trim() && personKey(e) !== k).map(personKey))].map((x) => displayName(x, x));
+    return `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${r.old ? `Rename ${esc(r.old)}` : 'Give a name'}</h2><span style="width:44px"></span></div>
+      <div class="sh-body">
+        <div class="sec-label">Name</div>
+        <input class="txt" style="width:100%" id="kh-rename" value="${esc(sheet.name)}" placeholder="e.g. Rahul" aria-label="New name" list="kh-rn-names" maxlength="40" autocomplete="off" enterkeyhint="go">
+        <datalist id="kh-rn-names">${names.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+        <p class="hint" id="rn-hint" aria-live="polite">${r.hint}</p>
+        <button class="btn full accent" id="rn-save" data-act="rename-save" style="margin-top:14px" ${r.same ? 'disabled' : ''}>${esc(r.label)}</button>
+        <div style="height:24px"></div></div>`;
+  }
+  // live while typing, without redrawing the input
+  function updateRename() {
+    const r = renameInfo(), h = $('#rn-hint'), b = $('#rn-save');
+    if (h) h.innerHTML = r.hint;
+    if (b) { b.textContent = r.label; b.disabled = r.same; }
+  }
+  function saveRename() {
+    const k = sheet.k, r0 = renameInfo();
+    if (r0.same) return;
+    const snap = JSON.stringify(S);
+    const r = renamePerson(S, k, r0.into || r0.n); // merging takes the name as that friend already has it
+    if (!r.ok) { closeSheet(); return; }
+    const nm = displayName(r.key, r0.n);
+    closeSheet(); // back to Balances
+    sheetMovedAt = performance.now();
+    commit(snap, r.merged ? `Merged ${r0.old || 'them'} into ${nm}` : r0.old ? `Renamed ${r0.old} to ${nm}` : `Named them ${nm}`);
   }
 
   /* ----- part payment: "Rahul paid me ₹500" or "I paid Rahul ₹200", at most what's left ----- */
@@ -1572,7 +1620,7 @@
     const el = $('#sheet');
     const body = $('.sh-body', el);
     const keep = body ? body.scrollTop : 0;
-    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheet.type === 'pay' ? sheetPay() : sheetCollect();
+    el.innerHTML = sheet.type === 'add' ? sheetAdd() : sheet.type === 'search' ? sheetSearch() : sheet.type === 'goal' ? sheetGoal() : sheet.type === 'review' ? sheetReview() : sheet.type === 'cat' ? sheetCat() : sheet.type === 'pay' ? sheetPay() : sheet.type === 'rename' ? sheetRename() : sheetCollect();
     markPicked(el);
     { const h = $('h2', el); el.setAttribute('aria-label', h ? h.textContent.trim() : 'Search'); } // the sheet is a dialog: name it after its title
     const nb = $('.sh-body', el);
@@ -2398,6 +2446,18 @@
         break;
       }
       case 'pay-save': savePay(); break;
+      case 'rename': {
+        const k = b.dataset.k;
+        if (!k || !balances(S.entries, S.payments).has(k)) break;
+        const backTo = sheet && sheet.type === 'collect' ? { ...sheet, scroll: ($('#sheet .sh-body') || {}).scrollTop || 0 } : null;
+        sheet = { type: 'rename', k, name: k.startsWith('?') ? '' : displayName(k, ''), backTo };
+        showSheet();
+        sheetMovedAt = performance.now();
+        const i = $('#kh-rename');
+        if (i) { i.focus(); i.select(); }
+        break;
+      }
+      case 'rename-save': saveRename(); break;
       case 'pay-del': {
         const x = (S.payments || []).find((p) => p.id === b.dataset.id);
         if (!x) break;
@@ -2548,6 +2608,7 @@
       return;
     }
     if (sheet && sheet.g && t.dataset.gfield) { sheet.g[t.dataset.gfield] = t.value; return; }
+    if (t.id === 'kh-rename' && sheet && sheet.type === 'rename') { sheet.name = t.value; updateRename(); return; }
     if (sheet && sheet.d && t.dataset.field && t.dataset.field !== 'date') {
       sheet.d[t.dataset.field] = t.value;
       if (t.dataset.field === 'exactStr' || t.dataset.field === 'owedBy') updateShareUI();
@@ -2670,6 +2731,7 @@
     if (ev.key === 'Escape' && voiceEl) { closeVoice(); return; }
     if (!sheet) return;
     if (ev.key === 'Escape') { closeSheet(); return; }
+    if (sheet.type === 'rename' && ev.key === 'Enter' && ev.target.id === 'kh-rename') { ev.preventDefault(); saveRename(); return; }
     // a keypad key keeps focus after a click: typing (and Enter) still goes to the amount, not that key
     if ((sheet.type !== 'add' && sheet.type !== 'pay') || (ev.target.closest('input, button, label') && !ev.target.closest('[data-act="key"]'))) return;
     const d = sheet.d;
