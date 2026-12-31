@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -113,29 +113,27 @@
     const td = ymd(today0());
     let sum = 0;
     (S.recurring || []).forEach((r) => {
-      for (let x = r.next, i = 0; x > td && x < end && i < 6; x = r.freq === 'weekly' ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, r.day), i++) sum += r.share;
+      for (let x = r.next, i = 0; x > td && x < end && i < 6; x = repeatAfter(r, x), i++) sum += r.share;
     });
     return r2(sum);
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
-  // add every monthly repeat that has come due (catches up after the app wasn't opened for a while)
+  // add every repeat that has come due, each missed week or month once (catches up after the app wasn't opened for a while)
   function runRecurring() {
     const td = ymd(today0());
     let n = 0;
     (S.recurring || []).forEach((r) => {
-      let guard = 0;
-      const max = r.freq === 'weekly' ? 110 : 24;
-      while (r.next <= td && guard++ < max) {
+      repeatsDueBy(r, td).forEach((date) => {
         const e = {
-          id: uid(), ts: Date.now() + n, date: r.next, total: r.total, split: r.split, share: r.share, catId: r.catId, mode: r.mode,
+          id: uid(), ts: Date.now() + n, date, total: r.total, split: r.split, share: r.share, catId: r.catId, mode: r.mode,
           note: r.note, paidAll: r.paidAll, iOwe: r.iOwe, owedBy: r.owedBy,
           owedAmt: r.paidAll ? r2(r.total - r.share) : r.iOwe ? r.share : 0, settled: false, recurringId: r.id,
         };
         if (r.custom) e.custom = r.custom;
         if (r.parts) e.parts = r.parts.slice();
         S.entries.push(e); n++;
-        r.next = r.freq === 'weekly' ? ymd(addDays(parseYmd(r.next), 7)) : nextMonthly(r.next, r.day);
-      }
+        r.next = repeatAfter(r, date);
+      });
     });
     if (n) save();
     return n;
@@ -1680,7 +1678,7 @@
     if (d.custom) { e.custom = d.custom; if (d.custom === 'shares') e.parts = [d.partsMe, d.partsOthers]; }
     ruleFrom(r, e);
     r.next = next;
-    if (d.repFreq === 'weekly') { r.freq = 'weekly'; r.day = Math.min(28, parseYmd(next).getDate()); } else { delete r.freq; r.day = d.repDay; }
+    if (d.repFreq === 'weekly') { r.freq = 'weekly'; r.wday = d.repWday; r.day = Math.min(28, parseYmd(next).getDate()); } else { delete r.freq; delete r.wday; r.day = d.repDay; }
     sheet.done = true;
     closeSheet();
     buzz();
@@ -1762,7 +1760,7 @@
         paidAll: entry.paidAll, iOwe: entry.iOwe, owedBy: entry.owedBy, day,
         next: d.repeatFreq === 'weekly' ? ymd(addDays(parseYmd(entry.date), 7)) : nextMonthly(entry.date, day),
       };
-      if (d.repeatFreq === 'weekly') rule.freq = 'weekly';
+      if (d.repeatFreq === 'weekly') { rule.freq = 'weekly'; rule.wday = parseYmd(entry.date).getDay(); }
       if (entry.custom) rule.custom = entry.custom;
       if (entry.parts) rule.parts = entry.parts.slice();
       entry.recurringId = rule.id;
