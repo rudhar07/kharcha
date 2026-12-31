@@ -1787,7 +1787,7 @@
     flash(entry.id);
     const cat = S.categories.find((c) => c.id === d.catId);
     if (cat && !d.custom && !entry.tripId) cat.lastSplit = d.split; // a trip's group split isn't how you usually split back home
-    S.settings.lastMode = d.mode;
+    if (!d.id) S.settings.lastMode = d.mode; // fixing an old entry is not how you pay now
     closeSheet();
     buzz();
     let msg = i >= 0 ? (follow ? `Saved · future ${follow.note || catOf(follow.catId).name} changed too` : 'Saved') : `Added ${money(share)} · ${catOf(d.catId).name}${entry.date !== ymd(today0()) ? ` · ${dayLabel(entry.date)}` : ''}`;
