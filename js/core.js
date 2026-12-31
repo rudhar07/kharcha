@@ -73,7 +73,12 @@
       });
     };
     // older or hand-edited files: "120" for 120, a number for an id, 1/12/2026 or a full timestamp for a date
-    const dateOk = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    // a real calendar day: 2027-02-30, 2027-13-01 or 0000-00-00 is not one
+    const dateOk = (x) => {
+      if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+      const [y, mo, dd] = x.split('-').map(Number), t = new Date(y, mo - 1, dd);
+      return y >= 1970 && t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === dd;
+    };
     const toDay = (x) => {
       if (typeof x !== 'string' || dateOk(x)) return x;
       let m = x.trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/), y, mo, dd;
@@ -108,7 +113,7 @@
         if (!splitOk(e.split)) e.split = num(e.share) && e.share > 0 && num(e.total) ? Math.min(50, Math.max(1, Math.round(e.total / e.share))) : 1;
         return e;
       })
-      .filter((e) => e && idOk(e.id) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
+      .filter((e) => e && idOk(e.id) && dateOk(e.date) && num(e.total) && r2(e.total) > 0 && r2(e.total) < 1e8 && splitOk(e.split))
       .map((e) => {
         const total = r2(e.total);
         const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
@@ -132,7 +137,7 @@
     const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day', 'wday'], ['next']))
       .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 31
-        && typeof r.next === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
+        && dateOk(r.next))
       .map((r) => {
         const out = {
           id: r.id, catId: idOk(r.catId) ? r.catId : '', total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
