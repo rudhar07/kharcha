@@ -210,7 +210,7 @@
         upi: str(st.upi, 60).trim(),
         accent: ['orange', 'green', 'blue', 'purple', 'pink'].includes(st.accent) ? st.accent : 'orange',
         swipeHinted: !!st.swipeHinted,
-        lastBackup: num(st.lastBackup) && st.lastBackup > 0 ? st.lastBackup : 0,
+        lastBackup: num(st.lastBackup) && st.lastBackup > 0 && st.lastBackup <= 8.64e15 ? st.lastBackup : 0, // a time a Date can hold
         lastBackupCount: Number.isInteger(st.lastBackupCount) && st.lastBackupCount >= 0 ? st.lastBackupCount : 0,
         cel: Array.isArray(st.cel) ? st.cel.filter((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x)).slice(-60) : [],
         remindAt: typeof st.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.remindAt) ? st.remindAt : '22:00',

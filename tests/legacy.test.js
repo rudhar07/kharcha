@@ -42,3 +42,10 @@ test('legacy: a repeat or favourite with an even split carries total ÷ split, s
   const again = clean({ ...out, entries: made });
   assert.deepEqual(again.entries, made);
 });
+
+test('legacy: a last-backup time too big to be a date is dropped, so Settings never says "Last backup NaN days ago"', () => {
+  assert.equal(clean(base({ settings: { lastBackup: 1e300 } })).settings.lastBackup, 0);
+  assert.equal(clean(base({ settings: { lastBackup: 1767225600000 } })).settings.lastBackup, 1767225600000);
+  const b = new Date(clean(base({ settings: { lastBackup: 9e15 } })).settings.lastBackup || 1);
+  assert.ok(!isNaN(b.getFullYear()));
+});
