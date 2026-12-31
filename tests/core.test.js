@@ -574,6 +574,7 @@ const everything = () => ({
     { id: 'r2', catId: 'c2', total: 90, split: 3, share: 30, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Office', day: 28, next: '2027-01-06', freq: 'weekly', wday: 3 },
     { id: 'r3', catId: 'c1', total: 500, split: 2, share: 100, mode: 'cash', note: 'Tiffin', paidAll: false, iOwe: true, owedBy: 'Mom', day: 1, next: '2027-01-01', custom: 'exact' },
     { id: 'r4', catId: 'c1', total: 600, split: 2, share: 200, mode: 'card', note: 'Split parts', paidAll: true, iOwe: false, owedBy: 'Bro', day: 15, next: '2027-01-15', custom: 'shares', parts: [1, 2] },
+    { id: 'r5', catId: 'c3', total: 15000, split: 1, share: 15000, mode: 'upi', note: 'Rent', paidAll: false, iOwe: false, owedBy: '', day: 31, next: '2027-01-31' },
   ],
   trips: [{ id: 't1', name: 'Goa', ts: 1766000000000, closed: true }, { id: 't2', name: 'Office trip', ts: 1767000000000 }],
   goals: [
@@ -688,6 +689,48 @@ test('repeat catch-up: each missed week is added once, on its weekday, across a 
   assert.deepEqual(repeatsDueBy(rent, '2027-03-01'), ['2026-11-28', '2026-12-28', '2027-01-28', '2027-02-28']);
   assert.equal(repeatAfter(rent, '2027-02-28'), '2027-03-28');
   assert.equal(repeatsDueBy({ day: 1, next: '2020-01-01' }, '2027-01-12').length, 24);
+});
+
+test('monthly repeats on the 29th, 30th and 31st land on the last day of a shorter month, then go back', () => {
+  const { repeatsDueBy, repeatAfter, repeatNext } = K;
+  // the 31st: 31 Jan → 28 Feb → 31 Mar, never stuck on the 28th
+  assert.equal(nextMonthly('2027-01-31', 31), '2027-02-28');
+  assert.equal(nextMonthly('2027-02-28', 31), '2027-03-31');
+  assert.equal(nextMonthly('2027-03-31', 31), '2027-04-30');
+  assert.equal(nextMonthly('2027-04-30', 31), '2027-05-31');
+  assert.equal(nextMonthly('2027-11-30', 31), '2027-12-31');
+  assert.equal(nextMonthly('2027-12-31', 31), '2028-01-31'); // across the new year
+  // leap years: 29 Feb 2028, but 28 Feb 2027
+  assert.equal(nextMonthly('2028-01-31', 31), '2028-02-29');
+  assert.equal(nextMonthly('2028-01-29', 29), '2028-02-29');
+  assert.equal(nextMonthly('2027-01-29', 29), '2027-02-28');
+  assert.equal(nextMonthly('2028-02-29', 29), '2028-03-29');
+  assert.equal(nextMonthly('2028-02-29', 31), '2028-03-31');
+  // the 30th: February's last day, then the 30th again
+  assert.equal(nextMonthly('2027-01-30', 30), '2027-02-28');
+  assert.equal(nextMonthly('2027-02-28', 30), '2027-03-30');
+  assert.equal(nextMonthly('2028-01-30', 30), '2028-02-29');
+  // old repeats on 1–28 are unchanged
+  for (let day = 1; day <= 28; day++) assert.equal(nextMonthly('2027-01-15', day), `2027-02-${String(day).padStart(2, '0')}`);
+  // catch-up across several short months: each month once, on its own last day where it's short
+  const rent = { day: 31, next: '2026-11-30' };
+  const due = repeatsDueBy(rent, '2027-07-01');
+  assert.deepEqual(due, ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30']);
+  assert.equal(new Set(due.map((x) => x.slice(0, 7))).size, due.length);
+  assert.equal(repeatAfter(rent, due[due.length - 1]), '2027-07-31');
+  const gym = { day: 30, next: '2028-01-30' };
+  assert.deepEqual(repeatsDueBy(gym, '2028-04-30'), ['2028-01-30', '2028-02-29', '2028-03-30', '2028-04-30']);
+  // editing a repeat to the 31st in February goes to the 28th, not into March
+  assert.equal(repeatNext({ next: '2027-02-05', day: 5 }, 'monthly', 31, 0, '2027-01-05', '2027-02-01'), '2027-02-28');
+  assert.equal(repeatNext({ next: '2027-02-05', day: 5 }, 'monthly', 30, 0, '2027-01-05', '2027-02-01'), '2027-02-28');
+  // a new monthly repeat on the 31st from weekly, on 30 Apr: added today, the month's last day
+  assert.equal(repeatNext({ freq: 'weekly', next: '2027-05-03', day: 26 }, 'monthly', 31, 0, '', '2027-04-30'), '2027-04-30');
+});
+
+test('clean: monthly repeat days 29, 30 and 31 are kept, 0 and 32 dropped', () => {
+  const r = { id: 'r1', catId: 'c', total: 100, split: 1, share: 100, day: 5, next: '2027-01-05' };
+  for (const day of [1, 28, 29, 30, 31]) assert.equal(clean(minimal({ recurring: [{ ...r, day }] })).recurring[0].day, day);
+  for (const day of [0, 32, -1, 30.5, '32', null]) assert.equal(clean(minimal({ recurring: [{ ...r, day }] })).recurring.length, 0, String(day));
 });
 
 /* ---------------- part payments ---------------- */
