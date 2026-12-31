@@ -415,7 +415,10 @@
     const d = sheet.d;
     d.amountStr = String(rm(r.amount));
     d.custom = null; d.exactStr = '';
-    if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
+    // "dinner 900 split" with no number: open on the split buttons with none picked, so the person taps how many
+    d.askSplit = !!r.askSplit;
+    if (d.askSplit) { d.split = 1; d.splitTouched = true; }
+    else if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
     if (r.note) d.note = r.note;
     if (r.catId) { d.catId = r.catId; if (!d.splitTouched) d.split = usualSplit(r.catId); catMode(d); }
     d.step = r.catId ? 3 : 2;
@@ -1160,8 +1163,8 @@
     // step 3
     const total = amountValue(d.amountStr), share = shareOf(d, total), c = catOf(d.catId);
     const shared = isShared(d, total, share);
-    const splitBtn = (n) => `<button class="${!d.custom && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(rm(total / n))}</small></button>`;
-    const more = !d.custom && d.split >= 6;
+    const splitBtn = (n) => `<button class="${!d.custom && !d.askSplit && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(rm(total / n))}</small></button>`;
+    const more = !d.custom && !d.askSplit && d.split >= 6;
     // each friend once ("Aman", not also "aman"), the ones you split with lately first
     const names = [...new Set(sorted(S.entries).filter((e) => (e.owedBy || '').trim()).map(personKey))].map((k) => displayName(k, k));
     const customPanel = !d.custom ? '' : `<div class="card custom-box">
@@ -1206,7 +1209,7 @@
           <div class="sub num" id="sh-sub">${shareSub(d, total, share)}</div>
         </div>
 
-        <div class="sec-label">Split between</div>
+        <div class="sec-label">${d.askSplit ? 'You said split. Between how many?' : 'Split between'}</div>
         <div class="splits">
           ${[1, 2, 3, 4, 5].map(splitBtn).join('')}
           <button class="${more ? 'on' : ''}" data-act="split" data-n="${more ? d.split : 6}"><b>${more ? `÷ ${d.split}` : '6+'}</b><small>${more ? money(share) : 'More'}</small></button>
@@ -1241,7 +1244,7 @@
           : d.id ? `${followCard(d)}<button class="btn full danger" data-act="delete" style="margin:18px 0 6px">Delete entry</button>` : '<div style="height:16px"></div>'}
       </div>
       <div class="sh-foot">
-        <button class="btn full accent" id="sh-save" data-act="save" ${share > 0 && share <= total ? '' : 'disabled'}>${saveLabel(d, share)}</button>
+        <button class="btn full accent" id="sh-save" data-act="save" ${share > 0 && share <= total && !d.askSplit ? '' : 'disabled'}>${saveLabel(d, share)}</button>
       </div>`;
   }
 
@@ -1272,6 +1275,7 @@
   // ----- split maths shared by the sheet and saving
   const isShared = (d, total, share) => (d.custom ? share > 0 && share < total : d.split > 1);
   function shareSub(d, total, share) {
+    if (d.askSplit) return 'Tap how many people below';
     if (d.custom === 'exact') return share > total ? 'More than the full bill' : `Your part of ${money(total)}`;
     if (d.custom === 'shares') return `${d.partsMe} of ${d.partsMe + d.partsOthers} shares of ${money(total)}`;
     return d.split === 1 ? 'Not split' : `${money(total)} ÷ ${d.split} people`;
@@ -1283,7 +1287,7 @@
     if (!d.custom && d.split === 2) return `${name ? esc(name) + ' owes' : 'They owe'} you <b class="num">${money(others)}</b>`;
     return `The others owe you <b class="num">${money(others)}</b>${!d.custom ? ` · about ${money(share)} each` : ''}`;
   }
-  const saveLabel = (d, share) => (d.id || d.recId ? 'Save changes' : `Add ${money(share)}`);
+  const saveLabel = (d, share) => (d.askSplit ? 'Pick how many to split between' : d.id || d.recId ? 'Save changes' : `Add ${money(share)}`);
   // live update while typing an exact share or a name, without redrawing the inputs
   function updateShareUI() {
     const d = sheet && sheet.d;
@@ -1295,7 +1299,7 @@
     set('#sh-sub', shareSub(d, total, share));
     set('#sh-owe', oweText(d, total, share));
     const btn = $('#sh-save');
-    if (btn) { btn.textContent = saveLabel(d, share); btn.disabled = !(share > 0 && share <= total); }
+    if (btn) { btn.textContent = saveLabel(d, share); btn.disabled = !(share > 0 && share <= total) || !!d.askSplit; }
   }
 
   function sheetCollect() {
@@ -1811,6 +1815,7 @@
     const d = sheet.d;
     const total = amountValue(d.amountStr);
     if (!(total > 0) || !d.catId) return;
+    if (d.askSplit) { toast('Pick how many to split between'); return; }
     if (total >= 1e8) { toast('That amount is too big'); return; }
     const share = shareOf(d, total);
     if (!(share > 0) || share > total) { toast(`Your share has to be more than ${money(0)} and at most the full bill`); return; }
@@ -2362,7 +2367,7 @@
         if (changed && !d.recId) catMode(d);
         d.step = 3; renderSheet(); break;
       }
-      case 'split': d.custom = null; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
+      case 'split': d.custom = null; d.askSplit = false; d.split = Number(b.dataset.n); d.splitTouched = true; sheet.keepScroll = true; renderSheet(); break;
       case 'fav-del': {
         const snap = JSON.stringify(S);
         const f = (S.favs || []).find((x) => x.id === b.dataset.id);
@@ -2425,7 +2430,7 @@
       case 'rec-day': d.repDay = Math.min(31, Math.max(1, d.repDay + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
       case 'rec-follow': d.alsoRep = !d.alsoRep; sheet.keepScroll = true; renderSheet(); break;
       case 'payer': d.payer = b.dataset.p; sheet.keepScroll = true; renderSheet(); if (d.payer !== 'each') { const i = $('[data-field="owedBy"]'); if (i && !d.owedBy) i.focus(); } break;
-      case 'custom': if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
+      case 'custom': d.askSplit = false; if (!d.custom) { d.custom = 'exact'; d.split = Math.max(2, d.split); } sheet.keepScroll = true; renderSheet(); if (d.custom === 'exact' && !d.exactStr) { const i = $('[data-field="exactStr"]'); if (i) i.focus(); } break;
       case 'cmode': d.custom = b.dataset.mode;
         // ÷5 becomes 1 : 4
         if (d.custom === 'shares' && d.partsMe === 1 && d.partsOthers === 1 && d.split > 2) d.partsOthers = d.split - 1;
