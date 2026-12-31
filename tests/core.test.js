@@ -903,11 +903,13 @@ test('reconcile: an edit or delete that leaves payments covering it all settles 
   assert.equal(E.entries[0].settled, true);
 });
 
-test('reconcile: settling the last open entry drops the payments, and a balance that flips keeps them', () => {
-  const S = state([owed('a', 'Rahul', 400, { settled: true })], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
-  assert.deepEqual(reconcile(S, [owed('a', 'Rahul', 400)]), ['rahul']);
+test('settleEntry: settling the last open entry uses up its part payments, and a balance that flips keeps them', () => {
+  const S = state([owed('a', 'Rahul', 400)], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
+  const r = K.settleEntry(S, 'a');
+  assert.deepEqual([r.ok, r.k, r.owed, r.absorbed, r.amt, r.before, r.net], [true, 'rahul', 400, 100, 300, 300, 0]);
   assert.deepEqual(S.payments, []);
   assert.deepEqual(S.settledPayments.map((p) => p.id), ['p']);
+  assert.deepEqual(reconcile(S), []);
   // Rahul paid you ₹100, then you note that you owe him ₹300: you now owe him ₹400
   const F = state([iOwed('b', 'Rahul', 300)], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
   assert.deepEqual(reconcile(F), []);
@@ -1333,4 +1335,98 @@ test('toCsv: yen and won values are whole numbers; rupee ones keep their paise',
   const csv = K.toCsv(S);
   assert.doesNotMatch(csv, /\d\.\d/);
   assert.match(csv, /,99,/);
+});
+
+/* ---------------- settling one entry ---------------- */
+const pay = (id, amt, o = {}) => ({ id, who: 'Rahul', amt, date: '2026-12-02', ts: 1, ...o });
+const netOf = (S) => (balances(S.entries, S.payments).get('rahul') || { net: 0 }).net;
+
+test('settleEntry: both ways with one friend settles only that entry; the rest stays open', () => {
+  // Rahul owes you ₹500 for dinner, you owe him ₹300 for a cab: ₹200 his way
+  const S = state([owed('d', 'Rahul', 500, { note: 'Dinner' }), iOwed('c', 'Rahul', 300, { note: 'Cab' })]);
+  let r = K.settleEntry(S, 'd');
+  assert.deepEqual([r.before, r.amt, r.absorbed, r.net], [200, 500, 0, -300]);
+  assert.deepEqual(S.entries.map((e) => e.settled), [true, false]);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(netOf(S), -300);
+  const T = state([owed('d', 'Rahul', 500), iOwed('c', 'Rahul', 300)]);
+  r = K.settleEntry(T, 'c');
+  assert.deepEqual([r.before, r.amt, r.net], [200, -300, 500]);
+  assert.deepEqual(T.entries.map((e) => e.settled), [false, true]);
+  // an entry already settled, or one that isn't there, does nothing
+  assert.equal(K.settleEntry(T, 'c').error, 'none');
+  assert.equal(K.settleEntry(T, 'zz').error, 'none');
+});
+
+test('settleEntry: a part payment toward the entry settled is used up by it; one toward the other way stays', () => {
+  // dinner ₹500 his way, cab ₹300 yours, and he paid ₹200 toward the dinner: even before
+  const S = state([owed('d', 'Rahul', 500), iOwed('c', 'Rahul', 300)], [pay('p', 200)]);
+  let r = K.settleEntry(S, 'd');
+  // he paid the other ₹300 of dinner: you owe him the cab, not the cab and his ₹200 back
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [0, 200, 300, -300]);
+  assert.equal(r.net, r2(r.before - r.amt));
+  assert.deepEqual(S.payments, []);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(netOf(S), -300);
+  assert.equal(S.entries[1].settled, false);
+  // settling the cab instead: his ₹200 still counts toward the dinner
+  const T = state([owed('d', 'Rahul', 500), iOwed('c', 'Rahul', 300)], [pay('p', 200)]);
+  r = K.settleEntry(T, 'c');
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [0, 0, -300, 300]);
+  assert.deepEqual(reconcile(T), []);
+  assert.equal(T.payments.length, 1);
+  assert.equal(netOf(T), 300);
+  // you paid him ₹100 toward the cab, then a dinner came his way: settling the cab uses your ₹100
+  const U = state([iOwed('c', 'Rahul', 300), owed('d', 'Rahul', 500)], [pay('p', -100)]);
+  r = K.settleEntry(U, 'c');
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [300, -100, -200, 500]);
+  assert.deepEqual(U.payments, []);
+});
+
+test('settleEntry: part payments the other open entries the same way can take stay, and only the rest is used up', () => {
+  // dinner ₹500 and lunch ₹300, he paid ₹200: settling lunch leaves dinner with his ₹200 toward it
+  const S = state([owed('d', 'Rahul', 500), owed('l', 'Rahul', 300)], [pay('p', 200)]);
+  let r = K.settleEntry(S, 'l');
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [600, 0, 300, 300]);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(S.entries[0].settled, false);
+  // he paid ₹600 of the ₹800: dinner can take ₹500 of it, the other ₹100 was toward lunch
+  const T = state([owed('d', 'Rahul', 500), owed('l', 'Rahul', 300)], [pay('p', 250, { ts: 1 }), pay('q', 350, { ts: 2 })]);
+  r = K.settleEntry(T, 'l');
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [200, 100, 200, 0]);
+  assert.deepEqual(T.payments.map((p) => [p.id, p.amt]), [['p', 150], ['q', 350]]); // the oldest is used first
+  assert.equal(r2(T.payments.reduce((t, p) => t + p.amt, 0)), 500);
+  // dinner is now exactly covered by what he paid, so it's even
+  assert.deepEqual(reconcile(T), ['rahul']);
+  assert.equal(netOf(T), 0);
+  // a trip's own payment is used first for that trip's entry
+  const V = state([owed('g', 'Rahul', 300, { tripId: 't1' }), owed('h', 'Rahul', 100)], [pay('p', 100), pay('q', 300, { trip: 't1', ts: 5 })]);
+  V.trips = [{ id: 't1', name: 'Goa' }];
+  r = K.settleEntry(V, 'g');
+  assert.deepEqual([r.absorbed, r.net], [300, 0]);
+  assert.deepEqual(V.payments.map((p) => p.id), ['p']);
+});
+
+test('settleEntry: a payment beyond everything open is not lost; settling an entry the other way keeps it', () => {
+  // Rahul paid ₹200 for an entry since deleted (you owe him ₹200), then you owe him ₹300 for a cab: ₹500
+  const S = state([iOwed('c', 'Rahul', 300)], [pay('p', 200)]);
+  const r = K.settleEntry(S, 'c');
+  assert.deepEqual([r.before, r.absorbed, r.amt, r.net], [-500, 0, -300, -200]);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(netOf(S), -200);
+  assert.equal(S.payments.length, 1);
+});
+
+test('settleEntry: Undo puts back exactly what was there', () => {
+  const S = { entries: [owed('d', 'Rahul', 500), iOwed('c', 'Rahul', 300), owed('l', 'Rahul', 120.5)], payments: [pay('p', 200), pay('q', 450.25, { ts: 2 })], trips: [] };
+  const snap = JSON.stringify(S);
+  K.settleEntry(S, 'd');
+  reconcile(S);
+  assert.notEqual(JSON.stringify(S), snap);
+  assert.deepEqual(JSON.parse(snap), { entries: [owed('d', 'Rahul', 500), iOwed('c', 'Rahul', 300), owed('l', 'Rahul', 120.5)], payments: [pay('p', 200), pay('q', 450.25, { ts: 2 })], trips: [] });
+  // Settle all is unchanged: everything with him squared, payments absorbed
+  const A = JSON.parse(snap);
+  assert.equal(settleUp(A, 'rahul'), r2(500 - 300 + 120.5 - 650.25));
+  assert.equal(A.entries.every((e) => e.settled), true);
+  assert.deepEqual(A.payments, []);
 });
