@@ -1147,3 +1147,9 @@ test('renamePerson: a renamed state survives clean() as it is', () => {
   renamePerson(s, 'mom', 'Maa');
   assert.deepEqual(clean(JSON.parse(JSON.stringify(s))), s);
 });
+
+test('Sri Lankan rupees group in thousands and millions, not lakhs; Indian, Nepalese and Bangladeshi ones in lakhs', () => {
+  const f = (k) => new Intl.NumberFormat(K.CURRENCIES[k].loc).format(1234567);
+  assert.equal(f('LKR'), '1,234,567');
+  for (const k of ['INR', 'NPR', 'BDT']) assert.equal(f(k), '12,34,567');
+});

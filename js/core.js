@@ -26,7 +26,7 @@
     EUR: { sym: '€', loc: 'en-IE', name: 'Euro', scale: 0.05 }, GBP: { sym: '£', loc: 'en-GB', name: 'British pound', scale: 0.04 },
     AED: { sym: 'AED ', loc: 'en-AE', name: 'UAE dirham', scale: 0.2 }, SGD: { sym: 'S$', loc: 'en-SG', name: 'Singapore dollar', scale: 0.07 },
     CAD: { sym: 'C$', loc: 'en-CA', name: 'Canadian dollar', scale: 0.07 }, AUD: { sym: 'A$', loc: 'en-AU', name: 'Australian dollar', scale: 0.08 },
-    NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee', scale: 1.6 }, LKR: { sym: 'Rs ', loc: 'en-IN', name: 'Sri Lankan rupee', scale: 3.5 },
+    NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee', scale: 1.6 }, LKR: { sym: 'Rs ', loc: 'en-LK', name: 'Sri Lankan rupee', scale: 3.5 },
     BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka', scale: 1.4 }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen', scale: 2 },
   };
 
