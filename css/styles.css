@@ -288,6 +288,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .sh-lead + h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
 .sh-top .date-chip { flex-shrink: 0; }
 .sh-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 18px; max-width: 520px; width: 100%; margin: 0 auto; }
+#sheet > .sh-body:last-child { padding-bottom: var(--safe-b); } /* no footer below: the last row clears the iPhone home bar */
 .sh-foot { padding: 10px 18px calc(var(--safe-b) + 14px); max-width: 520px; width: 100%; margin: 0 auto; }
 .date-chip { height: 36px; padding: 0 12px; border-radius: 99px; background: var(--press); font-size: 14px; font-weight: 600; position: relative; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; }
 .vh { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
