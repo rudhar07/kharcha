@@ -393,6 +393,9 @@
       var room = (footerY - 44 - 16) - (y + 10);
       var rowH = Math.min(62, room / cats.length);
       y += 10;
+      // every row's bar and % end at the same place, set by the widest amount, so the bars line up
+      ctx.font = font(700, 30);
+      var amtW = cats.reduce(function (w, c) { return Math.max(w, ctx.measureText(str(c.amount)).width); }, 0);
       cats.forEach(function (c) {
         var mid = y + rowH / 2;
         var base = mid + 11;
@@ -402,7 +405,6 @@
 
         var amt = str(c.amount);
         ctx.font = font(700, 30);
-        var amtW = ctx.measureText(amt).width;
         ctx.textAlign = 'right';
         ctx.fillText(amt, PAD + innerW, base);
 
