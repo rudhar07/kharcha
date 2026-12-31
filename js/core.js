@@ -435,6 +435,29 @@
     return out;
   }
 
+  // anyone known by key k: a named friend on an entry (settled ones too), a part payment or a repeat
+  function hasPerson(S, k) {
+    const named = (x) => (x.owedBy || '').trim() && personKey(x) === k;
+    return S.entries.some(named) || (S.payments || []).some((p) => payKey(p) === k) || (S.recurring || []).some(named);
+  }
+  // a friend renamed everywhere at once: their entries (settled ones too), part payments and repeats, so nothing is left
+  // under the old name (favourites never name anyone). a name that's already another friend's, in any case or spacing,
+  // merges the two. returns { ok, key, merged } or { error: 'empty' | 'none' | 'same' }
+  function renamePerson(S, k, name) {
+    const n = String(name == null ? '' : name).trim().slice(0, 40).trim();
+    if (!n) return { error: 'empty' };
+    const nk = n.toLowerCase();
+    const es = S.entries.filter((e) => personKey(e) === k);
+    const ps = (S.payments || []).filter((p) => payKey(p) === k);
+    const rs = (S.recurring || []).filter((r) => (r.owedBy || '').trim() && personKey(r) === k);
+    if (!es.length && !ps.length && !rs.length) return { error: 'none' };
+    if (es.concat(rs).every((x) => x.owedBy === n) && ps.every((p) => p.who === n)) return { error: 'same' };
+    const merged = nk !== k && hasPerson(S, nk);
+    es.concat(rs).forEach((x) => { x.owedBy = n; });
+    ps.forEach((p) => { p.who = n; delete p.eid; });
+    return { ok: true, key: nk, merged };
+  }
+
   // ----- CSV export: entries and part payments, oldest first, ready for Excel or Sheets
   // the first 13 columns are the ones older exports had, so old spreadsheets still line up; new ones go at the end
   const CSV_HEAD = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person',
@@ -482,7 +505,7 @@
 
   const api = {
     toCsv, csvCell, csvName, CSV_HEAD,
-    personKey, payKey, balances, settleUp, recordPayment, reconcile, tripBalances, tripRoom, settleTrip, recordTripPayment,
+    personKey, payKey, balances, settleUp, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
   };
