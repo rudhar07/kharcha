@@ -21,6 +21,7 @@
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const shortDate = (d) => `${d.getDate()} ${MON[d.getMonth()]}`;
   const shortDateY = (d) => shortDate(d) + (d.getFullYear() !== today0().getFullYear() ? ` ${d.getFullYear()}` : ''); // with the year when it isn't this one
   const dayLabel = (s) => {
@@ -1235,7 +1236,7 @@
     const next = recNextOf(d, r), weekly = d.repFreq === 'weekly';
     return `<div class="sec-label">Repeats</div><div class="card" style="padding:12px 0 0">
       <div class="seg rep-freq">${[['monthly', 'Every month'], ['weekly', 'Every week']].map(([k, l]) => `<button class="${d.repFreq === k ? 'on' : ''}" data-act="rec-freq" data-f="${k}">${l}</button>`).join('')}</div>
-      ${weekly ? `<div class="seg rec-days">${DOW.map((n, i) => `<button class="${d.repWday === i ? 'on' : ''}" data-act="rec-wday" data-w="${i}">${n}</button>`).join('')}</div>`
+      ${weekly ? `<div class="seg rec-days">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button class="${d.repWday === i ? 'on' : ''}" data-act="rec-wday" data-w="${i}" aria-label="${DAY_NAMES[i]}">${DOW[i]}</button>`).join('')}</div>`
         : `<div class="rec-on"><span>On the</span><div class="stepper"><button data-act="rec-day" data-n="-1" aria-label="Earlier day" ${d.repDay <= 1 ? 'disabled' : ''}>−</button><b class="num">${ordinal(d.repDay)}</b><button data-act="rec-day" data-n="1" aria-label="Later day" ${d.repDay >= 28 ? 'disabled' : ''}>+</button></div></div>`}
       <p class="hint" style="margin:0 14px 12px">${next <= ymd(today0()) ? `The one due ${dayLabel(next)} gets added when you save.` : `Next one on ${dayLabel(next)}.`} Entries it already added stay as they are.</p>
     </div>`;
@@ -1640,6 +1641,7 @@
   // change a repeat (the rent went up, the maid's day moved): the same sheet, with how often and which day in place of a date
   function openRepeat(r) {
     dropUndo();
+    const weekly = r.freq === 'weekly', t = today0();
     sheet = {
       type: 'add',
       d: {
@@ -1648,7 +1650,9 @@
         custom: r.custom === 'shares' && !r.parts ? 'exact' : r.custom || null,
         exactStr: r.custom === 'exact' || (r.custom === 'shares' && !r.parts) ? String(r.share) : '',
         partsMe: r.parts ? r.parts[0] : 1, partsOthers: r.parts ? r.parts[1] : 1, step: 3, tripId: null,
-        repFreq: r.freq === 'weekly' ? 'weekly' : 'monthly', repDay: r.day, repWday: parseYmd(r.next).getDay(),
+        // the other frequency starts on today's weekday or date, so switching to it lands somewhere sensible
+        repFreq: weekly ? 'weekly' : 'monthly', repDay: weekly ? Math.min(28, t.getDate()) : r.day,
+        repWday: !weekly ? t.getDay() : Number.isInteger(r.wday) ? r.wday : parseYmd(r.next).getDay(),
       },
     };
     showSheet();
