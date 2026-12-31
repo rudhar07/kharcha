@@ -221,6 +221,14 @@
     };
   }
 
+  // true when clean() couldn't keep everything in raw (a list item, or money put aside for a goal), so a copy of it should be set aside
+  function droppedSome(raw, d) {
+    const lists = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs', 'payments', 'settledPayments'];
+    if (lists.some((k) => Array.isArray(raw[k]) && raw[k].length > d[k].length)) return true;
+    const logs = (gs) => gs.reduce((n, g) => n + (g && typeof g === 'object' && Array.isArray(g.log) ? g.log.length : 0), 0);
+    return Array.isArray(raw.goals) && logs(raw.goals) > logs(d.goals);
+  }
+
   // the monthly budget that was in place in each month ('2026-11': 15000), last 24 months; 0 = none
   function budgetLogOf(b) {
     const out = {};
@@ -582,7 +590,7 @@
     toCsv, csvCell, csvName, CSV_HEAD,
     personKey, payKey, balances, settleUp, settleEntry, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
     r2, uid, CURRENCIES, decimals, roundTo, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext, daysLogged,
+    MODES, DEFAULT_CATS, fresh, clean, droppedSome, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext, daysLogged,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -64,3 +64,15 @@ test('legacy: a weekly repeat with no usable day of the month is kept, on its we
   assert.deepEqual(repeatsDueBy(out.recurring[0], '2027-01-20'), ['2027-01-06', '2027-01-13', '2027-01-20']);
   assert.deepEqual(clean(out), out);
 });
+
+test('legacy: money put aside for a goal that couldn\'t be kept counts as something dropped, so the saved copy is set aside', () => {
+  const raw = base({ goals: [{ id: 'g', name: 'Bike', target: 5000, log: [{ date: '2026-12-01', amt: 500 }, { date: 'someday', amt: 700 }] }] });
+  const d = clean(raw);
+  assert.equal(d.goals[0].log.length, 1);
+  assert.equal(K.droppedSome(raw, d), true);
+  const ok = base({ goals: [{ id: 'g', name: 'Bike', target: 5000, log: [{ date: '2026-12-01', amt: 500 }] }] });
+  assert.equal(K.droppedSome(ok, clean(ok)), false);
+  const lost = base({ entries: [ent({ id: 'a' }), ent({ id: 'b', total: 'lots' })] });
+  assert.equal(K.droppedSome(lost, clean(lost)), true);
+  assert.equal(K.droppedSome(JSON.parse(JSON.stringify(clean(lost))), clean(clean(lost))), false);
+});

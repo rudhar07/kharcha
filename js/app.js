@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue: amountIn, isExpr, parseSms, shareOf: shareIn, usualMode, CURRENCIES, decimals, roundTo, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged, settleEntry } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue: amountIn, isExpr, parseSms, shareOf: shareIn, usualMode, CURRENCIES, decimals, roundTo, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged, settleEntry, droppedSome } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // yen and won have no paise or cents: amounts, sums and shares round to whole units for them, to paise for the rest
   const dp = () => decimals(CUR);
@@ -61,8 +61,7 @@
       const j = JSON.parse(raw), d = clean(j);
       if (d) {
         // readable, but some items in it couldn't be kept: a copy of it as it was is set aside before the first save
-        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs', 'payments', 'settledPayments'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
-        if (fewer) {
+        if (droppedSome(j, d)) {
           try { if (!Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw)) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ }
         }
         reconcile(d); // part payments that already cover what's owed (a hand-edited backup) square that person off
