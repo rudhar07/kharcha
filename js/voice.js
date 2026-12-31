@@ -386,6 +386,7 @@
     return pending;
   }
 
+  var PAISE = { paise: 1, paisa: 1, 'पैसे': 1, 'पैसा': 1 };
   var CURRENCY_BEFORE = { rs: 1, inr: 1, rupees: 1, rupee: 1 };
   var CURRENCY_AFTER = { rs: 1, bucks: 1, inr: 1, only: 1 };
   Object.keys(RUPEES).forEach(function (w) { CURRENCY_AFTER[w] = 1; });
@@ -405,9 +406,9 @@
       }
       var currency = !!(CURRENCY_BEFORE[toks[i - 1]] || CURRENCY_AFTER[toks[end]]);
       // "100 rupees 50 paise": the paise are part of the amount, not a note
-      if (/^(rs|rupees?|rupaye|rupay)$/.test(toks[end] || '') && !blocked[end]) {
+      if ((toks[end] === 'rs' || RUPEES[toks[end]]) && !blocked[end]) {
         var ps = readNumber(toks, end + 1, blocked);
-        if (ps && ps.value < 100 && /^pais[ae]$/.test(toks[ps.end] || '') && !blocked[ps.end]) {
+        if (ps && ps.value < 100 && PAISE[toks[ps.end]] && !blocked[ps.end]) {
           value += ps.value / 100;
           end = ps.end + 1;
         }

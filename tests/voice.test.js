@@ -473,3 +473,7 @@ is('one ninety seven auto divided by two', { amount: 197, split: 2, askSplit: fa
 is('900 aadha', { amount: 900, split: 2, askSplit: false });
 is('hotel 6000 for 2 nights', { amount: 6000, split: 1, askSplit: false });
 is('chai 20', { amount: 20, split: 1, askSplit: false });
+// every way of saying rupees takes its paise along, Hindi spellings and Devanagari too
+is('chai 100 rupye 50 paise', { amount: 100.5, catId: 'chai', note: '' });
+is('auto 40 rupaiya 50 paisa', { amount: 40.5, catId: 'auto', note: '' });
+is('पांच सौ रुपये पचास पैसे', { amount: 500.5, note: '' });
