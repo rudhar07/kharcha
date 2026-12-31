@@ -42,3 +42,9 @@ test('insights: amounts under 100 keep their cents, bigger ones are whole', () =
   const big = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'].map((d) => e(d, 250.4));
   assert.ok(run(big, 'INR').some((t) => t === 'A typical Food day costs ₹250'));
 });
+
+test('insights: yen amounts under 100 are whole too, with no decimals', () => {
+  const entries = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'].map((d) => e(d, 3.5));
+  assert.ok(run(entries, 'JPY').some((t) => t === 'A typical Food day costs ¥4'));
+  assert.ok(!run(entries, 'KRW').some((t) => /\d\.\d/.test(t)));
+});

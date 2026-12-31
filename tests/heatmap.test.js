@@ -23,3 +23,14 @@ test('heatmap: a small day shows its cents or paise, not $0', () => {
   assert.equal(H.compact(0), '₹0');
   assert.match(H.html({ year: 2026, month: 11, values: { '2026-12-02': 0.45 }, today: '2026-12-31' }), /<span class="hm-amt">₹0\.45<\/span>/);
 });
+
+test('heatmap: yen and won days are whole units, even small ones', () => {
+  window.KharchaCur = CURRENCIES.JPY;
+  assert.equal(H.compact(9.5, true), '¥10');
+  assert.equal(H.compact(42.4), '¥42');
+  assert.equal(H.compact(1520, true), '¥1.5k');
+  window.KharchaCur = CURRENCIES.KRW;
+  assert.equal(H.compact(0.4), '₩0');
+  assert.equal(H.compact(15834), '₩15.8k');
+  window.KharchaCur = CURRENCIES.INR;
+});
