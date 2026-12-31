@@ -2041,10 +2041,12 @@
     updateReady = false;
     location.reload();
   }
+  // the entries as they were before a change, so reconcile can tell an entry just settled from one renamed away
+  const beforeEntries = (snap) => { try { return snap && S.payments && S.payments.length ? JSON.parse(snap).entries : null; } catch (e) { return null; } };
   function commit(snap, msg) {
     // an edit, delete or settle that leaves someone's part payments covering all they owe squares them off
     const paidBy = new Map((S.payments || []).map((p) => [payKey(p), p.who]));
-    const even = reconcile(S).filter((k) => !k.startsWith('?')).map((k) => displayName(k, paidBy.get(k) || k));
+    const even = reconcile(S, beforeEntries(snap)).filter((k) => !k.startsWith('?')).map((k) => displayName(k, paidBy.get(k) || k));
     if (even.length && msg) msg += ` · even with ${even.join(', ')} now`;
     const ok = save(); render(); renderSheetKeep();
     if (ok || rawAtRisk === null) toast(ok ? msg : 'Could not save — phone storage may be full', snap);
@@ -2381,7 +2383,7 @@
         const left = () => { const x = balances(S.entries, S.payments).get(k); return x ? x.net : 0; };
         const before = left();
         let even = false;
-        if (e) { e.settled = true; even = reconcile(S).includes(k); } // part payments that now cover the rest square them off
+        if (e) { e.settled = true; even = reconcile(S, beforeEntries(snap)).includes(k); } // part payments that now cover the rest square them off
         else settleUp(S, k); // the remainder, after any part payments
         const amt = r2(before - left());
         commit(snap, (amt ? `Settled ${money(Math.abs(amt))}` : 'Settled up · it evened out') + (even && !k.startsWith('?') ? ` · even with ${displayName(k, k)} now` : '')); break;
