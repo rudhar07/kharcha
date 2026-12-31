@@ -1430,3 +1430,18 @@ test('settleEntry: Undo puts back exactly what was there', () => {
   assert.equal(A.entries.every((e) => e.settled), true);
   assert.deepEqual(A.payments, []);
 });
+
+test('clean: an even split saved in whole yen keeps its whole share on the next load; a wrong share still becomes total ÷ split', () => {
+  const S = clean(sample());
+  S.settings.currency = 'JPY';
+  const c = S.categories[0].id;
+  S.entries.push({ ...S.entries[0], id: 'yen', total: 1000, split: 3, share: 333, custom: null, paidAll: true, owedBy: 'Rahul', owedAmt: 667 });
+  S.recurring.push({ id: 'ry', catId: c, total: 1000, split: 3, share: 333, mode: 'upi', note: '', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-02-05' });
+  let C = clean(JSON.parse(JSON.stringify(S)));
+  assert.equal(C.entries.find((e) => e.id === 'yen').share, 333);
+  assert.equal(C.entries.find((e) => e.id === 'yen').owedAmt, 667);
+  assert.equal(C.recurring.find((r) => r.id === 'ry').share, 333);
+  S.entries.find((e) => e.id === 'yen').share = 500;
+  C = clean(JSON.parse(JSON.stringify(S)));
+  assert.equal(C.entries.find((e) => e.id === 'yen').share, 333.33);
+});
