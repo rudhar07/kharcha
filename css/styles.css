@@ -396,7 +396,9 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 #toast button { color: var(--toast-act); font-weight: 800; padding: 0 14px; height: 38px; border-radius: 10px; flex: none; white-space: nowrap; }
 body.settings #toast, body.locked #toast { bottom: calc(var(--safe-b) + 16px); }
 body.locked #sheet:has(#sh-save) + #toast { bottom: calc(var(--safe-b) + 84px); } /* keep the Save button tappable */
-body.locked #sheet:has(#next) + #toast { top: calc(var(--safe-t) + 64px); bottom: auto; translate: none; } /* keypad screen: show it at the top, clear of Next */
+/* keypad screen: over the title bar, clear of both the amount and Next; two lines at most */
+body.locked #sheet:has(#next) + #toast { top: calc(var(--safe-t) + 5px); bottom: auto; translate: none; font-size: 14px; line-height: 1.3; }
+body.locked #sheet:has(#next) + #toast span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ---------- motion ---------- */
