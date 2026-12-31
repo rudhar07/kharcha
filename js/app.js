@@ -4,13 +4,20 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue: amountIn, isExpr, parseSms, shareOf: shareIn, usualMode, CURRENCIES, decimals, roundTo, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
+  // yen and won have no paise or cents: amounts, sums and shares round to whole units for them, to paise for the rest
+  const dp = () => decimals(CUR);
+  const rm = (n) => roundTo(n, dp());
+  const amountValue = (s) => amountIn(s, dp());
+  const shareOf = (d, total) => shareIn(d, total, dp());
+  // a keypad key; for yen and won an empty space where the decimal point would be
+  const keyBtn = (k, label, aria) => (k === '.' && !dp() ? '<span aria-hidden="true"></span>' : `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${aria || k}">${label || k}</button>`);
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
   const nf = (frac) => NF[CUR.loc + frac] || (NF[CUR.loc + frac] = new Intl.NumberFormat(CUR.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 }));
   const money = (n) => {
-    n = r2(n);
+    n = rm(n);
     const frac = Math.round(Math.abs(n) * 100) % 100 !== 0;
     // the minus goes before the symbol (−₹50, not ₹-50), and a rounding leftover like -0 is just ₹0
     return (n < 0 ? '−' : '') + CUR.sym + nf(frac).format(Math.abs(n));
@@ -406,7 +413,7 @@
   function voiceEntry(r, heard) {
     if (!sheet || sheet.type !== 'add' || sheet.d.id || sheet.d.recId) openAdd();
     const d = sheet.d;
-    d.amountStr = String(r.amount);
+    d.amountStr = String(rm(r.amount));
     d.custom = null; d.exactStr = '';
     if (r.split > 1) { d.split = r.split; d.splitTouched = true; }
     if (r.note) d.note = r.note;
@@ -1104,7 +1111,7 @@
     if (!r) { toast('No amount found in what you copied'); return; }
     if (r.credit) { toast(`That message is ${money(r.amount)} coming in, not a spend`); return; }
     if (!sheet || !sheet.d) return;
-    sheet.d.amountStr = String(r.amount);
+    sheet.d.amountStr = String(rm(r.amount));
     if (r.note && !sheet.d.note) sheet.d.note = r.note;
     if (!sheet.d.catId) { const g = guessCat(sheet.d.note); if (g) { sheet.d.catId = g; sheet.d.catGuess = true; catMode(sheet.d); } }
     renderSheet();
@@ -1134,7 +1141,7 @@
           <div class="amount-wrap"><div id="amt">${amountHtml(d.amountStr)}</div><p class="sub">How much was the full bill?</p>${d.recId ? '' : `${dateRow(d)}<span class="amt-tools"><button class="paste-btn" data-act="paste">📋 Paste from SMS</button><button class="paste-btn" data-act="voice">🎤 Say it</button></span>`}${d.id || d.recId ? '' : (() => { const f = favList(); return f.length ? `<div class="chips fav-row">${f.map(favChip).join('')}</div>` : ''; })()}</div>
         </div>
         <div class="sh-foot">
-          <div class="keypad">${keys.map((k) => `<button class="${/^[0-9.]$/.test(k) ? '' : 'op'}" data-act="key" data-k="${k}" aria-label="${keyAria[k] || k}">${keyLabel[k] || k}</button>`).join('')}</div>
+          <div class="keypad">${keys.map((k) => keyBtn(k, keyLabel[k], keyAria[k])).join('')}</div>
           <button class="btn full dark" id="next" data-act="next" style="margin-top:10px" ${amountValue(d.amountStr) > 0 ? '' : 'disabled'}>Next</button>
         </div>`;
     }
@@ -1153,14 +1160,14 @@
     // step 3
     const total = amountValue(d.amountStr), share = shareOf(d, total), c = catOf(d.catId);
     const shared = isShared(d, total, share);
-    const splitBtn = (n) => `<button class="${!d.custom && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(r2(total / n))}</small></button>`;
+    const splitBtn = (n) => `<button class="${!d.custom && d.split === n ? 'on' : ''}" data-act="split" data-n="${n}"><b>÷ ${n}</b><small class="num">${n === 1 ? 'Just me' : money(rm(total / n))}</small></button>`;
     const more = !d.custom && d.split >= 6;
     // each friend once ("Aman", not also "aman"), the ones you split with lately first
     const names = [...new Set(sorted(S.entries).filter((e) => (e.owedBy || '').trim()).map(personKey))].map((k) => displayName(k, k));
     const customPanel = !d.custom ? '' : `<div class="card custom-box">
         <div class="seg">${[['exact', 'My exact share'], ['shares', 'By shares']].map(([k, l]) => `<button class="${d.custom === k ? 'on' : ''}" data-act="cmode" data-mode="${k}">${l}</button>`).join('')}</div>
         ${d.custom === 'exact'
-          ? `<label class="field" style="margin-top:12px"><span class="prefix">${CUR.sym.trim()}</span><input type="text" inputmode="decimal" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" aria-label="My exact share" autocomplete="off" maxlength="10"></label>
+          ? `<label class="field" style="margin-top:12px"><span class="prefix">${CUR.sym.trim()}</span><input type="text" inputmode="${dp() ? 'decimal' : 'numeric'}" data-field="exactStr" value="${esc(d.exactStr)}" placeholder="What was your part?" aria-label="My exact share" autocomplete="off" maxlength="10"></label>
              <p class="hint">For when it wasn't even: say you had the bigger dish, enter exactly what yours cost.</p>`
           : `<div class="parts">
                <div><span class="label">You</span><div class="stepper"><button data-act="parts" data-who="me" data-n="-1" aria-label="Fewer shares for you">−</button><b class="num">${d.partsMe}</b><button data-act="parts" data-who="me" data-n="1" aria-label="More shares for you">+</button></div></div>
@@ -1420,7 +1427,7 @@
         <div class="amount-wrap"><div id="amt">${amountHtml(sheet.d.amountStr)}</div><p class="sub" id="pay-sub">${payHint(v, room)}</p>${sheet.trip ? `<p class="sub">🧳 ${esc(tripOf(sheet.trip).name)}</p>` : ''}</div>
       </div>
       <div class="sh-foot">
-        <div class="keypad">${keys.map((x) => `<button class="${/^[0-9.]$/.test(x) ? '' : 'op'}" data-act="key" data-k="${x}" aria-label="${keyAria[x] || x}">${keyLabel[x] || x}</button>`).join('')}</div>
+        <div class="keypad">${keys.map((x) => keyBtn(x, keyLabel[x], keyAria[x])).join('')}</div>
         <button class="btn full dark" id="next" data-act="pay-save" style="margin-top:10px" ${v > 0 && v <= room.max ? '' : 'disabled'}>Record payment</button>
       </div>`;
   }
@@ -1468,7 +1475,7 @@
         <div class="mid num">${money(saved)} <span class="label">of ${money(goal.target)}</span></div>
         <div class="sub">${goalPace(goal, saved)}</div></div>
       <div class="sec-label">Put money aside</div>
-      <label class="field"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="decimal" min="0" step="any" id="kh-goal-amt" data-gfield="addStr" value="${esc(g.addStr || '')}" placeholder="Amount" aria-label="Amount"></label>
+      <label class="field"><span class="prefix">${CUR.sym.trim()}</span><input type="number" inputmode="${dp() ? 'decimal' : 'numeric'}" min="0" step="${dp() ? 'any' : '1'}" id="kh-goal-amt" data-gfield="addStr" value="${esc(g.addStr || '')}" placeholder="Amount" aria-label="Amount"></label>
       <div class="chips" style="margin-top:8px">${[100, 500, 1000, 5000].map((n) => `<button class="chip" data-act="goal-chip" data-n="${n}">+${money(n)}</button>`).join('')}</div>
       <div class="btn-grid" style="margin-top:12px"><button class="btn" data-act="goal-take">Take out</button><button class="btn accent" data-act="goal-add">Add to goal</button></div>
       ${log.length ? `<h3>History</h3><div class="list">${log.map((l) => `<div class="item"><span class="em">${l.amt > 0 ? '💰' : '↩️'}</span><span class="grow"><span class="t">${l.amt > 0 ? 'Added' : 'Took out'}</span><span class="m">${dayLabel(l.date)}</span></span><span class="amt num ${l.amt < 0 ? 'neg' : 'pos'}">${l.amt > 0 ? '+' : '−'}${money(Math.abs(l.amt))}</span></div>`).join('')}</div>` : `<p class="hint" style="text-align:center;margin-top:16px">Each time you put money aside for this, add it here.</p>`}
@@ -1695,11 +1702,11 @@
       type: 'add',
       d: entry
         ? {
-          id: entry.id, ts: entry.ts, amountStr: String(entry.total), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date,
+          id: entry.id, ts: entry.ts, amountStr: String(rm(entry.total)), catId: entry.catId, split: entry.split, mode: entry.mode, note: entry.note || '', date: entry.date,
           payer: entry.paidAll ? 'me' : entry.iOwe ? 'friend' : 'each', owedBy: entry.owedBy || '', settled: !!entry.settled,
           // a By shares entry without its ratio opens as an exact share, so saving never changes the amount
           custom: entry.custom === 'shares' && !entry.parts ? 'exact' : entry.custom || null,
-          exactStr: entry.custom === 'exact' || (entry.custom === 'shares' && !entry.parts) ? String(entry.share) : '',
+          exactStr: entry.custom === 'exact' || (entry.custom === 'shares' && !entry.parts) ? String(rm(entry.share)) : '',
           partsMe: entry.parts ? entry.parts[0] : 1, partsOthers: entry.parts ? entry.parts[1] : 1, step: 3, tripId: entry.tripId || null, recurringId: entry.recurringId || null,
         }
         : {
@@ -1716,10 +1723,10 @@
     sheet = {
       type: 'add',
       d: {
-        recId: r.id, amountStr: String(r.total), catId: r.catId, split: r.split, mode: r.mode, note: r.note || '', date: r.next,
+        recId: r.id, amountStr: String(rm(r.total)), catId: r.catId, split: r.split, mode: r.mode, note: r.note || '', date: r.next,
         payer: r.paidAll ? 'me' : r.iOwe ? 'friend' : 'each', owedBy: r.owedBy || '',
         custom: r.custom === 'shares' && !r.parts ? 'exact' : r.custom || null,
-        exactStr: r.custom === 'exact' || (r.custom === 'shares' && !r.parts) ? String(r.share) : '',
+        exactStr: r.custom === 'exact' || (r.custom === 'shares' && !r.parts) ? String(rm(r.share)) : '',
         partsMe: r.parts ? r.parts[0] : 1, partsOthers: r.parts ? r.parts[1] : 1, step: 3, tripId: null,
         // the other frequency starts on today's weekday or date, so switching to it lands somewhere sensible
         repFreq: weekly ? 'weekly' : 'monthly', repDay: weekly ? t.getDate() : r.day,
@@ -1775,7 +1782,7 @@
       if ((s.match(/[+-]/g) || []).length >= 12) return;
       s += k;
     }
-    else if (k === '.') { if (term.includes('.')) return; s += term === '' ? '0.' : '.'; }
+    else if (k === '.') { if (!dp() || term.includes('.')) return; s += term === '' ? '0.' : '.'; }
     else {
       if (term.includes('.')) { if (term.split('.')[1].length >= 2) return; }
       else if (term.replace(/^0+/, '').length >= 7) return;
@@ -1956,7 +1963,7 @@
   function goalMove(sign) {
     const g = sheet.g, goal = S.goals.find((x) => x.id === g.id);
     if (!goal) return;
-    const amt = r2(Number(g.addStr) || 0), saved = goalSaved(goal);
+    const amt = rm(Number(g.addStr) || 0), saved = goalSaved(goal);
     if (!(amt > 0) || amt >= 1e8) { toast('Type an amount first'); const i = $('#kh-goal-amt'); if (i) i.focus(); return; }
     if (sign < 0 && amt > saved) { toast(saved > 0 ? `Only ${money(saved)} is in this goal` : 'Nothing to take out yet'); return; }
     const snap = JSON.stringify(S);
@@ -2516,7 +2523,7 @@
         break;
       }
       case 'goal-save': saveGoal(); break;
-      case 'goal-chip': sheet.g.addStr = String(r2((Number(sheet.g.addStr) || 0) + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
+      case 'goal-chip': sheet.g.addStr = String(rm((Number(sheet.g.addStr) || 0) + Number(b.dataset.n))); sheet.keepScroll = true; renderSheet(); break;
       case 'goal-add': goalMove(1); break;
       case 'goal-take': goalMove(-1); break;
       case 'goal-del': {
@@ -2651,7 +2658,7 @@
       return;
     }
     if (t.dataset.set === 'currency') {
-      if (CURRENCIES[t.value]) { S.settings.currency = t.value; const ok = save(); applyTheme(); render(); if (ok) toast(`Showing amounts in ${CURRENCIES[t.value].name}${/(yen|taka)$/.test(CURRENCIES[t.value].name) ? '' : 's'}`); }
+      if (CURRENCIES[t.value]) { S.settings.currency = t.value; const ok = save(); applyTheme(); render(); if (ok) toast(`Showing amounts in ${CURRENCIES[t.value].name}${/(yen|taka|won)$/.test(CURRENCIES[t.value].name) ? '' : 's'}`); }
       return;
     }
     if (t.dataset.set === 'upi') {
@@ -2842,7 +2849,7 @@
     const r = parseSms(sharedText);
     if (r && r.credit) toast(`That message is ${money(r.amount)} coming in, not a spend`);
     else if (r && sheet && sheet.d) {
-      sheet.d.amountStr = String(r.amount);
+      sheet.d.amountStr = String(rm(r.amount));
       if (r.note) sheet.d.note = r.note;
       const g = guessCat(sheet.d.note);
       if (g) { sheet.d.catId = g; sheet.d.catGuess = true; catMode(sheet.d); }
