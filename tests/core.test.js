@@ -1011,3 +1011,15 @@ test('toCsv: a part payment made toward a trip names that trip', () => {
   assert.equal(row[12], 'Goa');
   assert.equal(row[13], 'Payment');
 });
+
+test('reconcile: a new debt the other way after a part payment is netted, not squared off', () => {
+  // Rahul owed ₹1,000 and paid ₹500, then he paid for a dinner where your share is ₹600: you owe him ₹100
+  const S = state([owed('a', 'Rahul', 1000), iOwed('b', 'Rahul', 600)], [{ id: 'p', who: 'Rahul', amt: 500, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, -100);
+  assert.equal(recordPayment(S, 'rahul', 100, '2026-12-31').settled, true);
+  // and when it nets to exactly zero it is even
+  const E = state([owed('a', 'Rahul', 1000), iOwed('b', 'Rahul', 500)], [{ id: 'p', who: 'Rahul', amt: 500, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(E), ['rahul']);
+  assert.deepEqual(E.payments, []);
+});

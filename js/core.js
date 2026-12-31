@@ -414,7 +414,9 @@
     const bs = balances(S.entries, S.payments), out = [];
     new Set(S.payments.map(payKey)).forEach((k) => {
       const b = bs.get(k);
-      if (!b || !b.owed || (b.owed > 0 ? b.paid >= b.owed : b.paid <= b.owed)) { settleUp(S, k); out.push(k); }
+      // an entry running the other way (they paid you part, then a dinner they paid for) is a real new debt, not an overpayment
+      const against = b && b.items.some((e) => (e.paidAll ? 1 : -1) * Math.sign(b.paid) < 0);
+      if (!b || !b.net || (!against && (b.owed > 0 ? b.paid >= b.owed : b.paid <= b.owed))) { settleUp(S, k); out.push(k); }
     });
     return out;
   }
