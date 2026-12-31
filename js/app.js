@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue: amountIn, isExpr, parseSms, shareOf: shareIn, usualMode, CURRENCIES, decimals, roundTo, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue: amountIn, isExpr, parseSms, shareOf: shareIn, usualMode, CURRENCIES, decimals, roundTo, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment, hasPerson, renamePerson, daysLogged, settleEntry } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // yen and won have no paise or cents: amounts, sums and shares round to whole units for them, to paise for the rest
   const dp = () => decimals(CUR);
@@ -1344,12 +1344,12 @@
           const what = x.amt > 0 ? 'Paid you back' : 'You paid back';
           return `<div class="item">
             <span class="em" aria-hidden="true">💸</span>
-            <span class="grow"><span class="t">${what}</span><span class="m">${dayLabel(x.date)} · part payment${x.trip && tripOf(x.trip) ? ` · 🧳 ${esc(tripOf(x.trip).name)}` : ''}</span></span>
+            <span class="grow"><span class="t">${what}</span><span class="m">${dayLabel(x.date)} · ${g.items.length ? 'part payment' : 'entry deleted'}${x.trip && tripOf(x.trip) ? ` · 🧳 ${esc(tripOf(x.trip).name)}` : ''}</span></span>
             <span class="amt num">${x.amt > 0 ? '−' : '+'}${money(Math.abs(x.amt))}</span>
             <button class="settle soft" data-act="pay-del" data-id="${x.id}" aria-label="Remove ${what.toLowerCase()} ${money(Math.abs(x.amt))}, ${dayLabel(x.date)}">Remove</button>
           </div>`;
         }).join('')}</div>
-        ${!g.items.length ? `<p class="hint">Nothing open with ${esc(g.name)}, only part payments. If their entries are under another name now, rename ${esc(g.name)} to that to put them together.</p>` : ''}
+        ${!g.items.length && net ? `<p class="hint">${net < 0 ? `${esc(g.name)} paid you back ${money(-net)} for an entry that's since been deleted, so you owe it to them` : `You paid ${esc(g.name)} back ${money(net)} for an entry that's since been deleted, so they owe it to you`}. Remove it if that's wrong, or if their entries are under another name now, rename ${esc(g.name)} to that.</p>` : ''}
         ${net ? `<button class="paste-btn" data-act="pay" data-k="${esc(k)}">+ ${net > 0 ? `${k.startsWith('?') ? 'They' : esc(g.name)} paid part of it` : `I paid ${k.startsWith('?') ? 'them' : esc(g.name)} part of it`}</button>` : ''}<button class="paste-btn rn" data-act="rename" data-k="${esc(k)}" aria-label="${k.startsWith('?') ? 'Give this friend a name' : `Rename ${esc(g.name)}`}">${k.startsWith('?') ? 'Give a name' : 'Rename'}</button>
       </div>`;
     }
@@ -2115,12 +2115,10 @@
     updateReady = false;
     location.reload();
   }
-  // the entries as they were before a change, so reconcile can tell an entry just settled from one renamed away
-  const beforeEntries = (snap) => { try { return snap && S.payments && S.payments.length ? JSON.parse(snap).entries : null; } catch (e) { return null; } };
   function commit(snap, msg) {
     // an edit, delete or settle that leaves someone's part payments covering all they owe squares them off
     const paidBy = new Map((S.payments || []).map((p) => [payKey(p), p.who]));
-    const even = reconcile(S, beforeEntries(snap)).filter((k) => !k.startsWith('?')).map((k) => displayName(k, paidBy.get(k) || k));
+    const even = reconcile(S).filter((k) => !k.startsWith('?')).map((k) => displayName(k, paidBy.get(k) || k));
     if (even.length && msg) msg += ` · even with ${even.join(', ')} now`;
     const ok = save(); render(); renderSheetKeep();
     if (ok || rawAtRisk === null) toast(ok ? msg : 'Could not save — phone storage may be full', snap);
@@ -2454,18 +2452,26 @@
         S.entries = S.entries.filter((e) => e.id !== d.id);
         closeSheet(); commit(snap, 'Entry deleted'); break;
       }
-      case 'settle': case 'settle-all': {
-        const e = act === 'settle' && S.entries.find((x) => x.id === b.dataset.id);
-        const k = e ? personKey(e) : b.dataset.k;
+      case 'settle': {
+        // that entry only: the other open ones stay, and part payments only it could have been for are used up by it
+        const snap = JSON.stringify(S);
+        const e = S.entries.find((x) => x.id === b.dataset.id);
+        const r = e && settleEntry(S, e.id);
+        if (!r || !r.ok) break;
+        reconcile(S); // what he paid now covering the rest exactly evens them out
+        const x = balances(S.entries, S.payments).get(r.k), left = x ? x.net : 0;
+        const name = r.k.startsWith('?') ? '' : displayName(r.k, '');
+        const what = e.note || catOf(e.catId).name;
+        const used = r.absorbed ? ` (${money(Math.abs(r.absorbed))} of it ${r.absorbed > 0 ? 'already paid back' : 'already paid'})` : '';
+        const rest = left > 0 ? `${name || 'They'} still owe${name ? 's' : ''} you ${money(left)}` : left < 0 ? `you owe ${name || 'them'} ${money(-left)}` : `all square${name ? ` with ${name}` : ''}`;
+        commit(snap, `${what} settled${used} · ${rest}`); break;
+      }
+      case 'settle-all': {
+        const k = b.dataset.k;
         if (!k) break;
         const snap = JSON.stringify(S);
-        const left = () => { const x = balances(S.entries, S.payments).get(k); return x ? x.net : 0; };
-        const before = left();
-        let even = false;
-        if (e) { e.settled = true; even = reconcile(S, beforeEntries(snap)).includes(k); } // part payments that now cover the rest square them off
-        else settleUp(S, k); // the remainder, after any part payments
-        const amt = r2(before - left());
-        commit(snap, (amt ? `Settled ${money(Math.abs(amt))}` : 'Settled up · it evened out') + (even && !k.startsWith('?') ? ` · even with ${displayName(k, k)} now` : '')); break;
+        const amt = settleUp(S, k); // the remainder, after any part payments
+        commit(snap, amt ? `Settled ${money(Math.abs(amt))}` : 'Settled up · it evened out'); break;
       }
       case 'pay': {
         const trip = b.dataset.trip || null;
