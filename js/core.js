@@ -219,15 +219,31 @@
   }
 
   const nextMonthly = (s, day) => { const d = parseYmd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, day)); };
+  // weekdays are stored as Date#getDay() gives them: 0 Sunday … 6 Saturday
+  const wdayOk = (w) => Number.isInteger(w) && w >= 0 && w <= 6;
+  // the first date on or after s that falls on wday
+  const onWeekday = (s, wday) => { const d = parseYmd(s); return ymd(addDays(d, (wday - d.getDay() + 7) % 7)); };
+  // the next date after s that falls on wday, a week later when s is on it already
+  const nextWeekly = (s, wday) => onWeekday(ymd(addDays(parseYmd(s), 1)), wday);
+  // the date a repeat adds after the one on s
+  const repeatAfter = (r, s) => (r.freq === 'weekly' ? nextWeekly(s, wdayOk(r.wday) ? r.wday : parseYmd(s).getDay()) : nextMonthly(s, r.day));
+  // every date a repeat still has to add up to and including td, oldest first (catching up after the app wasn't opened);
+  // max caps it, about two years of weeks or months
+  function repeatsDueBy(r, td, max) {
+    const out = [];
+    if (!max) max = r.freq === 'weekly' ? 110 : 24;
+    for (let x = r.next; x <= td && out.length < max; x = repeatAfter(r, x)) out.push(x);
+    return out;
+  }
   // where an edited repeat adds itself next. r is the repeat before the edit, last the latest date it already added ('' if none), td today.
   // Same frequency: stays in the period it was going to add next (a month's rent already added isn't added again, one not yet added isn't skipped).
   // A new frequency starts from today. Never on or before a date it already added.
   function repeatNext(r, freq, day, wday, last, td) {
     const weekly = freq === 'weekly', same = (r.freq === 'weekly') === weekly;
-    const step = (x) => (weekly ? ymd(addDays(parseYmd(x), 7)) : nextMonthly(x, day));
+    const step = (x) => (weekly ? nextWeekly(x, wday) : nextMonthly(x, day));
     const from = parseYmd(same ? r.next : td);
     let x;
-    if (weekly) x = ymd(addDays(from, (wday - from.getDay() + 7) % 7));
+    if (weekly) x = onWeekday(ymd(from), wday);
     else { x = ymd(new Date(from.getFullYear(), from.getMonth(), day)); if (!same && x < td) x = step(x); }
     for (let i = 0; i < 60 && last && x <= last; i++) x = step(x);
     return x;
@@ -398,7 +414,7 @@
     toCsv, csvCell, csvName, CSV_HEAD,
     personKey, payKey, balances, settleUp, recordPayment, reconcile,
     r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
-    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
+    MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
