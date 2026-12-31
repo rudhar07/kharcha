@@ -121,7 +121,12 @@
     return 'big';
   }
 
-  function wordAt(toks, i, blocked) {
+  // "saath" (with) and "nau" alone are numbers only when nothing else in what was said is: "auto saath" = 60,
+  // but not after ke/ki/ka ("rahul ke saath")
+  var LOOSE = { saath: 1, nau: 1, nao: 1 };
+  var POSTPOSITION = { ke: 1, ki: 1, ka: 1 };
+
+  function wordAt(toks, i, blocked, loose) {
     var t = toks[i];
     var m = /^(\d+(?:\.\d+)?)(k)?$/.exec(t);
     if (m) {
@@ -140,7 +145,9 @@
     }
     var n = numWord(t);
     if (n) {
-      if (AMBIGUOUS[t] && !nextScale) return null;
+      // before rupees it's a price: "do rupay", "saath rupaye"
+      if (AMBIGUOUS[t] && !nextScale && !RUPEES[toks[i + 1]] && toks[i + 1] !== 'rs' &&
+          !(loose && LOOSE[t] && !POSTPOSITION[toks[i - 1]])) return null;
       // nobody says "sixty hundred": "saath sau" is "saat sau" (700) heard with an h
       if (t === 'saath' && SCALE[toks[i + 1]] === 100) return { v: 7, kind: 'ones', hi: true };
       return { v: n.v, kind: kindOf(n.v), hi: n.hi };
@@ -155,12 +162,12 @@
   }
 
   // Longest number phrase starting at i, not crossing blocked tokens. -> { value, end } | null
-  function readNumber(toks, i, blocked) {
+  function readNumber(toks, i, blocked, loose) {
     var total = 0, cur = 0, last = null, lastDigit = false, lastHi = false, lastScale = Infinity, colloq = false, j = i;
     while (j < toks.length && !blocked[j]) {
       var t = toks[j];
       if (t === 'and' && last === 'scale' && j + 1 < toks.length && !blocked[j + 1] && wordAt(toks, j + 1, blocked)) { j++; continue; }
-      var w = wordAt(toks, j, blocked);
+      var w = wordAt(toks, j, blocked, loose);
       var sc = SCALE[t];
       if (w) {
         if (last === null || last === 'scale') {
@@ -381,15 +388,15 @@
   var CURRENCY_AFTER = { rs: 1, bucks: 1, inr: 1, only: 1 };
   Object.keys(RUPEES).forEach(function (w) { CURRENCY_AFTER[w] = 1; });
 
-  function findAmount(toks, blocked) {
+  function findAmount(toks, blocked, loose) {
     var best = null;
     for (var i = 0; i < toks.length; i++) {
       if (blocked[i]) continue;
-      var r = readNumber(toks, i, blocked);
+      var r = readNumber(toks, i, blocked, loose);
       if (!r) continue;
       var value = r.value, end = r.end;
       while (toks[end] === 'plus' && !blocked[end]) {
-        var r2 = readNumber(toks, end + 1, blocked);
+        var r2 = readNumber(toks, end + 1, blocked, loose);
         if (!r2) break;
         value += r2.value;
         end = r2.end;
@@ -452,6 +459,7 @@
       sp = null;
       amt = findAmount(toks, blocked);
     }
+    if (!amt) amt = findAmount(toks, blocked, true);
     if (!amt) return null;
     for (var a = amt.start; a < amt.end; a++) blocked[a] = true;
 

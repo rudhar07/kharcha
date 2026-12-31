@@ -424,3 +424,13 @@ is('दवाई २५० के लिए', { amount: 250, catId: 'health', no
 is('रु. 300 सब्ज़ी', { amount: 300, catId: 'groceries' });
 is('मेट्रो चालीस', { amount: 40, catId: 'metro', note: '' });
 is('बिजली का बिल दो हज़ार', { amount: 2000, catId: 'bills' });
+
+// words that are also ordinary words, when they can only be the price
+is('do rupay ki toffee', { amount: 2, note: 'Toffee' });
+is('auto saath rupay', { amount: 60, catId: 'auto', note: '' });
+is('chai nau rupaye', { amount: 9, catId: 'chai' });
+is('auto saath', { amount: 60, catId: 'auto', note: '' });
+is('metro nau', { amount: 9, catId: 'metro' });
+is('rahul ke saath lunch 400', { amount: 400, note: 'Rahul ke saath lunch' });
+test('"lunch rahul ke saath" with no price has no amount', () => assert.equal(p('lunch rahul ke saath'), null));
+test('"chai do" (give tea) has no amount', () => assert.equal(p('chai do'), null));
