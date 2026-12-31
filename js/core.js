@@ -138,6 +138,8 @@
         return out;
       }), true);
     const recurring = uniq((Array.isArray(d.recurring) ? d.recurring : []).map((r) => fix(r, ['total', 'split', 'share', 'day', 'wday'], ['next']))
+      // a weekly repeat doesn't go by its day of the month, so one without a usable one isn't lost: it takes its next date's
+      .map((r) => { if (r && r.freq === 'weekly' && !(Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) && dateOk(r.next)) r.day = Math.min(28, parseYmd(r.next).getDate()); return r; })
       .filter((r) => r && idOk(r.id) && num(r.total) && r2(r.total) > 0 && r2(r.total) < 1e8 && splitOk(r.split)
         && num(r.share) && r2(r.share) > 0 && r.share <= r.total && Number.isInteger(r.day) && r.day >= 1 && r.day <= 31
         && dateOk(r.next))

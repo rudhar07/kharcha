@@ -56,3 +56,11 @@ test('legacy: a goal\'s reached time that isn\'t a real time is dropped, so it n
   assert.deepEqual(out.goals.map((x) => x.done), [undefined, undefined, 1767225600000]);
   assert.deepEqual(clean(out), out);
 });
+
+test('legacy: a weekly repeat with no usable day of the month is kept, on its weekday; a monthly one still needs its day', () => {
+  const r = { catId: 'c1', total: 300, split: 1, share: 300, freq: 'weekly', wday: 3, next: '2027-01-06' };
+  const out = clean(base({ recurring: [{ ...r, id: 'w1' }, { ...r, id: 'w2', day: 0 }, { ...r, id: 'w3', day: 31 }, { ...r, id: 'm1', freq: undefined }] }));
+  assert.deepEqual(out.recurring.map((x) => [x.id, x.freq, x.wday, x.day, x.next]), [['w1', 'weekly', 3, 6, '2027-01-06'], ['w2', 'weekly', 3, 6, '2027-01-06'], ['w3', 'weekly', 3, 6, '2027-01-06']]);
+  assert.deepEqual(repeatsDueBy(out.recurring[0], '2027-01-20'), ['2027-01-06', '2027-01-13', '2027-01-20']);
+  assert.deepEqual(clean(out), out);
+});
