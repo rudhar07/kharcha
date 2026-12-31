@@ -443,3 +443,33 @@ is('2 crore 50 lakh flat', { amount: 25000000 });
 // rupees and paise said together are one amount: "100 rupees 50 paise" was ₹100 with "50 paise" as the note
 is('100 rupees 50 paise food', { amount: 100.5, catId: 'food', note: '' });
 is('auto 45 rupaye pachaas paise split 2', { amount: 45.5, split: 2, catId: 'auto' });
+
+// "split" with no count: flagged so the app asks how many, instead of guessing
+is('dinner 900 split', { amount: 900, askSplit: true, catId: 'food', note: 'Dinner' });
+is('split 900', { amount: 900, askSplit: true });
+is('dinner split 900', { amount: 900, askSplit: true, catId: 'food', note: 'Dinner' });
+is('900 baant do', { amount: 900, askSplit: true, note: '' });
+is('खाना ६०० बांट दो', { amount: 600, askSplit: true, catId: 'food' });
+is('auto 300 split kar do', { amount: 300, askSplit: true, catId: 'auto', note: '' });
+is('dinner 600 split karo', { amount: 600, askSplit: true, note: 'Dinner' });
+is('pizza 900 split it', { amount: 900, askSplit: true, note: 'Pizza' });
+is('divide 900', { amount: 900, askSplit: true, note: '' });
+is('dinner 900 divide', { amount: 900, askSplit: true, note: 'Dinner' });
+is('split 30 chai', { amount: 30, askSplit: true, catId: 'chai' });
+test('"split 2" alone is still no amount', () => assert.equal(p('split 2'), null));
+test('"split kar do" alone is still no amount', () => assert.equal(p('split kar do'), null));
+// with a count, nothing changes and nothing is asked
+is('auto 197 split 2', { amount: 197, split: 2, askSplit: false });
+is('dinner 900 split 2', { amount: 900, split: 2, askSplit: false, note: 'Dinner' });
+is('teen log 900', { amount: 900, split: 3, askSplit: false });
+is('900 do logon mein', { amount: 900, split: 2, askSplit: false });
+is('dinner for 2 900', { amount: 900, split: 2, askSplit: false, note: 'Dinner' });
+is('900 baant do log', { amount: 900, split: 2, askSplit: false });
+is('dinner 900 baant do teen log', { amount: 900, split: 3, askSplit: false, note: 'Dinner' });
+is('dinner dedh sau split do', { amount: 150, split: 2, askSplit: false });
+is('split 900 by 3', { amount: 900, split: 3, askSplit: false });
+is('divide 900 by 3', { amount: 900, split: 3, askSplit: false });
+is('one ninety seven auto divided by two', { amount: 197, split: 2, askSplit: false, catId: 'auto' });
+is('900 aadha', { amount: 900, split: 2, askSplit: false });
+is('hotel 6000 for 2 nights', { amount: 6000, split: 1, askSplit: false });
+is('chai 20', { amount: 20, split: 1, askSplit: false });
