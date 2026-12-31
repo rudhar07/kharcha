@@ -48,7 +48,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Swipe left to delete, with Undo everywhere; a one-time hint shows how.
 - Confetti when you reach a goal, hit a 7, 30 or 100-day streak, or end a month under budget.
 - Light, dark and five accent colours.
-- CSV export, backup and restore; backups go through the share sheet to Drive or Files, with a reminder every two weeks.
+- CSV export that opens cleanly in Excel or Sheets (₹ and Hindi intact, plain-number amounts, YYYY-MM-DD dates): every entry plus part payments as their own rows, marked Expense or Payment in a Type column after the original columns. Backup and restore; backups go through the share sheet to Drive or Files, with a reminder every two weeks.
 
 ## Install on your phone
 
