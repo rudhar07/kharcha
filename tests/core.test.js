@@ -1205,3 +1205,61 @@ test('daysLogged: a first week started mid-month counts from the first entry, no
   assert.equal(K.daysLogged([], start, 10), 10);
   assert.equal(K.daysLogged([{ date: '2026-12-31' }], start, 31), 1);
 });
+
+/* ---------------- whole-unit currencies (yen, won) ---------------- */
+test('decimals: yen and won have none, every other currency has 2', () => {
+  assert.equal(K.decimals('JPY'), 0);
+  assert.equal(K.decimals('KRW'), 0);
+  assert.equal(K.decimals(K.CURRENCIES.JPY), 0);
+  for (const k of Object.keys(K.CURRENCIES).filter((c) => !['JPY', 'KRW'].includes(c))) assert.equal(K.decimals(k), 2, k);
+  assert.equal(K.decimals(undefined), 2);
+  assert.equal(K.decimals('XYZ'), 2);
+});
+test('roundTo: whole units for dp 0, paise for 2, and never −0', () => {
+  assert.equal(K.roundTo(333.333, 0), 333);
+  assert.equal(K.roundTo(666.5, 0), 667);
+  assert.ok(Object.is(K.roundTo(-0.4, 0), 0));
+  assert.equal(K.roundTo(333.333, 2), 333.33);
+  assert.equal(K.roundTo(333.333), 333.33);
+});
+test('shareOf: ¥1,000 ÷ 3 is ¥333 each, and your share plus what the others owe is still ¥1,000', () => {
+  const share = shareOf({ split: 3 }, 1000, 0);
+  assert.equal(share, 333);
+  assert.equal(r2(1000 - share), 667);
+  assert.equal(share + r2(1000 - share), 1000);
+  for (const [total, n] of [[1000, 7], [999, 4], [12345, 6], [1, 3], [5, 2]]) {
+    const s = shareOf({ split: n }, total, 0);
+    assert.ok(Number.isInteger(s), `${total} ÷ ${n}`);
+    assert.equal(s + r2(total - s), total);
+  }
+  assert.equal(shareOf({ custom: 'shares', partsMe: 2, partsOthers: 1, split: 3 }, 100, 0), 67);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '120.6', split: 3 }, 300, 0), 121);
+  assert.equal(shareOf({ custom: 'exact', exactStr: '1,500', split: 2 }, 3000, 0), 1500);
+  // rupees and the rest are unchanged
+  assert.equal(shareOf({ split: 3 }, 1000), 333.33);
+  assert.equal(shareOf({ split: 3 }, 1000, 2), 333.33);
+});
+test('amountValue: a yen or won sum comes out whole', () => {
+  assert.equal(amountValue('120.4+77', 0), 197);
+  assert.equal(amountValue('1000', 0), 1000);
+  assert.equal(amountValue('120.4+77'), 197.4);
+});
+test('yen and won show with no decimals, grouped the way Japan and Korea write them', () => {
+  const f = (k, n) => K.CURRENCIES[k].sym + new Intl.NumberFormat(K.CURRENCIES[k].loc, { maximumFractionDigits: K.decimals(k) }).format(n);
+  assert.equal(f('JPY', 1234.4), '¥1,234');
+  assert.equal(f('KRW', 1234567), '₩1,234,567');
+});
+test('clean: yen and won are kept as the currency', () => {
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: 'JPY' } }).settings.currency, 'JPY');
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: 'KRW' } }).settings.currency, 'KRW');
+  // switching currency only changes how amounts show: saved amounts keep their paise
+  assert.equal(clean({ ...sample(), settings: { ...sample().settings, currency: 'JPY' } }).entries[0].share, 98.5);
+});
+test('toCsv: yen and won values are whole numbers; rupee ones keep their paise', () => {
+  const S = clean(sample());
+  assert.match(K.toCsv(S), /,98\.5,/);
+  S.settings.currency = 'JPY';
+  const csv = K.toCsv(S);
+  assert.doesNotMatch(csv, /\d\.\d/);
+  assert.match(csv, /,99,/);
+});
