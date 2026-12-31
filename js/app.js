@@ -2318,6 +2318,7 @@
         const snap = JSON.stringify(S);
         S.trips = S.trips.filter((x) => x.id !== t.id);
         S.entries.forEach((e) => { if (e.tripId === t.id) delete e.tripId; });
+        (S.payments || []).forEach((p) => { if (p.trip === t.id) delete p.trip; }); // part payments toward it stay with the person
         commit(snap, `Deleted trip ${t.name} · its entries stay`); break; // keep ui.tripId so Undo lands back on the trip page
       }
       case 'repeat-toggle': d.repeat = !d.repeat; sheet.keepScroll = true; renderSheet(); break;
