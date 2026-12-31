@@ -161,12 +161,13 @@
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
       }), true).slice(0, 20);
-    // part payments from or to a friend: they point at a person by name, or at one unnamed friend's entry
+    // part payments from or to a friend: they point at a person by name, or at one unnamed friend's entry, and maybe a trip
     const payments = uniq((Array.isArray(d.payments) ? d.payments : []).map((p) => fix(p, ['amt', 'ts'], ['date']))
       .filter((p) => p && idOk(p.id) && num(p.amt) && r2(p.amt) !== 0 && Math.abs(r2(p.amt)) < 1e8 && dateOk(p.date) && (str(p.who, 40).trim() || idOk(p.eid)))
       .map((p) => {
         const out = { id: p.id, who: str(p.who, 40).trim(), amt: r2(p.amt), date: p.date, ts: num(p.ts) ? p.ts : 0 };
         if (!out.who) out.eid = p.eid;
+        if (idOk(p.trip) && trips.some((t) => t.id === p.trip)) out.trip = p.trip; // a trip that's gone leaves a plain payment
         return out;
       }), true);
     // entries and repeats whose category is gone (or a file with none left) go to your real Other, not a made-up one
