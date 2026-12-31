@@ -638,6 +638,20 @@ test('repeatNext: weekly day changes stay in the week not yet added', () => {
   assert.equal(repeatNext(maid, 'weekly', 26, 5, '2026-12-26', '2026-12-31'), '2027-01-08'); // Friday of that week
 });
 
+test('repeatNext: a weekly repeat moved onto today\'s weekday is added today, unless it already added one today', () => {
+  const { repeatNext } = K;
+  const maid = { freq: 'weekly', next: '2027-01-02', day: 26 }; // Saturdays, Sat 26 Dec added; today is Thu 31 Dec
+  assert.equal(repeatNext(maid, 'weekly', 26, 4, '2026-12-26', '2026-12-31'), '2026-12-31'); // Thursday: today, not next week
+  assert.equal(repeatNext(maid, 'weekly', 26, 4, '2026-12-31', '2026-12-31'), '2027-01-07'); // one already added today: next week
+  assert.equal(repeatNext(maid, 'weekly', 26, 4, '', '2026-12-31'), '2026-12-31'); // never added any
+  assert.equal(repeatNext(maid, 'weekly', 26, 5, '2026-12-26', '2026-12-31'), '2027-01-08'); // another day keeps its week
+  // left on Thursday (only the amount changed) after today's was deleted: still next week
+  assert.equal(repeatNext({ freq: 'weekly', wday: 4, next: '2027-01-07', day: 7 }, 'weekly', 7, 4, '2026-12-24', '2026-12-31'), '2027-01-07');
+  const monthly = { next: '2027-01-28', day: 28 }; // monthly, the one it added is dated today
+  assert.equal(repeatNext(monthly, 'weekly', 28, 4, '2026-12-31', '2026-12-31'), '2027-01-07'); // monthly to weekly on today: next week
+  assert.equal(repeatNext({ next: '2027-01-28', day: 28 }, 'weekly', 28, 4, '2026-12-28', '2026-12-31'), '2026-12-31'); // not added today: today
+});
+
 test('repeatNext: a new frequency starts from today and never repeats a date already added', () => {
   const { repeatNext } = K;
   const monthly = { next: '2027-01-28', day: 28 }; // added Mon 28 Dec
