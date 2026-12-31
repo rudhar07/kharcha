@@ -97,6 +97,7 @@
   const sumRange = (from, to) => r2(S.entries.reduce((a, e) => (e.date >= from && e.date < to ? a + e.share : a), 0));
   const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
   const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
+  const firstDay = () => S.entries.reduce((m, e) => (e.date < m ? e.date : m), '9999'); // the day you started logging
   const pending = () => S.entries.filter((e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0);
   function monthCatSpend(catId) {
     const t = today0(), ms = ymd(monthStart(t)), me = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 1));
@@ -526,11 +527,11 @@
         const byCat = new Map();
         inRange(ymd(lw), ymd(ws)).forEach((e) => byCat.set(e.catId, (byCat.get(e.catId) || 0) + e.share));
         const [topId, topV] = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
-        const pct = prev ? Math.round(((last - prev) / prev) * 100) : null;
+        const first = firstDay(), pct = prev && first <= ymd(pw) ? Math.round(((last - prev) / prev) * 100) : null;
         weekly = `<button class="card weekly" data-act="jump-lastweek">
           <span class="label">Last week</span>
           <span class="mid num" style="display:block">${moneyR(last)}</span>
-          <span class="sub" style="display:block;margin:0">${pct === null ? (S.entries.some((e) => e.date < ymd(lw)) ? 'Nothing the week before' : S.entries.some((e) => e.date === ymd(lw)) ? 'Your first full week' : 'Your first week') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${moneyR(topV)}</span>
+          <span class="sub" style="display:block;margin:0">${pct === null ? (first > ymd(lw) ? 'Your first week' : first > ymd(pw) ? 'Your first full week' : 'Nothing the week before') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${moneyR(topV)}</span>
         </button>`;
       }
     }
@@ -739,7 +740,8 @@
     }
     const prevTot = sumRange(prev.from, prevTo);
     let cmp = '';
-    if (total || prevTot) {
+    // started logging partway through the period before: it isn't a fair comparison, so none is shown
+    if ((total || prevTot) && firstDay() <= prev.from) {
       if (!prevTot) cmp = S.entries.some((e) => e.date < p.from) ? `<div class="cmp flat">Nothing spent ${cmpText}</div>` : ''; // nothing logged before this at all (like All time): no comparison
       else {
         const pct = Math.round(((total - prevTot) / prevTot) * 100);
@@ -2019,7 +2021,7 @@
     const prevTo = p.current ? ymd(addDays(prev.start, Math.min(p.elapsed, prev.days))) : prev.to;
     const prevTot = sumRange(prev.from, prevTo);
     let compare = null;
-    if (prevTot && total) {
+    if (prevTot && total && firstDay() <= prev.from) {
       const pct = Math.round(((total - prevTot) / prevTot) * 100);
       compare = `${pct > 0 ? '↑' : pct < 0 ? '↓' : '='} ${Math.abs(pct)}% vs ${MONTH[prev.start.getMonth()]}${p.current ? ' (same days)' : ''}`;
     }
