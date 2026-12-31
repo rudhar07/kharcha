@@ -10,6 +10,7 @@
   --accent-ink: color-mix(in srgb, var(--accent) 80%, #000);
   --good: #2F7D52;
   --bad: #C8361C;
+  --bad-fill: #C8361C; /* behind white text, so it stays this deep in dark too */
   --r: 18px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -21,11 +22,13 @@
   :root:not([data-theme="light"]) {
     --bg: #131311; --card: #1D1C19; --ink: #F3F0E9; --muted: #9D988D;
     --line: #2D2B27; --press: #26251F; --accent-soft: color-mix(in srgb, var(--accent) 22%, #131311); --accent-ink: color-mix(in srgb, var(--accent) 82%, #fff); --toast-act: #A8361A; color-scheme: dark;
+    --good: #4CA877; --bad: #E2563A; /* brighter on the dark cards so small green and red text stays readable */
   }
 }
 :root[data-theme="dark"] {
   --bg: #131311; --card: #1D1C19; --ink: #F3F0E9; --muted: #9D988D;
   --line: #2D2B27; --press: #26251F; --accent-soft: color-mix(in srgb, var(--accent) 22%, #131311); --accent-ink: color-mix(in srgb, var(--accent) 82%, #fff); --toast-act: #A8361A; color-scheme: dark;
+  --good: #4CA877; --bad: #E2563A; /* brighter on the dark cards so small green and red text stays readable */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -263,7 +266,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .btn.dark { background: var(--ink); color: var(--bg); }
 .btn.accent { background: var(--accent); color: #fff; }
 .btn.danger { color: var(--bad); }
-.btn.danger.armed { background: var(--bad); color: #fff; }
+.btn.danger.armed { background: var(--bad-fill); color: #fff; }
 .btn:disabled { opacity: .35; }
 .btn.small { height: 40px; font-size: 14px; border-radius: 11px; padding: 0 14px; }
 .x { width: 40px; height: 40px; flex: none; border-radius: 10px; color: var(--muted); font-size: 22px; line-height: 1; }
@@ -544,7 +547,7 @@ button.cat-row:active { background: var(--press); }
 
 /* ---------- swipe hint ---------- */
 .item.swipe-hint { position: relative; animation: swipeHint 1.8s cubic-bezier(.3,.7,.3,1) both; }
-.item.swipe-hint::after { content: "← Swipe to delete · hold to copy"; position: absolute; top: 0; bottom: 0; left: 100%; width: 100vw; display: flex; align-items: center; padding-left: 14px; background: var(--bad); color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.item.swipe-hint::after { content: "← Swipe to delete · hold to copy"; position: absolute; top: 0; bottom: 0; left: 100%; width: 100vw; display: flex; align-items: center; padding-left: 14px; background: var(--bad-fill); color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; }
 @keyframes swipeHint { 0%, 100% { transform: none; } 25%, 70% { transform: translateX(-230px); } }
 
 /* ---------- saving goals ---------- */
