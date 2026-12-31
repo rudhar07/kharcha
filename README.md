@@ -12,7 +12,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Type the full bill → pick a category → pick ÷1 to ÷5 (or more). Your share is saved.
 - Keypad sums: `120+77` gives ₹197.
 - 📋 Paste a bank or UPI SMS and the amount and shop fill themselves in, or share the SMS straight to Kharcha (Android).
-- 🎤 Hold the + button (or tap Say it) and say "auto 197 split 2".
+- 🎤 Hold the + button (or tap Say it) and say "auto 197 split 2", or in Hinglish "auto ke pachees", "dinner dedh sau split kar do", even in Devanagari.
 - Smart category: "Swiggy" picks Food, learned from your own past entries.
 - ⭐ Favourites: a place with its usual amount and split, added in one tap.
 - Add for today, yesterday or any past date.
