@@ -1070,3 +1070,80 @@ test('recordPayment: a friend with payments and nothing open can be paid back, w
   assert.deepEqual(S.payments, []);
   assert.equal(S.entries[0].settled, false); // Riya's untouched
 });
+
+/* ---------------- renaming a friend ---------------- */
+const { renamePerson, hasPerson } = K;
+const rep = (id, who, o = {}) => ({ id, catId: 'c', total: 600, split: 2, share: 300, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: who, day: 1, next: '2027-01-01', ...o });
+
+test('renamePerson: every entry, payment and repeat of theirs, any case or spacing, settled ones too; nobody else', () => {
+  const S = {
+    entries: [owed('a', 'Rahul', 500), owed('b', ' rahul ', 100, { settled: true }), iOwed('c', 'RAHUL', 50), owed('d', 'Riya', 70), owed('e', '', 30)],
+    payments: [{ id: 'p', who: 'rahul', amt: 200, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'Riya', amt: 10, date: '2026-12-02', ts: 1 }],
+    recurring: [rep('r1', 'Rahul '), rep('r2', 'Riya'), rep('r3', '')],
+    favs: [{ id: 'f', name: 'Rahul', catId: 'c', total: 10, split: 1, share: 10, mode: 'upi' }],
+  };
+  const before = balances(S.entries, S.payments).get('rahul').net;
+  assert.deepEqual(renamePerson(S, 'rahul', '  Rahul Sharma '), { ok: true, key: 'rahul sharma', merged: false });
+  assert.deepEqual(S.entries.map((e) => e.owedBy), ['Rahul Sharma', 'Rahul Sharma', 'Rahul Sharma', 'Riya', '']);
+  assert.deepEqual(S.payments.map((p) => p.who), ['Rahul Sharma', 'Riya']);
+  assert.deepEqual(S.recurring.map((r) => r.owedBy), ['Rahul Sharma', 'Riya', '']);
+  assert.equal(S.favs[0].name, 'Rahul'); // a favourite's name is the expense, not a person
+  const b = balances(S.entries, S.payments);
+  assert.equal(b.has('rahul'), false);
+  assert.equal(b.get('rahul sharma').net, before);
+  assert.deepEqual(reconcile(S, S.entries.map((e) => ({ ...e }))), []);
+  assert.equal(S.payments.length, 2);
+});
+
+test('renamePerson: only a change of case or spacing is a respelling, not a merge', () => {
+  const S = { entries: [owed('a', 'rahul', 500), owed('b', 'Rahul ', 100)], payments: [{ id: 'p', who: 'rahul', amt: 200, date: '2026-12-02', ts: 1 }], recurring: [] };
+  assert.deepEqual(renamePerson(S, 'rahul', 'Rahul'), { ok: true, key: 'rahul', merged: false });
+  assert.deepEqual(S.entries.map((e) => e.owedBy), ['Rahul', 'Rahul']);
+  assert.equal(S.payments[0].who, 'Rahul');
+  assert.deepEqual(renamePerson(S, 'rahul', ' Rahul '), { error: 'same' });
+});
+
+test('renamePerson: onto an existing friend merges them, payments and all', () => {
+  const S = { entries: [owed('a', 'Rahul', 500), owed('b', 'Riya', 300), iOwed('c', 'riya', 100, { settled: true })],
+    payments: [{ id: 'p', who: 'Rahul', amt: 200, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'Riya', amt: 100, date: '2026-12-02', ts: 1 }], recurring: [] };
+  assert.equal(hasPerson(S, 'riya'), true);
+  assert.deepEqual(renamePerson(S, 'rahul', 'RIYA '), { ok: true, key: 'riya', merged: true });
+  const b = balances(S.entries, S.payments);
+  assert.deepEqual([...b.keys()], ['riya']);
+  assert.equal(b.get('riya').net, 500); // 800 owed less 300 paid
+  assert.equal(b.get('riya').pays.length, 2);
+  // a friend known only from a payment or a repeat counts as existing too
+  assert.equal(hasPerson({ entries: [], payments: [{ who: 'Kabir ', amt: 5 }], recurring: [] }, 'kabir'), true);
+  assert.equal(hasPerson({ entries: [], payments: [], recurring: [rep('r', 'Mom')] }, 'mom'), true);
+  assert.equal(hasPerson({ entries: [owed('a', '', 5)], payments: [], recurring: [rep('r', '')] }, '?a'), false);
+});
+
+test('renamePerson: the payments-only friend left by an edit merges back into the renamed one and nets off', () => {
+  const S = state([owed('a', 'Rahul', 400, { settled: true }), owed('b', 'Rahul S', 500)], [{ id: 'p', who: 'Rahul', amt: 200, date: '2026-12-02', ts: 1 }]);
+  S.recurring = [];
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, -200);
+  assert.deepEqual(renamePerson(S, 'rahul', 'Rahul S'), { ok: true, key: 'rahul s', merged: true });
+  const b = balances(S.entries, S.payments);
+  assert.equal(b.has('rahul'), false);
+  assert.equal(b.get('rahul s').net, 300);
+  assert.equal(S.entries[0].owedBy, 'Rahul S'); // the settled history moves too
+});
+
+test('renamePerson: an unnamed friend gets a name, their payment with them; nothing for an empty name or nobody', () => {
+  const S = state([owed('u', '', 300), owed('v', '', 80)], [{ id: 'p', who: '', eid: 'u', amt: 100, date: '2026-12-02', ts: 1 }]);
+  S.recurring = [];
+  assert.deepEqual(renamePerson(S, '?u', 'Kabir'), { ok: true, key: 'kabir', merged: false });
+  assert.deepEqual(S.entries.map((e) => e.owedBy), ['Kabir', '']);
+  assert.deepEqual(S.payments, [{ id: 'p', who: 'Kabir', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(renamePerson(S, 'kabir', '   '), { error: 'empty' });
+  assert.deepEqual(renamePerson(S, 'kabir', null), { error: 'empty' });
+  assert.deepEqual(renamePerson(S, 'nobody', 'X'), { error: 'none' });
+  assert.equal(renamePerson(S, 'kabir', 'K'.repeat(60)).key, 'k'.repeat(40));
+});
+
+test('renamePerson: a renamed state survives clean() as it is', () => {
+  const s = everything();
+  renamePerson(s, 'rahul', 'Rahul Sharma');
+  renamePerson(s, 'mom', 'Maa');
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(s))), s);
+});
