@@ -2224,8 +2224,12 @@
     const t = S.settings.theme || 'auto';
     if (t === 'auto') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = t;
+    // Auto: the light and dark tags in index.html follow the phone; a picked Light or Dark sets both to that background
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    $('meta[name="theme-color"]').setAttribute('content', bg);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      if (!m.dataset.auto) m.dataset.auto = /dark/.test(m.media) ? '#131311' : '#F6F4EF';
+      m.setAttribute('content', t === 'auto' ? m.dataset.auto : bg);
+    });
   }
 
   /* ================= navigation ================= */
