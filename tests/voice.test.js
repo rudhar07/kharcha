@@ -383,3 +383,32 @@ test('every Devanagari number from 1 to 99 reads as itself', () => {
 });
 // दो is also "give": a number only before सौ/हज़ार, or as a count of people
 test('"चाय दो" (give tea) has no amount', () => assert.equal(p('चाय दो'), null));
+
+// Hinglish glue words
+is('chai bees rupay', { amount: 20, catId: 'chai', note: '' });
+is('chai bees rupye', { amount: 20, note: '' });
+is('auto 60 rupiye', { amount: 60, note: '' });
+is('auto ka pachees hua', { amount: 25, catId: 'auto', note: '' });
+is('chai pachees ka', { amount: 25, note: '' });
+is('hotel teen hazaar do raat ke liye', { amount: 3000, split: 1, note: 'Hotel do raat' });
+is('rahul ke saath lunch 400', { amount: 400, split: 1, note: 'Rahul ke saath lunch' });
+is('do sau rupay ka petrol', { amount: 200, note: 'Petrol' });
+// splits said in Hinglish
+is('dinner dedh sau split do', { amount: 150, split: 2, catId: 'food', note: 'Dinner' });
+is('dinner dedh sau split kar do', { amount: 150, split: 2, note: 'Dinner' });
+is('dinner 600 split karo', { amount: 600, split: 2, note: 'Dinner' });
+is('dinner 600 split karo teen log mein', { amount: 600, split: 3, note: 'Dinner' });
+is('dinner 600 split kar do teen log', { amount: 600, split: 3, note: 'Dinner' });
+is('split karo dinner 600 teen log', { amount: 600, split: 3, note: 'Dinner' });
+is('dinner 600 teen logon mein split karo', { amount: 600, split: 3, note: 'Dinner' });
+is('dinner 900 teen logon mein baant do', { amount: 900, split: 3, note: 'Dinner' });
+is('auto ke 150 do logon mein', { amount: 150, split: 2, catId: 'auto', note: '' });
+is('do log ka dinner paanch sau', { amount: 500, split: 2, catId: 'food', note: 'Dinner' });
+is('split kar do log mein 400', { amount: 400, split: 2 });
+is('pizza 800 aadha aadha', { amount: 800, split: 2, note: 'Pizza' });
+is('aadha dhai sau auto', { amount: 250, split: 2, catId: 'auto' });
+is('chai split karo for 20', { amount: 20, split: 2 });
+// English "do" is still a word, not 2
+is('do it 500', { amount: 500, split: 1, note: 'Do it' });
+is('and do 500 cab', { amount: 500, split: 1 });
+test('"what do i owe" has no amount', () => assert.equal(p('what do i owe'), null));

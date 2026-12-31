@@ -249,8 +249,14 @@
   }
 
   // ---------- parse ----------
-  var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1 };
-  var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, us: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1 };
+  // rupees as people say it and phones spell it
+  var RUPEES = { rupees: 1, rupee: 1, rupaye: 1, rupay: 1, rupye: 1, rupaya: 1, rupaiya: 1, rupaiye: 1, rupiye: 1, rupiya: 1, rupya: 1, rupe: 1 };
+  var FILLER = { split: 1, by: 1, between: 1, for: 1, people: 1, rs: 1, inr: 1, and: 1, the: 1, a: 1, plus: 1, bucks: 1,
+    karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1 };
+  Object.keys(RUPEES).forEach(function (w) { FILLER[w] = 1; });
+  // Hinglish glue: dropped from either end of the note ("auto ke", "dinner ke liye"), kept in the middle ("Rahul ke saath")
+  var EDGE = { at: 1, with: 1, to: 1, on: 1, in: 1, of: 1, us: 1, from: 1, ke: 1, ka: 1, ki: 1, se: 1, me: 1, mein: 1, mai: 1, mei: 1,
+    liye: 1, liya: 1, hai: 1, tha: 1, hua: 1, hue: 1, wala: 1, wale: 1, waala: 1, waale: 1 };
   var PEOPLE = { people: 1, persons: 1, person: 1, log: 1, logo: 1, logon: 1, friends: 1, ways: 1, way: 1 };
 
   function normalize(text) {
@@ -278,20 +284,26 @@
 
   var UNITS = { hour: 1, hours: 1, hr: 1, hrs: 1, min: 1, mins: 1, minute: 1, minutes: 1, day: 1, days: 1, night: 1, nights: 1, week: 1, weeks: 1, month: 1, months: 1, year: 1, years: 1, kg: 1, kgs: 1, kilo: 1, kilos: 1, litre: 1, litres: 1, liter: 1, liters: 1, tickets: 1, ticket: 1, plates: 1, plate: 1, pieces: 1, piece: 1, items: 1, dozen: 1, ghante: 1, ghanta: 1, din: 1, raat: 1, mahine: 1, mahina: 1 };
   var SPLIT_JOIN = { by: 1, between: 1, in: 1, into: 1, among: 1 };
+  var SPLIT_WORD = { split: 1, splitting: 1, splits: 1, baant: 1, baanto: 1, bant: 1, banto: 1, baantna: 1, baantenge: 1 };
+  // what comes between "split" and the count: "split it 3 ways", "split karo teen log", "split kar do"
+  var SPLIT_GLUE = { it: 1, karo: 1, kar: 1, kardo: 1, karna: 1, karde: 1, karke: 1, kariye: 1, karenge: 1 };
+  var HALF = { half: 1, aadha: 1, adha: 1, aadhe: 1, adhe: 1, aadhaa: 1, aadhi: 1, adhi: 1 };
 
   // Finds the split phrase. Marks its tokens in `blocked`. -> { split, tokens: [idx], tentative }
   function findSplit(toks, blocked) {
+    var pending = null; // "split karo" with no count: two ways, unless "teen log" comes later
     for (var i = 0; i < toks.length; i++) {
-      var t = toks[i], n = null, used = null, tentative = false, soft = false;
-      if (t === 'split' || t === 'splitting' || t === 'splits') {
+      var t = toks[i], n = null, used = null, tentative = false, soft = false, guess = false;
+      if (SPLIT_WORD[t]) {
         var k = i + 1;
-        if (toks[k] === 'it') k++; // "split it 3 ways"
+        // "split it 3 ways", "split karo", "split kar do" ("do" is the count only in "kar do log")
+        while (SPLIT_GLUE[toks[k]] || toks[k] === 'do' && toks[k - 1] === 'kar' && !PEOPLE[toks[k + 1]]) k++;
         // "split 900 by 3": the first number is the amount, the one after "by" the count
         var first = readNumber(toks, k, blocked);
         if (first && SPLIT_JOIN[toks[first.end]] && countAt(toks, first.end + 1, blocked) != null) {
           n = countAt(toks, first.end + 1, blocked);
           used = [i, first.end, first.end + 1];
-          if (k > i + 1) used.push(i + 1);
+          for (var g = i + 1; g < k; g++) used.push(g);
           if (PEOPLE[toks[first.end + 2]]) used.push(first.end + 2);
           used.forEach(function (x) { blocked[x] = true; });
           return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: false };
@@ -304,7 +316,9 @@
           if (PEOPLE[toks[k + 1]]) used.push(k + 1);
         } else {
           n = 2; // "split it" with no number: two ways
-          used = k > i + 1 ? [i, i + 1] : [i];
+          used = [];
+          for (var q = i; q < k; q++) used.push(q);
+          guess = true;
         }
       } else if ((t === 'divided' || t === 'divide') && toks[i + 1] === 'by') {
         n = countAt(toks, i + 2, blocked);
@@ -323,25 +337,32 @@
           if (PEOPLE[toks[i + 2]]) used.push(i + 2);
           else tentative = true; // "chai for 20" is an amount, "dinner for two 900" a split
         }
-      } else if (t === 'half' || t === 'aadha' || t === 'adha' || t === 'aadhe' || t === 'adhe' || t === 'aadhaa') {
+      } else if (HALF[t]) {
         n = 2;
         used = [i];
-        if (toks[i + 1] === 'of') used.push(i + 1);
+        if (toks[i + 1] === 'of' || HALF[toks[i + 1]]) used.push(i + 1); // "half of", "aadha aadha"
       } else if (PEOPLE[t] && t !== 'friends' && i > 0) {
         // "3 ways", "do log", "teen people": a small count right before ("with 4 friends" is 5 people, so not that)
         n = countAt(toks, i - 1, blocked);
         if (n != null && n <= 50) { used = [i - 1, i]; soft = true; }
       }
+      if (used && guess) {
+        if (!pending) pending = { split: 2, n: 2, tokens: used, tentative: false, soft: false };
+        used.forEach(function (x) { blocked[x] = true; });
+        continue;
+      }
+      if (used && pending && tentative) continue; // keep "split" over a maybe-count like "for 20"
       if (used) {
         used.forEach(function (x) { blocked[x] = true; });
         return { split: Math.max(1, Math.min(50, n)), n: n, tokens: used, tentative: tentative, soft: soft };
       }
     }
-    return null;
+    return pending;
   }
 
   var CURRENCY_BEFORE = { rs: 1, inr: 1, rupees: 1, rupee: 1 };
-  var CURRENCY_AFTER = { rs: 1, rupees: 1, rupee: 1, rupaye: 1, rupay: 1, bucks: 1, inr: 1, only: 1 };
+  var CURRENCY_AFTER = { rs: 1, bucks: 1, inr: 1, only: 1 };
+  Object.keys(RUPEES).forEach(function (w) { CURRENCY_AFTER[w] = 1; });
 
   function findAmount(toks, blocked) {
     var best = null;
@@ -432,6 +453,7 @@
     var rest = [];
     for (var i = 0; i < toks.length; i++) {
       if (blocked[i] || FILLER[toks[i]] || toks[i] === 'only' || toks[i] === 'of' && toks[i - 1] === 'half') continue;
+      if (toks[i] === 'do' && (toks[i - 1] === 'kar' || SPLIT_WORD[toks[i - 1]])) continue; // "split kar do", "baant do"
       rest.push(toks[i]);
     }
     while (rest.length && EDGE[rest[0]]) rest.shift();
