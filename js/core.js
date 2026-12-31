@@ -92,6 +92,8 @@
       const t = new Date(y, mo - 1, dd);
       return y >= 1970 && t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === dd ? ymd(t) : x;
     };
+    // a payment or money put aside with no usable date but a timestamp takes that day, like an entry does
+    const dayFromTs = (o) => { if (o && typeof o === 'object' && !dateOk(o.date) && num(o.ts) && o.ts > 0) o.date = ymd(new Date(o.ts)); return o; };
     const fix = (o, nums, dates = []) => {
       if (!o || typeof o !== 'object') return o;
       o = { ...o };
@@ -168,7 +170,7 @@
         const out = {
           id: g.id, emoji: firstGrapheme(str(g.emoji, 16)) || '🎯', name: str(g.name, 30).trim() || 'My goal',
           target: Math.round(g.target), ts: num(g.ts) ? g.ts : 0,
-          log: (Array.isArray(g.log) ? g.log : []).map((l) => fix(l, ['ts', 'amt'], ['date'])).filter((l) => l && num(l.amt) && r2(l.amt) !== 0 && Math.abs(r2(l.amt)) < 1e8 && dateOk(l.date))
+          log: (Array.isArray(g.log) ? g.log : []).map((l) => dayFromTs(fix(l, ['ts', 'amt'], ['date']))).filter((l) => l && num(l.amt) && r2(l.amt) !== 0 && Math.abs(r2(l.amt)) < 1e8 && dateOk(l.date))
             .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
         };
         if (dateOk(g.by)) out.by = g.by;
@@ -184,7 +186,7 @@
         return out;
       }), true).slice(0, 20);
     // part payments from or to a friend: they point at a person by name, or at one unnamed friend's entry, and maybe a trip
-    const pays = (list) => uniq((Array.isArray(list) ? list : []).map((p) => fix(p, ['amt', 'ts'], ['date']))
+    const pays = (list) => uniq((Array.isArray(list) ? list : []).map((p) => dayFromTs(fix(p, ['amt', 'ts'], ['date'])))
       .filter((p) => p && idOk(p.id) && num(p.amt) && r2(p.amt) !== 0 && Math.abs(r2(p.amt)) < 1e8 && dateOk(p.date) && (str(p.who, 40).trim() || idOk(p.eid)))
       .map((p) => {
         const out = { id: p.id, who: str(p.who, 40).trim(), amt: r2(p.amt), date: p.date, ts: num(p.ts) ? p.ts : 0 };

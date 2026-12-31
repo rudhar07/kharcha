@@ -195,3 +195,15 @@ test('legacy: amounts written with thousands grouped, like "1,200" or "1,00,000"
   assert.deepEqual(out.entries.map((e) => [e.id, e.total, e.share]), [['a', 1200, 1200], ['b', 100000.5, 50000.25], ['c', 1000000, 1000000]]);
   assert.deepEqual([out.goals[0].target, out.goals[0].log[0].amt, out.payments[0].amt, out.settings.budget], [80000, -1500, 2500, 15000]);
 });
+
+test('legacy: a part payment or money put aside with no date but a timestamp takes that day, like an entry, instead of being dropped', () => {
+  const ts = new Date(2026, 11, 20, 12).getTime();
+  const out = clean(base({
+    entries: [ent({ id: 'a', paidAll: true, split: 2, owedBy: 'Raj' })],
+    goals: [{ id: 'g', name: 'Bike', target: 5000, log: [{ ts, amt: 500 }, { ts: 1e300, amt: 1 }, { amt: 2 }] }],
+    payments: [{ id: 'p', who: 'Raj', amt: 20, ts }, { id: 'q', who: 'Raj', amt: 5, ts: 0 }],
+  }));
+  assert.deepEqual(out.goals[0].log, [{ ts, date: '2026-12-20', amt: 500 }]);
+  assert.deepEqual(out.payments, [{ id: 'p', who: 'Raj', amt: 20, date: '2026-12-20', ts }]);
+  assert.deepEqual(clean(out), out);
+});
