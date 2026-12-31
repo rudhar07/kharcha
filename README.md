@@ -27,7 +27,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Balances nets everything per person ("Rahul owes you ₹50").
 - Record part payments ("Rahul paid ₹500 of ₹1,300"); paying the rest settles it.
 - One-tap WhatsApp reminder with what they owe and your UPI ID.
-- Trips and events ("Goa trip") with their own totals and balances.
+- Trips and events ("Goa trip") with their own totals and balances, and part payments made toward a trip ("₹400 paid · ₹600 left").
 
 **Seeing**
 - Home: today, this week, this month, a 7-day sparkline and your logging streak.
