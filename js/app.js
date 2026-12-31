@@ -385,7 +385,10 @@
         forget();
         if (!live || voiceSkip) return;
         const msg = {
-          denied: 'Microphone is blocked. Allow it in Settings → Safari → Microphone',
+          // the way to unblock it differs: iPhone and iPad in the Settings app, Android and the rest in the browser
+          denied: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+            ? 'Microphone is blocked. Allow it in Settings → Safari → Microphone'
+            : "Microphone is blocked. Allow it for Kharcha in your browser's site settings",
           dictation: 'Turn on Dictation: Settings → General → Keyboard → Enable Dictation',
           nothing: "Didn't hear anything",
           network: 'Voice needs an internet connection',
