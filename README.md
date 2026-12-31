@@ -43,7 +43,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 - Search by description, category, name, amount or trip.
 
 **Everyday**
-- Repeats every month or on a chosen weekday, and a nudge to turn a bill you pay every month into a repeat. Tap one in Settings to change its amount or day.
+- Repeats every month (any day, including the last day of the month) or on a chosen weekday, and a nudge to turn a bill you pay every month into a repeat. Tap one in Settings to change its amount or day.
 - 12 currencies.
 - Daily reminder added to your calendar, plus an evening nudge.
 - Swipe left to delete, with Undo everywhere; a one-time hint shows how.
