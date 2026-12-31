@@ -48,6 +48,7 @@
     goals: [],
     favs: [],
     payments: [],
+    settledPayments: [],
     settings: { budget: 0, theme: 'auto', lastMode: 'upi' },
   });
   // Rebuild saved or restored data field by field, so a damaged or hand-edited file can't break the app.
@@ -167,7 +168,7 @@
         return out;
       }), true).slice(0, 20);
     // part payments from or to a friend: they point at a person by name, or at one unnamed friend's entry, and maybe a trip
-    const payments = uniq((Array.isArray(d.payments) ? d.payments : []).map((p) => fix(p, ['amt', 'ts'], ['date']))
+    const pays = (list) => uniq((Array.isArray(list) ? list : []).map((p) => fix(p, ['amt', 'ts'], ['date']))
       .filter((p) => p && idOk(p.id) && num(p.amt) && r2(p.amt) !== 0 && Math.abs(r2(p.amt)) < 1e8 && dateOk(p.date) && (str(p.who, 40).trim() || idOk(p.eid)))
       .map((p) => {
         const out = { id: p.id, who: str(p.who, 40).trim(), amt: r2(p.amt), date: p.date, ts: num(p.ts) ? p.ts : 0 };
@@ -175,6 +176,9 @@
         if (idOk(p.trip) && trips.some((t) => t.id === p.trip)) out.trip = p.trip; // a trip that's gone leaves a plain payment
         return out;
       }), true);
+    const payments = pays(d.payments);
+    // part payments a settle-up has already squared off: they no longer count toward any balance, only the CSV keeps them
+    const settledPayments = pays(d.settledPayments).filter((p) => !payments.some((x) => x.id === p.id));
     // entries and repeats whose category is gone (or a file with none left) go to your real Other, not a made-up one
     const has = (id) => categories.some((c) => c.id === id);
     const lost = entries.some((e) => !has(e.catId)) || recurring.some((r) => !has(r.catId));
@@ -189,7 +193,7 @@
     }
     const st = fix(d.settings, ['budget', 'lastBackup', 'lastBackupCount']);
     return {
-      v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)), payments,
+      v: 1, entries, categories, recurring, trips, goals, favs: favs.filter((f) => has(f.catId)), payments, settledPayments,
       settings: {
         budget: num(st.budget) && st.budget > 0 && Math.round(st.budget) < 1e8 ? Math.round(st.budget) : 0,
         theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
@@ -346,11 +350,20 @@
     m.forEach((b) => { b.owed = r2(b.owed); b.paid = r2(b.paid); b.net = r2(b.owed - b.paid); });
     return m;
   }
+  // part payments that leave S.payments once squared off are kept in S.settledPayments, which balances never read, so the
+  // CSV is still a full record of money that changed hands. keep says which stay; the rest move there
+  function retire(S, keep) {
+    if (!S.payments) return;
+    const gone = S.payments.filter((p) => !keep(p));
+    if (!gone.length) return;
+    S.payments = S.payments.filter(keep);
+    S.settledPayments = (S.settledPayments || []).concat(gone);
+  }
   // everything with a person is square: their entries settled, their part payments absorbed; returns what was left
   function settleUp(S, k) {
     const b = balances(S.entries, S.payments).get(k);
     S.entries.forEach((e) => { if (isOpen(e) && personKey(e) === k) e.settled = true; });
-    if (S.payments) S.payments = S.payments.filter((p) => payKey(p) !== k);
+    retire(S, (p) => payKey(p) !== k);
     return b ? b.net : 0;
   }
   // a part payment of amt (typed as a positive amount) in whichever direction the balance runs, at most what is left
@@ -361,10 +374,11 @@
     if (!(amt > 0)) return { error: 'zero' };
     if (amt > Math.abs(b.net)) return { error: 'over', max: Math.abs(b.net) };
     const signed = b.net > 0 ? amt : -amt;
-    if (signed === b.net) { settleUp(S, k); return { ok: true, amt: signed, left: 0, settled: true }; }
     const e = b.items[0], named = e ? (e.owedBy || '').trim() : b.pays[0].who;
     const p = { id: uid(), who: named, amt: signed, date, ts: ts || Date.now() };
     if (!named) p.eid = e.id;
+    // the payment that clears it all is kept as squared off with the rest
+    if (signed === b.net) { settleUp(S, k); S.settledPayments = (S.settledPayments || []).concat(p); return { ok: true, amt: signed, left: 0, settled: true }; }
     S.payments = (S.payments || []).concat(p);
     return { ok: true, amt: signed, left: r2(b.net - signed), settled: false, id: p.id };
   }
@@ -384,7 +398,7 @@
   function settleTrip(S, trip, k) {
     const t = tripBalances(S.entries, S.payments, trip).get(k);
     S.entries.forEach((e) => { if (e.tripId === trip && isOpen(e) && personKey(e) === k) e.settled = true; });
-    if (S.payments) S.payments = S.payments.filter((p) => !(p.trip === trip && payKey(p) === k));
+    retire(S, (p) => !(p.trip === trip && payKey(p) === k));
     return t ? t.net : 0;
   }
   // a part payment toward one trip, like recordPayment: paying all that's left with the person settles everything with
@@ -396,12 +410,13 @@
     if (!(amt > 0)) return { error: 'zero' };
     if (amt > room.max) return { error: 'over', max: room.max };
     const signed = room.net > 0 ? amt : -amt;
-    if (signed === balances(S.entries, S.payments).get(k).net) { settleUp(S, k); return { ok: true, amt: signed, left: 0, settled: true, all: true }; }
-    if (signed === room.net) { settleTrip(S, trip, k); return { ok: true, amt: signed, left: 0, settled: true }; }
     const e = tripBalances(S.entries, S.payments, trip).get(k).items[0], named = (e.owedBy || '').trim();
     const p = { id: uid(), who: named, amt: signed, date, ts: ts || Date.now() };
     if (!named) p.eid = e.id;
     p.trip = trip;
+    const keep = () => { S.settledPayments = (S.settledPayments || []).concat(p); };
+    if (signed === balances(S.entries, S.payments).get(k).net) { settleUp(S, k); keep(); return { ok: true, amt: signed, left: 0, settled: true, all: true }; }
+    if (signed === room.net) { settleTrip(S, trip, k); keep(); return { ok: true, amt: signed, left: 0, settled: true }; }
     S.payments = (S.payments || []).concat(p);
     return { ok: true, amt: signed, left: r2(room.net - signed), settled: false, id: p.id };
   }
@@ -443,7 +458,7 @@
     new Set(S.payments.map(payKey)).forEach((k) => {
       const b = bs.get(k);
       if (b && !b.items.length && !justSettled(k)) {
-        if (!b.net) S.payments = S.payments.filter((p) => payKey(p) !== k); // even anyway: nothing left to show
+        if (!b.net) retire(S, (p) => payKey(p) !== k); // even anyway: nothing left to show
         return;
       }
       // an entry running the other way (they paid you part, then a dinner they paid for) is a real new debt, not an overpayment
@@ -473,10 +488,11 @@
     const merged = nk !== k && hasPerson(S, nk);
     es.concat(rs).forEach((x) => { x.owedBy = n; });
     ps.forEach((p) => { p.who = n; delete p.eid; });
+    (S.settledPayments || []).forEach((p) => { if (payKey(p) === k) { p.who = n; delete p.eid; } }); // so the CSV has one name for them
     return { ok: true, key: nk, merged };
   }
 
-  // ----- CSV export: entries and part payments, oldest first, ready for Excel or Sheets
+  // ----- CSV export: entries and part payments (squared off ones too), oldest first, ready for Excel or Sheets
   // the first 13 columns are the ones older exports had, so old spreadsheets still line up; new ones go at the end
   const CSV_HEAD = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person',
     'Owed to you', 'You owe', 'Settled', 'Trip', 'Type', 'Paid to you', 'You paid'];
@@ -506,7 +522,7 @@
         trip ? trip.name : '', 'Expense', '', '',
       ] });
     });
-    (S.payments || []).forEach((p) => {
+    (S.payments || []).concat(S.settledPayments || []).forEach((p) => {
       if (!inside(dateOf(p)) || !p.amt) return;
       const who = (p.who || '').trim();
       const toMe = p.amt > 0, amt = Math.abs(p.amt);
