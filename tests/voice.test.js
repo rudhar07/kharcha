@@ -435,3 +435,7 @@ is('rahul ke saath lunch 400', { amount: 400, note: 'Rahul ke saath lunch' });
 test('"lunch rahul ke saath" with no price has no amount', () => assert.equal(p('lunch rahul ke saath'), null));
 test('"chai do" (give tea) has no amount', () => assert.equal(p('chai do'), null));
 test('"chhai" is chai misheard, not six', () => assert.equal(p('chhai'), null));
+
+// crore is a scale like lakh, not a note: "1 crore" was logged as ₹1
+is('flat 1.5 crore', { amount: 15000000, note: 'Flat' });
+is('2 crore 50 lakh flat', { amount: 25000000 });

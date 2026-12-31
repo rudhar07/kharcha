@@ -112,7 +112,8 @@
     'सवा': 1.25, 'पौने': 0.75 };
   var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, hazzar: 1000, k: 1000,
     lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000,
-    'सौ': 100, 'हजार': 1000, 'लाख': 100000 };
+    crore: 10000000, crores: 10000000, karod: 10000000, karor: 10000000,
+    'सौ': 100, 'हजार': 1000, 'लाख': 100000, 'करोड': 10000000 };
   function kindOf(v) {
     if (v < 10) return 'ones';
     if (v < 20) return 'teen';
