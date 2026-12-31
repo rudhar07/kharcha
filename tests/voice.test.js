@@ -439,3 +439,7 @@ test('"chhai" is chai misheard, not six', () => assert.equal(p('chhai'), null));
 // crore is a scale like lakh, not a note: "1 crore" was logged as ₹1
 is('flat 1.5 crore', { amount: 15000000, note: 'Flat' });
 is('2 crore 50 lakh flat', { amount: 25000000 });
+
+// rupees and paise said together are one amount: "100 rupees 50 paise" was ₹100 with "50 paise" as the note
+is('100 rupees 50 paise food', { amount: 100.5, catId: 'food', note: '' });
+is('auto 45 rupaye pachaas paise split 2', { amount: 45.5, split: 2, catId: 'auto' });

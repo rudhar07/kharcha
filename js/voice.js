@@ -402,10 +402,16 @@
         value += r2.value;
         end = r2.end;
       }
-      var cand = {
-        value: value, start: i, end: end,
-        currency: !!(CURRENCY_BEFORE[toks[i - 1]] || CURRENCY_AFTER[toks[end]]),
-      };
+      var currency = !!(CURRENCY_BEFORE[toks[i - 1]] || CURRENCY_AFTER[toks[end]]);
+      // "100 rupees 50 paise": the paise are part of the amount, not a note
+      if (/^(rs|rupees?|rupaye|rupay)$/.test(toks[end] || '') && !blocked[end]) {
+        var ps = readNumber(toks, end + 1, blocked);
+        if (ps && ps.value < 100 && /^pais[ae]$/.test(toks[ps.end] || '') && !blocked[ps.end]) {
+          value += ps.value / 100;
+          end = ps.end + 1;
+        }
+      }
+      var cand = { value: value, start: i, end: end, currency: currency };
       if (value > 0 && (!best || (cand.currency && !best.currency) ||
           (cand.currency === best.currency && cand.value > best.value))) best = cand;
       i = end - 1;
