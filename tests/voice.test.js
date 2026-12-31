@@ -303,3 +303,21 @@ test('every Hindi number from 51 to 99 reads as itself', () => {
     'ikyanve', 'banve', 'tiranve', 'chauranve', 'pachanve', 'chhiyanve', 'sattanve', 'atthanve', 'ninyanve'];
   said.forEach((w, k) => { if (w) assert.equal(p('auto ' + w).amount, 51 + k, w); });
 });
+
+// sau, hazaar, lakh and how they join up
+is('do sau pachaas auto', { amount: 250, catId: 'auto' });
+is('teen sau pachees dinner', { amount: 325, catId: 'food' });
+is('ek sau assi chai', { amount: 180 });
+is('ek hazaar do sau shopping', { amount: 1200, catId: 'shopping' });
+is('das hazaar rent', { amount: 10000, catId: 'bills' });
+is('paanch hajaar groceries', { amount: 5000 });
+is('do hazaar paanch sau', { amount: 2500 });
+is('pachees hazaar', { amount: 25000 });
+is('ek lakh', { amount: 100000 });
+is('do lakh pachaas hazaar', { amount: 250000 });
+is('dedh laakh', { amount: 150000 });
+is('nau sau', { amount: 900 });
+is('saat sau', { amount: 700 });
+is('saath sau', { amount: 700 }); // "saat sau" heard with an h; nobody says sixty hundred
+is('saath hazaar', { amount: 60000 });
+is('sau rupay', { amount: 100 });

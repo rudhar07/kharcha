@@ -70,7 +70,8 @@
   });
   // Words that are also ordinary words ("do", "saath" = with): numbers only before sau/hundred/thousand.
   var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, sava: 1, dedh: 1, dhai: 1, dhaai: 1, a: 1 };
-  var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, k: 1000, lakh: 100000, lakhs: 100000, lac: 100000 };
+  var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, hazzar: 1000, k: 1000,
+    lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000 };
   function kindOf(v) {
     if (v < 10) return 'ones';
     if (v < 20) return 'teen';
@@ -91,6 +92,8 @@
     var n = numWord(t);
     if (n) {
       if (AMBIGUOUS[t] && !nextScale) return null;
+      // nobody says "sixty hundred": "saath sau" is "saat sau" (700) heard with an h
+      if (t === 'saath' && SCALE[toks[i + 1]] === 100) return { v: 7, kind: 'ones', hi: true };
       return { v: n.v, kind: kindOf(n.v), hi: n.hi };
     }
     return null;
