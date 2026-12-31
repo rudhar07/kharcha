@@ -33,6 +33,12 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* An installed iPhone app colours its status bar from a fixed, full-width, opaque box at the very top (otherwise it blurs whatever scrolls under it).
+   This one declares the page colour but paints nothing, so the bar matches the background in light and dark */
+#status-fill {
+  position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483647; pointer-events: none;
+  background-color: var(--bg); -webkit-background-clip: text; background-clip: text;
+}
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
