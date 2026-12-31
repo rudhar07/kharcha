@@ -321,3 +321,25 @@ is('saat sau', { amount: 700 });
 is('saath sau', { amount: 700 }); // "saat sau" heard with an h; nobody says sixty hundred
 is('saath hazaar', { amount: 60000 });
 is('sau rupay', { amount: 100 });
+
+// dedh, dhai, saade, sava, paune
+is('dinner dedh sau', { amount: 150, catId: 'food' });
+is('dhai sau auto', { amount: 250, catId: 'auto' });
+is('saade teen sau dinner', { amount: 350, catId: 'food' });
+is('sadhe teen sau', { amount: 350 });
+is('saade paanch hazaar rent', { amount: 5500 });
+is('saade das hazaar', { amount: 10500 });
+is('sava sau chai', { amount: 125, catId: 'chai' });
+is('sava do sau', { amount: 225 });
+is('sawa teen hazaar', { amount: 3250 });
+is('paune do sau', { amount: 175 });
+is('paune sau auto', { amount: 75 });
+is('paune teen hazaar', { amount: 2750 });
+is('dedh hazaar shopping', { amount: 1500, catId: 'shopping' });
+is('dhai hazaar', { amount: 2500 });
+is('dedh lakh', { amount: 150000 });
+is('do hazaar dhai sau', { amount: 2250 });
+is('ek hazaar saade teen sau', { amount: 1350 });
+// a fraction word with no hundred or thousand after it is not a number
+is('saade teen 400', { amount: 400 });
+is('sava 300', { amount: 300 });

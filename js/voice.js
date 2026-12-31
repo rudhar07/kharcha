@@ -62,14 +62,19 @@
     [94, 'chauranve chauraanve chouranve'], [95, 'pachanve pachaanve pachanbe pachaanbe'],
     [96, 'chhiyanve chhiyaanve chiyanve'], [97, 'sattanve sattaanve sattanbe'],
     [98, 'atthanve atthaanve athanve athaanve'], [99, 'ninyanve ninyaanve ninyanbe ninnyanve neenyanve'],
-    [1.5, 'dedh'], [2.5, 'dhai dhaai'], [1.25, 'sava'],
+    [1.5, 'dedh dedhh dhedh dedth'], [2.5, 'dhai dhaai dhaayi'],
   ];
   var HINDI = {};
   HINDI_LIST.forEach(function (row) {
     row[1].split(' ').forEach(function (w) { HINDI[w] = row[0]; });
   });
   // Words that are also ordinary words ("do", "saath" = with): numbers only before sau/hundred/thousand.
-  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, sava: 1, dedh: 1, dhai: 1, dhaai: 1, a: 1 };
+  var AMBIGUOUS = { do: 1, saath: 1, nau: 1, nao: 1, che: 1, chah: 1, dedh: 1, dedhh: 1, dhedh: 1, dedth: 1, dhai: 1, dhaai: 1, dhaayi: 1, a: 1 };
+  // "saade teen sau" = 350, "sava do sau" = 225, "paune do sau" = 175: a quarter or half on the number after,
+  // only when a sau/hazaar/lakh follows. Alone before one, "sava sau" = 125 and "paune sau" = 75.
+  var FRACTION = { saade: 0.5, sade: 0.5, saadhe: 0.5, sadhe: 0.5, saadey: 0.5, saare: 0.5,
+    sava: 0.25, savaa: 0.25, sawa: 0.25, swa: 0.25, paune: -0.25, pone: -0.25, paone: -0.25, poune: -0.25 };
+  var FRACTION_ALONE = { sava: 1.25, savaa: 1.25, sawa: 1.25, swa: 1.25, paune: 0.75, pone: 0.75, paone: 0.75, poune: 0.75 };
   var SCALE = { hundred: 100, sau: 100, thousand: 1000, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, hazzar: 1000, k: 1000,
     lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, laakh: 100000 };
   function kindOf(v) {
@@ -80,7 +85,7 @@
     return 'big';
   }
 
-  function wordAt(toks, i) {
+  function wordAt(toks, i, blocked) {
     var t = toks[i];
     var m = /^(\d+(?:\.\d+)?)(k)?$/.exec(t);
     if (m) {
@@ -89,6 +94,14 @@
     }
     var nextScale = toks[i + 1] != null && SCALE[toks[i + 1]] != null;
     if (t === 'a' && nextScale) return { v: 1, kind: 'ones' };
+    if (FRACTION[t] != null) {
+      var nx = toks[i + 1] != null && !(blocked && blocked[i + 1]) && SCALE[toks[i + 1]] == null ? wordAt(toks, i + 1, blocked) : null;
+      if (nx && !nx.span && Number.isInteger(nx.v) && nx.v > 0 && SCALE[toks[i + 2]] != null && !(blocked && blocked[i + 2])) {
+        return { v: nx.v + FRACTION[t], kind: 'ones', hi: true, span: 2 };
+      }
+      if (FRACTION_ALONE[t] != null && nextScale) return { v: FRACTION_ALONE[t], kind: 'ones', hi: true };
+      return null;
+    }
     var n = numWord(t);
     if (n) {
       if (AMBIGUOUS[t] && !nextScale) return null;
@@ -110,8 +123,8 @@
     var total = 0, cur = 0, last = null, lastDigit = false, lastHi = false, lastScale = Infinity, colloq = false, j = i;
     while (j < toks.length && !blocked[j]) {
       var t = toks[j];
-      if (t === 'and' && last === 'scale' && j + 1 < toks.length && !blocked[j + 1] && wordAt(toks, j + 1)) { j++; continue; }
-      var w = wordAt(toks, j);
+      if (t === 'and' && last === 'scale' && j + 1 < toks.length && !blocked[j + 1] && wordAt(toks, j + 1, blocked)) { j++; continue; }
+      var w = wordAt(toks, j, blocked);
       var sc = SCALE[t];
       if (w) {
         if (last === null || last === 'scale') {
@@ -134,6 +147,7 @@
         }
         lastDigit = !!w.digit;
         lastHi = !!w.hi;
+        if (w.span) j += w.span - 1;
       } else if (sc != null && (t !== 'k' || last !== null)) {
         if (sc === 100) {
           if (last === 'scale' && lastScale <= 100) break;
