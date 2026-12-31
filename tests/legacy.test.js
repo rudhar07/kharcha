@@ -49,3 +49,10 @@ test('legacy: a last-backup time too big to be a date is dropped, so Settings ne
   const b = new Date(clean(base({ settings: { lastBackup: 9e15 } })).settings.lastBackup || 1);
   assert.ok(!isNaN(b.getFullYear()));
 });
+
+test('legacy: a goal\'s reached time that isn\'t a real time is dropped, so it never shows "Reached on NaN undefined"', () => {
+  const g = (done) => ({ id: 'g', name: 'Bike', target: 100, done, log: [{ date: '2026-12-01', amt: 100 }] });
+  const out = clean(base({ goals: [g(1e300), { ...g(-5), id: 'h' }, { ...g(1767225600000), id: 'i' }] }));
+  assert.deepEqual(out.goals.map((x) => x.done), [undefined, undefined, 1767225600000]);
+  assert.deepEqual(clean(out), out);
+});

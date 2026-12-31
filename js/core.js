@@ -164,7 +164,7 @@
             .map((l) => ({ ts: num(l.ts) ? l.ts : 0, date: l.date, amt: r2(l.amt) })),
         };
         if (dateOk(g.by)) out.by = g.by;
-        if (num(g.done)) out.done = g.done;
+        if (num(g.done) && g.done > 0 && g.done <= 8.64e15) out.done = g.done; // when it was reached: a time a Date can hold
         return out;
       }), true).slice(0, 30);
     const favs = uniq((Array.isArray(d.favs) ? d.favs : []).map((f) => fix(f, ['total', 'split', 'share']))
