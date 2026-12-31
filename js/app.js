@@ -851,6 +851,9 @@
         listHtml += `<div class="day-head"><h2>${dayLabel(date)}</h2><span class="num">${money(r2(es.reduce((a, e) => a + e.share, 0)))}</span></div><div class="list">${es.map(itemRow).join('')}</div>`;
       }
       if (shown < n) listHtml += `<p class="hint" style="text-align:center">Showing the latest ${shown}. Pick fewer days to see the rest.</p>`;
+    } else if (mode === 'range' && paysIn(p.from, p.to).length) {
+      const np = paysIn(p.from, p.to).length; // no entries, but part payments with friends still export
+      listHtml = `<div class="h3-row"><h3>${np === 1 ? '1 part payment' : `${np} part payments`}</h3><button class="link" data-act="range-csv">Export CSV</button></div>`;
     } else if (mode === 'day') listHtml = `<button class="btn full small" data-act="add" data-date="${p.from}" style="margin-top:12px">+ Add for ${p.label === 'Today' ? 'today' : p.label === 'Yesterday' ? 'yesterday' : p.label}</button>`;
     if (mode === 'day' && n) listHtml += `<h3>Entries</h3><div class="list">${sorted(entries).map(itemRow).join('')}</div>`;
     else if (n > 1 && mode !== 'range') listHtml = `<h3>Biggest spends</h3><div class="list">${entries.slice().sort((a, b) => b.share - a.share).slice(0, 5).map(itemRow).join('')}</div>`;
