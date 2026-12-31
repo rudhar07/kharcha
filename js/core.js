@@ -20,15 +20,20 @@
   };
   const MODES = { upi: 'UPI', cash: 'Cash', card: 'Card' };
   // symbol and number format for each currency Kharcha can show; scale is roughly what ₹1 of everyday spending
-  // is in that currency, so amount thresholds (a ₹200 move, a ₹1,000 month) mean about the same everywhere
+  // is in that currency, so amount thresholds (a ₹200 move, a ₹1,000 month) mean about the same everywhere;
+  // dp: 0 is a currency with no paise or cents (¥1,234, never ¥1,234.50), every other one has 2
   const CURRENCIES = {
     INR: { sym: '₹', loc: 'en-IN', name: 'Indian rupee', scale: 1 }, USD: { sym: '$', loc: 'en-US', name: 'US dollar', scale: 0.05 },
     EUR: { sym: '€', loc: 'en-IE', name: 'Euro', scale: 0.05 }, GBP: { sym: '£', loc: 'en-GB', name: 'British pound', scale: 0.04 },
     AED: { sym: 'AED ', loc: 'en-AE', name: 'UAE dirham', scale: 0.2 }, SGD: { sym: 'S$', loc: 'en-SG', name: 'Singapore dollar', scale: 0.07 },
     CAD: { sym: 'C$', loc: 'en-CA', name: 'Canadian dollar', scale: 0.07 }, AUD: { sym: 'A$', loc: 'en-AU', name: 'Australian dollar', scale: 0.08 },
     NPR: { sym: 'Rs ', loc: 'en-IN', name: 'Nepalese rupee', scale: 1.6 }, LKR: { sym: 'Rs ', loc: 'en-LK', name: 'Sri Lankan rupee', scale: 3.5 },
-    BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka', scale: 1.4 }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen', scale: 2 },
+    BDT: { sym: '৳', loc: 'en-IN', name: 'Bangladeshi taka', scale: 1.4 }, JPY: { sym: '¥', loc: 'ja-JP', name: 'Japanese yen', scale: 2, dp: 0 },
+    KRW: { sym: '₩', loc: 'ko-KR', name: 'South Korean won', scale: 16, dp: 0 },
   };
+  // how many decimals a currency (its code or its CURRENCIES row) has, and an amount rounded to them
+  const decimals = (c) => (((typeof c === 'string' ? CURRENCIES[c] : c) || {}).dp === 0 ? 0 : 2);
+  const roundTo = (n, dp) => (dp === 0 ? Math.round(n) + 0 : r2(n)); // + 0 so −0.4 is 0, not −0
 
   const DEFAULT_CATS = [
     ['🛺', 'Auto'], ['🚕', 'Cab'], ['🚇', 'Metro'], ['🍔', 'Food'], ['☕', 'Chai'], ['🛒', 'Groceries'],
@@ -254,13 +259,13 @@
     return x;
   }
 
-  // the keypad string may be a sum like "120+77-10"
-  const amountValue = (s) => {
+  // the keypad string may be a sum like "120+77-10"; dp 0 rounds it to whole yen or won
+  const amountValue = (s, dp) => {
     let tot = 0, sign = 1;
     for (const tok of String(s || '').split(/([+-])/)) {
       if (tok === '+') sign = 1; else if (tok === '-') sign = -1; else if (tok) tot += sign * (parseFloat(tok) || 0);
     }
-    return r2(tot);
+    return roundTo(tot, dp);
   };
   const isExpr = (s) => /[+-]/.test(String(s || ''));
 
@@ -292,16 +297,17 @@
     return out;
   }
 
-  // ----- split maths shared by the sheet and saving
-  function shareOf(d, total) {
+  // ----- split maths shared by the sheet and saving; dp 0 rounds your share to whole yen or won, so with a whole total
+  // your share and what the others owe (total − share) still add up to the bill exactly (¥1,000 ÷ 3 is ¥333 and ¥667)
+  function shareOf(d, total, dp) {
     if (d.custom === 'exact') {
       // "12,50" from a comma-decimal keypad is 12.50; "1,500" or "1,00,000" are thousands
       let s = String(d.exactStr || '').trim();
       s = /^\d*,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
-      return r2(Math.max(0, parseFloat(s) || 0));
+      return roundTo(Math.max(0, parseFloat(s) || 0), dp);
     }
-    if (d.custom === 'shares') return r2((total * d.partsMe) / (d.partsMe + d.partsOthers));
-    return r2(total / d.split);
+    if (d.custom === 'shares') return roundTo((total * d.partsMe) / (d.partsMe + d.partsOthers), dp);
+    return roundTo(total / d.split, dp);
   }
 
   // the way you usually pay for a category: the most common in your last 5 entries in it you made yourself
@@ -472,9 +478,10 @@
   // the first 13 columns are the ones older exports had, so old spreadsheets still line up; new ones go at the end
   const CSV_HEAD = ['Date', 'Category', 'Description', 'Full bill', 'Split', 'Your share', 'Paid with', 'Who paid', 'Person',
     'Owed to you', 'You owe', 'Settled', 'Trip', 'Type', 'Paid to you', 'You paid'];
-  // numbers stay plain numbers; text is quoted when it must be, and text a spreadsheet would run as a formula gets an apostrophe
-  function csvCell(v) {
-    if (typeof v === 'number') return Number.isFinite(v) ? String(r2(v)) : '';
+  // numbers stay plain numbers (whole ones for yen or won, dp 0); text is quoted when it must be, and text a
+  // spreadsheet would run as a formula gets an apostrophe
+  function csvCell(v, dp) {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(roundTo(v, dp)) : '';
     let s = String(v ?? '');
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -483,7 +490,7 @@
   function toCsv(S, range) {
     const from = (range && range.from) || '', to = (range && range.to) || '';
     const inside = (d) => (!from || d >= from) && (!to || d < to);
-    const cats = S.categories || [], trips = S.trips || [];
+    const cats = S.categories || [], trips = S.trips || [], dp = decimals(S.settings && S.settings.currency);
     const catName = (id) => (cats.find((c) => c.id === id) || { name: 'Other' }).name;
     const dateOf = (x) => x.date || (x.ts ? ymd(new Date(x.ts)) : '');
     const rows = [];
@@ -508,7 +515,7 @@
       ] });
     });
     rows.sort((a, b) => (a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1));
-    return '\ufeff' + [CSV_HEAD, ...rows.map((r) => r.cells)].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    return '\ufeff' + [CSV_HEAD, ...rows.map((r) => r.cells)].map((r) => r.map((v) => csvCell(v, dp)).join(',')).join('\r\n') + '\r\n';
   }
   // kharcha-2026-12-31.csv for one day, kharcha-2026-12-26-to-2026-12-30.csv for a range (both days included)
   const csvName = (from, last) => `kharcha-${from}${last && last !== from ? `-to-${last}` : ''}.csv`;
@@ -516,7 +523,7 @@
   const api = {
     toCsv, csvCell, csvName, CSV_HEAD,
     personKey, payKey, balances, settleUp, recordPayment, reconcile, hasPerson, renamePerson, tripBalances, tripRoom, settleTrip, recordTripPayment,
-    r2, uid, CURRENCIES, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
+    r2, uid, CURRENCIES, decimals, roundTo, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme,
     MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, nextWeekly, onWeekday, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, repeatNext, daysLogged,
   };
   if (typeof window !== 'undefined') window.KharchaCore = api;
