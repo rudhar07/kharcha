@@ -44,7 +44,7 @@ A phone-first expense tracker that runs as an installable web app (PWA). No acco
 
 **Everyday**
 - Repeats every month (any day, including the last day of the month) or on a chosen weekday, and a nudge to turn a bill you pay every month into a repeat. Tap one in Settings to change its amount or day.
-- 12 currencies.
+- 13 currencies, with yen and won kept to whole units.
 - Daily reminder added to your calendar, plus an evening nudge.
 - Swipe left to delete, with Undo everywhere; a one-time hint shows how.
 - Confetti when you reach a goal, hit a 7, 30 or 100-day streak, or end a month under budget.
