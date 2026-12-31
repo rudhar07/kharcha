@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const K = require(path.join(__dirname, '..', 'js', 'core.js'));
-const { clean, repeatsDueBy } = K;
+const { clean, repeatsDueBy, r2 } = K;
 
 const cats = () => [{ id: 'c1', emoji: '🍔', name: 'Food', lastSplit: 1 }, { id: 'c2', emoji: '📦', name: 'Other', lastSplit: 1 }];
 const base = (over = {}) => ({ v: 1, entries: [], categories: cats(), settings: {}, ...over });
@@ -24,4 +24,21 @@ test('legacy: a date that is not on the calendar is never kept as is; with a tim
   assert.deepEqual(out.recurring.map((r) => r.id), ['r3']);
   out.recurring.forEach((r) => repeatsDueBy(r, '2027-06-01').forEach((x) => assert.ok(x >= '2027-01-03')));
   assert.deepEqual(clean(out), out);
+});
+
+test('legacy: a repeat or favourite with an even split carries total ÷ split, so the entries it adds keep their amount after a reload', () => {
+  const out = clean(base({
+    recurring: [{ id: 'r', catId: 'c1', total: 100, split: 2, share: 30, day: 5, next: '2027-01-05', paidAll: true, owedBy: 'Raj' },
+      { id: 'rx', catId: 'c1', total: 100, split: 2, share: 30, day: 5, next: '2027-01-05', custom: 'exact', paidAll: true, owedBy: 'Raj' }],
+    favs: [{ id: 'f', catId: 'c1', total: 90, split: 3, share: 90, name: 'Cab' }],
+  }));
+  assert.deepEqual(out.recurring.map((r) => r.share), [50, 30]);
+  assert.equal(out.favs[0].share, 30);
+  // an entry built from each, the way the app adds them, comes back from a reload with the same share and amount owed
+  const made = out.recurring.map((r, i) => ({ id: `m${i}`, ts: 1, date: '2027-01-05', total: r.total, split: r.split, share: r.share, catId: r.catId, mode: r.mode,
+    note: '', paidAll: r.paidAll, iOwe: r.iOwe, owedBy: r.owedBy, owedAmt: r2(r.total - r.share), settled: false, recurringId: r.id, ...(r.custom ? { custom: r.custom } : {}) }))
+    .concat(out.favs.map((f) => ({ id: 'mf', ts: 1, date: '2027-01-05', total: f.total, split: f.split, share: f.share, catId: f.catId, mode: f.mode,
+      note: '', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false })));
+  const again = clean({ ...out, entries: made });
+  assert.deepEqual(again.entries, made);
 });

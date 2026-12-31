@@ -58,6 +58,9 @@
     const num = (x) => typeof x === 'number' && Number.isFinite(x);
     const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
+    // your share the way an entry keeps it, so an entry added from a repeat or favourite doesn't change amount on the next load:
+    // an even split is always total ÷ split, a custom one keeps its own share
+    const shareFor = (x, total) => (x.custom === 'exact' || x.custom === 'shares' ? Math.min(r2(x.share), total) : r2(total / x.split));
     // the same id twice (a hand-merged file): an exact copy goes, a different item keeps its data under a new id,
     // except categories and trips, which other items point at by id, so the first one wins
     const uniq = (list, renew) => {
@@ -140,7 +143,7 @@
         && dateOk(r.next))
       .map((r) => {
         const out = {
-          id: r.id, catId: idOk(r.catId) ? r.catId : '', total: r2(r.total), split: r.split, share: r2(r.share), mode: MODES[r.mode] ? r.mode : 'upi',
+          id: r.id, catId: idOk(r.catId) ? r.catId : '', total: r2(r.total), split: r.split, share: shareFor(r, r2(r.total)), mode: MODES[r.mode] ? r.mode : 'upi',
           note: str(r.note, 140), paidAll: !!r.paidAll, iOwe: !r.paidAll && !!r.iOwe, owedBy: str(r.owedBy, 40), day: r.day, next: r.next,
         };
         // a weekly repeat keeps its weekday; one saved before it had one takes the weekday of its next date, so it still fires then
@@ -167,7 +170,7 @@
     const favs = uniq((Array.isArray(d.favs) ? d.favs : []).map((f) => fix(f, ['total', 'split', 'share']))
       .filter((f) => f && idOk(f.id) && idOk(f.catId) && num(f.total) && r2(f.total) > 0 && r2(f.total) < 1e8 && splitOk(f.split) && num(f.share) && r2(f.share) > 0 && f.share <= f.total)
       .map((f) => {
-        const out = { id: f.id, name: str(f.name, 140).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: r2(f.share), mode: MODES[f.mode] ? f.mode : 'upi' };
+        const out = { id: f.id, name: str(f.name, 140).trim() || 'Favourite', catId: f.catId, total: r2(f.total), split: f.split, share: shareFor(f, r2(f.total)), mode: MODES[f.mode] ? f.mode : 'upi' };
         if (f.custom === 'exact' || f.custom === 'shares') out.custom = f.custom;
         if (out.custom === 'shares' && Array.isArray(f.parts) && splitOk(f.parts[0]) && splitOk(f.parts[1])) out.parts = [f.parts[0], f.parts[1]];
         return out;
