@@ -752,3 +752,97 @@ test('reconcile: an unnamed friend given a name later takes their payment along'
   assert.deepEqual(S.payments, [{ id: 'p', who: 'Kabir', amt: 100, date: '2026-12-02', ts: 1 }]);
   assert.equal(balances(S.entries, S.payments).get('kabir').net, 200);
 });
+
+// ----- CSV export
+// a tiny CSV reader for checking: handles quotes, doubled quotes and newlines inside quotes
+function readCsv(text) {
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; } else if (c === '\r' && text[i + 1] === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function csvState() {
+  return {
+    categories: [{ id: 'c1', emoji: '🍔', name: 'Food' }, { id: 'c2', emoji: '🛺', name: 'Auto' }],
+    trips: [{ id: 't1', name: 'Goa' }],
+    entries: [
+      { id: 'e1', ts: 10, date: '2026-12-26', total: 197, split: 2, share: 98.5, catId: 'c1', mode: 'upi', note: 'Biryani, "extra" raita\nand chai', paidAll: true, iOwe: false, owedBy: 'Rahul', owedAmt: 98.5, settled: false },
+      { id: 'e2', ts: 20, date: '2026-12-28', total: 80, split: 1, share: 80, catId: 'c2', mode: 'cash', note: '=HYPERLINK("x")', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0, settled: false, tripId: 't1' },
+      { id: 'e3', ts: 30, date: '2026-12-31', total: 1200, split: 3, share: 400, catId: 'c1', mode: 'card', note: 'दाल मखनी ₹', paidAll: false, iOwe: true, owedBy: 'Riya', owedAmt: 400, settled: false },
+    ],
+    payments: [
+      { id: 'p1', who: 'Rahul', amt: 50, date: '2026-12-27', ts: 15 },
+      { id: 'p2', who: 'Riya', amt: -100.1, date: '2026-12-31', ts: 5 },
+      { id: 'p3', who: '', eid: 'e9', amt: 20, date: '2026-12-20', ts: 1 },
+    ],
+  };
+}
+
+test('toCsv: a BOM, the old 13 columns first, then Type and the payment columns', () => {
+  const t = K.toCsv(csvState());
+  assert.ok(t.startsWith('\ufeffDate,Category,Description,Full bill,Split,Your share,Paid with,Who paid,Person,Owed to you,You owe,Settled,Trip,Type,Paid to you,You paid\r\n'));
+  const rows = readCsv(t.slice(1));
+  assert.ok(rows.every((r) => r.length === 16));
+});
+
+test('toCsv: entries and payments together, oldest first, payments as their own rows', () => {
+  const rows = readCsv(K.toCsv(csvState()).slice(1)).slice(1);
+  assert.deepEqual(rows.map((r) => [r[0], r[13]]), [
+    ['2026-12-20', 'Payment'], ['2026-12-26', 'Expense'], ['2026-12-27', 'Payment'], ['2026-12-28', 'Expense'], ['2026-12-31', 'Payment'], ['2026-12-31', 'Expense'],
+  ]);
+  const [anon, , rahul, , riya, dal] = rows;
+  assert.deepEqual(anon.slice(1, 3).concat(anon.slice(7, 9), anon.slice(14)), ['', 'A friend paid you', 'Friend', '', '20', '']);
+  assert.deepEqual([rahul[2], rahul[7], rahul[8], rahul[14], rahul[15]], ['Rahul paid you', 'Friend', 'Rahul', '50', '']);
+  assert.deepEqual([riya[2], riya[7], riya[8], riya[14], riya[15]], ['You paid Riya', 'Me', 'Riya', '', '100.1']);
+  assert.deepEqual(dal.slice(0, 14), ['2026-12-31', 'Food', 'दाल मखनी ₹', '1200', '3', '400', 'Card', 'Friend', 'Riya', '', '400', 'No', '', 'Expense']);
+});
+
+test('toCsv: commas, quotes and newlines survive; formulas are defused; amounts are plain numbers', () => {
+  const t = K.toCsv(csvState());
+  assert.ok(t.includes('"Biryani, ""extra"" raita\nand chai"'));
+  const rows = readCsv(t.slice(1)).slice(1);
+  const bir = rows.find((r) => r[2].startsWith('Biryani'));
+  assert.equal(bir[2], 'Biryani, "extra" raita\nand chai');
+  assert.deepEqual([bir[3], bir[4], bir[5], bir[6], bir[7], bir[9], bir[11]], ['197', '2', '98.5', 'UPI', 'Me', '98.5', 'No']);
+  const auto = rows.find((r) => r[1] === 'Auto');
+  assert.equal(auto[2], `'=HYPERLINK("x")`);
+  assert.equal(auto[12], 'Goa');
+  assert.ok(!t.replace('दाल मखनी ₹', '').includes('₹'));
+});
+
+test('csvCell: numbers stay numbers (even negative); text starting = + - @ gets an apostrophe', () => {
+  assert.equal(K.csvCell(-50), '-50');
+  assert.equal(K.csvCell(0.1 + 0.2), '0.3');
+  assert.equal(K.csvCell(NaN), '');
+  assert.equal(K.csvCell('-50'), "'-50");
+  assert.equal(K.csvCell('+91 98'), "'+91 98");
+  assert.equal(K.csvCell('@rahul'), "'@rahul");
+  assert.equal(K.csvCell('a,b'), '"a,b"');
+  assert.equal(K.csvCell(null), '');
+});
+
+test('toCsv: a range keeps only entries and payments dated inside it (to not included)', () => {
+  const rows = readCsv(K.toCsv(csvState(), { from: '2026-12-26', to: '2026-12-31' }).slice(1)).slice(1);
+  assert.deepEqual(rows.map((r) => [r[0], r[13]]), [['2026-12-26', 'Expense'], ['2026-12-27', 'Payment'], ['2026-12-28', 'Expense']]);
+  const none = readCsv(K.toCsv(csvState(), { from: '2027-01-01', to: '2027-01-02' }).slice(1));
+  assert.equal(none.length, 1);
+});
+
+test('toCsv: a custom split and an unknown category still export', () => {
+  const S = { categories: [], entries: [{ id: 'e', ts: 1, date: '2026-12-01', total: 300, split: 2, share: 120, custom: true, catId: 'gone', mode: 'x', note: '', paidAll: false, iOwe: false, owedBy: '', owedAmt: 0 }] };
+  const r = readCsv(K.toCsv(S).slice(1))[1];
+  assert.deepEqual(r.slice(0, 8), ['2026-12-01', 'Other', '', '300', 'custom', '120', '', 'Each their own']);
+});
+
+test('csvName: one day or a range', () => {
+  assert.equal(K.csvName('2026-12-31'), 'kharcha-2026-12-31.csv');
+  assert.equal(K.csvName('2026-12-31', '2026-12-31'), 'kharcha-2026-12-31.csv');
+  assert.equal(K.csvName('2026-12-26', '2026-12-30'), 'kharcha-2026-12-26-to-2026-12-30.csv');
+});
