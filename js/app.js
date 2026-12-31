@@ -191,12 +191,12 @@
   }
 
   /* ================= rendering: shared bits ================= */
-  function itemRow(e) {
+  function itemRow(e, onTrip) { // onTrip: the trip whose own page this is, where naming it on every row is noise
     const c = catOf(e.catId);
     const meta = [];
     const rep = e.recurringId && (S.recurring || []).find((x) => x.id === e.recurringId); // a stopped repeat's entries no longer say they repeat
     if (rep) meta.push(rep.freq === 'weekly' ? '🔁 weekly' : '🔁 monthly');
-    if (e.tripId && tripOf(e.tripId)) meta.push(`🧳 ${esc(tripOf(e.tripId).name)}`);
+    if (e.tripId && tripOf(e.tripId) && e.tripId !== onTrip) meta.push(`🧳 ${esc(tripOf(e.tripId).name)}`);
     if (e.custom) meta.push(`${money(e.total)} · custom split`);
     else if (e.split > 1) meta.push(`${money(e.total)} ÷ ${e.split}`);
     meta.push(MODES[e.mode] || 'UPI');
@@ -672,7 +672,7 @@
       </div>
       ${bal.length ? `<h3>Who owes what</h3><div class="card" style="padding:6px 16px">${bal.map(oweRow).join('')}</div>${partly.length ? `<p class="hint">Part payments with ${partly.join(', ')} made from Balances aren't tied to a trip, so they aren't taken off here.</p>` : ''}` : ''}
       ${cats.length ? `<h3>By category</h3><div class="card" style="padding:8px 16px">${cats.map(([id, v]) => { const c = catOf(id); return `<div class="cat-row"><span class="em" style="--c:${catColor(c)}">${esc(c.emoji)}</span><div><div class="nm">${esc(c.name)} <span>${mine ? Math.round((v / mine) * 100) : 0}%</span></div><div class="track"><i style="width:${cats[0][1] ? (v / cats[0][1]) * 100 : 0}%"></i></div></div><span class="v num">${money(v)}</span></div>`; }).join('')}</div>` : ''}
-      ${es.length ? `<h3>Entries</h3><div class="list">${es.map(itemRow).join('')}</div>` : ''}
+      ${es.length ? `<h3>Entries</h3><div class="list">${es.map((e) => itemRow(e, t.id)).join('')}</div>` : ''}
       <div class="btn-grid" style="margin-top:16px">
         <button class="btn" data-act="trip-close" data-id="${t.id}">${t.closed ? 'Reopen trip' : 'Close trip'}</button>
         <button class="btn danger" data-act="trip-del" data-id="${t.id}">Delete trip</button>
