@@ -566,6 +566,8 @@ const everything = () => ({
     { id: 'p1', who: 'Rahul', amt: 150, date: '2026-12-20', ts: 1767000000020 },
     { id: 'p2', who: 'Ann', amt: -100.5, date: '2026-12-21', ts: 1767000000021 },
     { id: 'p3', who: '', eid: 'e10', amt: 50.25, date: '2026-12-22', ts: 1767000000022 },
+    { id: 'p4', who: 'Sam', amt: 300, date: '2026-12-23', ts: 1767000000023, trip: 't2' },
+    { id: 'p5', who: '', eid: 'e10', amt: 20, date: '2026-12-24', ts: 1767000000024, trip: 't1' },
   ],
   recurring: [
     { id: 'r1', catId: 'c3', total: 1200, split: 1, share: 1200, mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-01-05' },
@@ -708,6 +710,15 @@ test('clean(): part payments keep their fields, need a name or an entry, and dro
   assert.deepEqual(d.payments, [
     { id: 'p1', who: 'Rahul', amt: 500, date: '2026-12-20', ts: 5 },
     { id: 'p2', who: '', eid: 'e1', amt: -200, date: '2026-12-20', ts: 0 },
+  ]);
+  assert.deepEqual(clean(minimal({ trips: [{ id: 't1', name: 'Goa' }], payments: [
+    { id: 'p1', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1, trip: 't1' },
+    { id: 'p2', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1, trip: 'gone' },  // trip deleted: payment stays, tag goes
+    { id: 'p3', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1, trip: { x: 1 } },
+  ] })).payments, [
+    { id: 'p1', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1, trip: 't1' },
+    { id: 'p2', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1 },
+    { id: 'p3', who: 'Rahul', amt: 5, date: '2026-12-20', ts: 1 },
   ]);
   assert.deepEqual(clean(minimal()).payments, []);
   assert.deepEqual(clean(minimal({ payments: 'x' })).payments, []);
