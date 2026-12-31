@@ -60,7 +60,9 @@
     const splitOk = (x) => Number.isInteger(x) && x >= 1 && x <= 50;
     // your share the way an entry keeps it, so an entry added from a repeat or favourite doesn't change amount on the next load:
     // an even split is always total ÷ split, a custom one keeps its own share
-    const shareFor = (x, total) => (x.custom === 'exact' || x.custom === 'shares' ? Math.min(r2(x.share), total) : r2(total / x.split));
+    // an even split saved in whole yen or won keeps its whole share; anything else is total ÷ split to the paisa (switching currency never rewrites amounts)
+    const even = (total, split, saved) => (saved === roundTo(total / split, 0) ? saved : r2(total / split));
+    const shareFor = (x, total) => (x.custom === 'exact' || x.custom === 'shares' ? Math.min(r2(x.share), total) : even(total, x.split, x.share));
     // the same id twice (a hand-merged file): an exact copy goes, a different item keeps its data under a new id,
     // except categories and trips, which other items point at by id, so the first one wins
     const uniq = (list, renew) => {
@@ -128,7 +130,7 @@
       .map((e) => {
         const total = r2(e.total);
         const custom = e.custom === 'exact' || e.custom === 'shares' ? e.custom : null;
-        const share = custom && num(e.share) && e.share > 0 && e.share <= total ? r2(e.share) : r2(total / e.split);
+        const share = custom && num(e.share) && e.share > 0 && e.share <= total ? r2(e.share) : even(total, e.split, e.share);
         const shared = custom ? share < total : e.split > 1;
         const paidAll = !!e.paidAll && shared, iOwe = !paidAll && !!e.iOwe && shared;
         const out = {
