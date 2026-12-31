@@ -219,7 +219,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .rec-on { margin: 0 12px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rec-on .stepper { margin: 0; gap: 12px; }
 .rec-on .stepper button { width: 40px; height: 40px; font-size: 20px; }
-.rec-on .stepper b { font-size: 17px; min-width: 56px; }
+.rec-on .stepper b { font-size: 17px; min-width: 76px; }
 
 .trip-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; }
 .trip-chips::-webkit-scrollbar { display: none; }
