@@ -33,6 +33,7 @@ function sample() {
       { id: 'f2', name: 'Office auto', catId: 'cat1', total: 400, split: 5, share: 80, mode: 'cash', custom: 'shares', parts: [1, 4] },
     ],
     payments: [],
+    settledPayments: [],
     settings: { budget: 15000, theme: 'dark', lastMode: 'card', currency: 'INR', upi: 'me@upi', accent: 'green', swipeHinted: true, lastBackup: 0, lastBackupCount: 0, cel: ['streak:7', 'goal:g1'], remindAt: '21:30', budgetLog: { '2026-11': 15000 } },
   };
 }
@@ -569,6 +570,10 @@ const everything = () => ({
     { id: 'p4', who: 'Sam', amt: 300, date: '2026-12-23', ts: 1767000000023, trip: 't2' },
     { id: 'p5', who: '', eid: 'e10', amt: 20, date: '2026-12-24', ts: 1767000000024, trip: 't1' },
   ],
+  settledPayments: [
+    { id: 'p6', who: 'Riya', amt: -225, date: '2026-12-03', ts: 1767000000025 },
+    { id: 'p7', who: 'Rahul', amt: 100, date: '2026-11-20', ts: 1767000000026, trip: 't1' },
+  ],
   recurring: [
     { id: 'r1', catId: 'c3', total: 1200, split: 1, share: 1200, mode: 'upi', note: 'Wifi', paidAll: false, iOwe: false, owedBy: '', day: 5, next: '2027-01-05' },
     { id: 'r2', catId: 'c2', total: 90, split: 3, share: 30, mode: 'upi', note: '', paidAll: true, iOwe: false, owedBy: 'Office', day: 28, next: '2027-01-06', freq: 'weekly', wday: 3 },
@@ -780,6 +785,7 @@ test('clean(): part payments keep their fields, need a name or an entry, and dro
   assert.deepEqual(clean(minimal()).payments, []);
   assert.deepEqual(clean(minimal({ payments: 'x' })).payments, []);
   assert.deepEqual(fresh().payments, []);
+  assert.deepEqual(fresh().settledPayments, []);
 });
 
 test('balances: nets entries per person, names any case and trimmed, unnamed friends apart, less payments', () => {
@@ -844,6 +850,43 @@ test('settleUp: settles the remainder and absorbs the payments', () => {
   assert.equal(settleUp(S, 'rahul'), 700);
   assert.deepEqual(S.payments.map((p) => p.id), ['q']);
   assert.deepEqual(S.entries.map((e) => e.settled), [true, false]);
+  assert.deepEqual(S.settledPayments.map((p) => p.id), ['p']); // kept for the CSV, out of every balance
+  assert.equal(balances(S.entries, S.payments).has('rahul'), false);
+});
+
+test('settled part payments: kept for the CSV, never counted again, and cleaned like live ones', () => {
+  const S = state([owed('a', 'Rahul', 1200), owed('b', 'Rahul', 300)]);
+  recordPayment(S, 'rahul', 500, '2026-12-02', 1);
+  recordPayment(S, 'rahul', 1000, '2026-12-05', 2); // the rest: settles it all
+  assert.deepEqual(S.payments, []);
+  assert.deepEqual(S.settledPayments.map((p) => [p.who, p.amt, p.date]), [['Rahul', 500, '2026-12-02'], ['Rahul', 1000, '2026-12-05']]);
+  // a new dinner with Rahul starts from zero, not from what was paid before
+  S.entries.push(owed('c', 'Rahul', 200));
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, 200);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(S.settledPayments.length, 2);
+  // a trip's part settled by paying it off keeps its payments too, tagged to the trip
+  const T = tripState([onTrip(owed('a', 'Sam', 400)), owed('b', 'Sam', 100)]);
+  recordTripPayment(T, 't1', 'sam', 150, '2026-12-01', 1);
+  recordTripPayment(T, 't1', 'sam', 250, '2026-12-02', 2);
+  assert.deepEqual(T.payments, []);
+  assert.deepEqual(T.settledPayments.map((p) => [p.amt, p.trip]), [[150, 't1'], [250, 't1']]);
+  assert.equal(balances(T.entries, T.payments).get('sam').net, 100);
+  // clean(): bad ones dropped, one already live isn't kept twice, a gone trip leaves a plain payment
+  const d = clean(minimal({ payments: [{ id: 'p', who: 'A', amt: 5, date: '2026-12-01', ts: 1 }], settledPayments: [
+    { id: 'p', who: 'A', amt: 5, date: '2026-12-01', ts: 1 }, { id: 'q', who: 'B', amt: 0, date: '2026-12-01' }, { id: 'r', who: '', amt: 5, date: '2026-12-01' },
+    { id: 's', who: 'C', amt: -7, date: '2026-12-01', ts: 2, trip: 'gone' }, 'x',
+  ] }));
+  assert.deepEqual(d.settledPayments, [{ id: 's', who: 'C', amt: -7, date: '2026-12-01', ts: 2 }]);
+  assert.deepEqual(clean(minimal()).settledPayments, []);
+  assert.deepEqual(clean(minimal({ settledPayments: {} })).settledPayments, []);
+});
+
+test('settled part payments: a rename carries them along', () => {
+  const S = state([owed('a', 'Rahul', 400, { settled: true })], []);
+  S.settledPayments = [{ id: 'p', who: 'rahul', amt: 100, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'Riya', amt: 5, date: '2026-12-02', ts: 1 }];
+  K.renamePerson(S, 'rahul', 'Rahul K');
+  assert.deepEqual(S.settledPayments.map((p) => p.who), ['Rahul K', 'Riya']);
 });
 
 test('reconcile: an edit or delete that leaves payments covering it all settles the person; less leaves them be', () => {
@@ -864,6 +907,7 @@ test('reconcile: settling the last open entry drops the payments, and a balance 
   const S = state([owed('a', 'Rahul', 400, { settled: true })], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
   assert.deepEqual(reconcile(S, [owed('a', 'Rahul', 400)]), ['rahul']);
   assert.deepEqual(S.payments, []);
+  assert.deepEqual(S.settledPayments.map((p) => p.id), ['p']);
   // Rahul paid you ₹100, then you note that you owe him ₹300: you now owe him ₹400
   const F = state([iOwed('b', 'Rahul', 300)], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
   assert.deepEqual(reconcile(F), []);
@@ -950,6 +994,19 @@ test('csvCell: numbers stay numbers (even negative); text starting = + - @ gets 
   assert.equal(K.csvCell('@rahul'), "'@rahul");
   assert.equal(K.csvCell('a,b'), '"a,b"');
   assert.equal(K.csvCell(null), '');
+});
+
+test('toCsv: part payments already settled still export, within the range', () => {
+  const S = csvState();
+  S.settledPayments = [{ id: 'p9', who: 'Sam', amt: -60, date: '2026-12-29', ts: 1, trip: 't1' }, { id: 'p8', who: 'Sam', amt: 10, date: '2027-01-01', ts: 1 }];
+  const rows = readCsv(K.toCsv(S).slice(1)).slice(1);
+  const sam = rows.filter((r) => r[8] === 'Sam');
+  assert.deepEqual(sam.map((r) => [r[0], r[2], r[12], r[13], r[14], r[15]]), [
+    ['2026-12-29', 'You paid Sam', 'Goa', 'Payment', '', '60'], ['2027-01-01', 'Sam paid you', '', 'Payment', '10', ''],
+  ]);
+  assert.equal(rows.length, 8);
+  const ranged = readCsv(K.toCsv(S, { from: '2026-12-29', to: '2027-01-01' }).slice(1)).slice(1);
+  assert.deepEqual(ranged.map((r) => [r[0], r[13]]), [['2026-12-29', 'Payment'], ['2026-12-31', 'Payment'], ['2026-12-31', 'Expense']]);
 });
 
 test('toCsv: a range keeps only entries and payments dated inside it (to not included)', () => {
