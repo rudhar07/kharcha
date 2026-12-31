@@ -457,7 +457,7 @@
     const ws = weekStart(t), ms = monthStart(t), me = new Date(t.getFullYear(), t.getMonth() + 1, 1);
     const week = sumRange(ymd(ws), ymd(addDays(ws, 7)));
     const month = sumRange(ymd(ms), ymd(me));
-    const tile = (v) => Math.round(v); // tile totals show whole rupees so they always fit
+    const tile = (v) => (Math.abs(v) >= 100 ? Math.round(v) : v); // whole units from 100 up so they always fit, but a $0.40 week isn't $0
 
     let budget = '';
     const B = Number(S.settings.budget) || 0;
