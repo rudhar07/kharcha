@@ -284,3 +284,22 @@ test('every Hindi number from 21 to 50 reads as itself', () => {
 // Hindi words don't add up like English ones: "pachees paanch log" is 25 for five people
 is('dinner pachaas paanch log', { amount: 50, split: 5 });
 is('pachees paanch', { amount: 25 });
+
+// 51 to 99
+is('chai pachpan', { amount: 55, catId: 'chai' });
+is('metro sattar', { amount: 70, catId: 'metro' });
+is('metro sattr', { amount: 70 });
+is('auto pachhattar', { amount: 75 });
+is('assi rupaye chai', { amount: 80, catId: 'chai' });
+is('nabbe auto', { amount: 90 });
+is('ninyanve', { amount: 99 });
+is('ninyaanve chai', { amount: 99 });
+is('chhappan bhog', { amount: 56, note: 'Bhog' });
+test('every Hindi number from 51 to 99 reads as itself', () => {
+  const said = ['ikyavan', 'bavan', 'tirpan', 'chauvan', 'pachpan', 'chhappan', 'sattavan', 'atthavan', 'unsath', null,
+    'iksath', 'basath', 'tirsath', 'chausath', 'painsath', 'chhiyasath', 'sadsath', 'adsath', 'unhattar', 'sattar',
+    'ikhattar', 'bahattar', 'tihattar', 'chauhattar', 'pachhattar', 'chhihattar', 'sathattar', 'athattar', 'unaasi', 'assi',
+    'ikyasi', 'bayasi', 'tirasi', 'chaurasi', 'pachasi', 'chhiyasi', 'sattasi', 'athasi', 'navasi', 'nabbe',
+    'ikyanve', 'banve', 'tiranve', 'chauranve', 'pachanve', 'chhiyanve', 'sattanve', 'atthanve', 'ninyanve'];
+  said.forEach((w, k) => { if (w) assert.equal(p('auto ' + w).amount, 51 + k, w); });
+});
