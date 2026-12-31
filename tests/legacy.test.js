@@ -184,3 +184,14 @@ test('legacy: files that are not Kharcha data at all are refused, never half-loa
     assert.equal(clean(x), null, JSON.stringify(x));
   }
 });
+
+test('legacy: amounts written with thousands grouped, like "1,200" or "1,00,000", are read as numbers instead of dropping the item', () => {
+  const out = clean(base({
+    entries: [ent({ id: 'a', total: '1,200' }), ent({ id: 'b', total: '1,00,000.50', split: '2' }), ent({ id: 'c', total: ' 1,000,000 ' }), ent({ id: 'd', total: '12,50' }), ent({ id: 'e', total: '1,2,3' })],
+    goals: [{ id: 'g', name: 'Bike', target: '80,000', log: [{ date: '2026-12-01', amt: '-1,500' }] }],
+    payments: [{ id: 'p', who: 'Raj', amt: '2,500', date: '2026-12-01' }],
+    settings: { budget: '15,000' },
+  }));
+  assert.deepEqual(out.entries.map((e) => [e.id, e.total, e.share]), [['a', 1200, 1200], ['b', 100000.5, 50000.25], ['c', 1000000, 1000000]]);
+  assert.deepEqual([out.goals[0].target, out.goals[0].log[0].amt, out.payments[0].amt, out.settings.budget], [80000, -1500, 2500, 15000]);
+});

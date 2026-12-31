@@ -95,7 +95,13 @@
     const fix = (o, nums, dates = []) => {
       if (!o || typeof o !== 'object') return o;
       o = { ...o };
-      nums.forEach((k) => { if (typeof o[k] === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(o[k])) o[k] = Number(o[k]); });
+      // "1,200", "1,00,000" or "1,000,000" as written with thousands grouped, too
+      const grouped = /^-?\d{1,3}(?:(?:,\d{2})*|(?:,\d{3})*),\d{3}(\.\d+)?$/;
+      nums.forEach((k) => {
+        if (typeof o[k] !== 'string') return;
+        const t = o[k].trim();
+        if (/^-?\d+(\.\d+)?$/.test(t)) o[k] = Number(t); else if (grouped.test(t)) o[k] = Number(t.replace(/,/g, ''));
+      });
       ['id', 'catId', 'tripId', 'recurringId'].forEach((k) => { if (Number.isInteger(o[k]) && o[k] >= 0) o[k] = String(o[k]); });
       dates.forEach((k) => { o[k] = toDay(o[k]); });
       return o;
