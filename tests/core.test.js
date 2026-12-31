@@ -358,6 +358,22 @@ test('clean: recurring keeps valid fields and drops bad ones', () => {
   assert.equal(clean(minimal({ recurring: [{ ...r, mode: 'x', custom: 'weird' }] })).recurring[0].mode, 'upi');
   assert.equal('custom' in clean(minimal({ recurring: [{ ...r, custom: 'weird' }] })).recurring[0], false);
 });
+test('clean: weekly repeats keep a weekday; older ones take the weekday of their next date without moving it', () => {
+  const r = { id: 'r1', catId: 'c', total: 90, split: 1, share: 90, day: 26, next: '2027-01-02', freq: 'weekly' }; // Saturday, no weekday saved
+  const old = clean(minimal({ recurring: [r] })).recurring[0];
+  assert.equal(old.wday, 6);
+  assert.equal(old.next, '2027-01-02');
+  assert.equal(old.day, 26);
+  assert.equal(clean(minimal({ recurring: [{ ...r, wday: 1 }] })).recurring[0].wday, 1);
+  assert.equal(clean(minimal({ recurring: [{ ...r, wday: 0 }] })).recurring[0].wday, 0);
+  assert.equal(clean(minimal({ recurring: [{ ...r, wday: '3' }] })).recurring[0].wday, 3);
+  [7, -1, 2.5, 'Mon', null].forEach((w) => assert.equal(clean(minimal({ recurring: [{ ...r, wday: w }] })).recurring[0].wday, 6));
+  // a monthly one never carries a weekday
+  assert.equal('wday' in clean(minimal({ recurring: [{ ...r, freq: undefined, wday: 2 }] })).recurring[0], false);
+  // migrating doesn't change when the next one is added, nor the ones after
+  assert.deepEqual(K.repeatsDueBy(old, '2027-01-16'), ['2027-01-02', '2027-01-09', '2027-01-16']);
+  assert.deepEqual(clean(clean(minimal({ recurring: [r] }))).recurring[0], old);
+});
 test('clean: categories and trips', () => {
   const out = clean(minimal({
     categories: [{ id: 'c', emoji: '🍕🍔', name: '  Pizza  ', lastSplit: 99, budget: -1 }, { id: 'd', budget: 499.5, archived: 1 }, { name: 'no id' }],
