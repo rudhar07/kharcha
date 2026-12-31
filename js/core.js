@@ -452,9 +452,10 @@
       if (!inside(dateOf(p)) || !p.amt) return;
       const who = (p.who || '').trim();
       const toMe = p.amt > 0, amt = Math.abs(p.amt);
+      const trip = p.trip && trips.find((t) => t.id === p.trip);
       rows.push({ date: dateOf(p), ts: p.ts || 0, cells: [
         dateOf(p), '', toMe ? `${who || 'A friend'} paid you` : `You paid ${who || 'a friend'}`, '', '', '', '', toMe ? 'Friend' : 'Me',
-        who, '', '', '', '', 'Payment', toMe ? amt : '', toMe ? '' : amt,
+        who, '', '', '', trip ? trip.name : '', 'Payment', toMe ? amt : '', toMe ? '' : amt,
       ] });
     });
     rows.sort((a, b) => (a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1));
