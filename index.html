@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F4EF">
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Kharcha — log an expense in three taps, split it, and see your day, week and month.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,8 +15,13 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* a Light or Dark picked in Settings applies before the first paint, so opening the app never flashes the other colours */
+    try { var kt = JSON.parse(localStorage.getItem('kharcha.v1')).settings.theme; if (kt === 'light' || kt === 'dark') { document.documentElement.dataset.theme = kt; document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = kt === 'dark' ? '#131311' : '#F6F4EF'; }); } } catch (e) { /* nothing saved yet */ }
+  </script>
 </head>
 <body>
+  <div id="status-fill" aria-hidden="true"></div>
   <main id="view"></main>
 
   <nav id="tabs" aria-label="Main">
