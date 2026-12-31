@@ -434,3 +434,4 @@ is('metro nau', { amount: 9, catId: 'metro' });
 is('rahul ke saath lunch 400', { amount: 400, note: 'Rahul ke saath lunch' });
 test('"lunch rahul ke saath" with no price has no amount', () => assert.equal(p('lunch rahul ke saath'), null));
 test('"chai do" (give tea) has no amount', () => assert.equal(p('chai do'), null));
+test('"chhai" is chai misheard, not six', () => assert.equal(p('chhai'), null));

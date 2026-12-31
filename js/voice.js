@@ -19,7 +19,7 @@
   // Each is one word: they don't join up like "twenty five" ("pachees paanch" is not 30).
   var HINDI_LIST = [
     [1, 'ek'], [2, 'do'], [3, 'teen'], [4, 'char chaar'], [5, 'paanch panch paach'],
-    [6, 'chhe chhah chhai chha che chah'], [7, 'saat'], [8, 'aath aat'], [9, 'nau nao'],
+    [6, 'chhe chhah chha che chah'], [7, 'saat'], [8, 'aath aat'], [9, 'nau nao'],
     [10, 'das dus'], [11, 'gyarah gyaarah gyara gyaara igyarah'], [12, 'barah baarah baara'],
     [13, 'terah'], [14, 'chaudah chauda chodah'], [15, 'pandrah pandra pandhra pundrah'],
     [16, 'solah sola solaa'], [17, 'satrah satra sattrah'], [18, 'atharah athara attharah atthara athaarah'],
