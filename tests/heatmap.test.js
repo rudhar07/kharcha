@@ -16,6 +16,8 @@ test('heatmap: a small day shows its cents or paise, not $0', () => {
   assert.equal(H.compact(99.996, true), '$100');
   assert.equal(H.compact(150.4, true), '$150');
   assert.equal(H.compact(1520, true), '$1.5k');
+  assert.equal(H.compact(15834, true), '$16k'); // 15.8k spills out of a day square at 360px
+  assert.equal(H.compact(15834), '$15.8k');
   window.KharchaCur = CURRENCIES.INR;
   assert.equal(H.compact(0.3), '₹0.30');
   assert.equal(H.compact(0), '₹0');

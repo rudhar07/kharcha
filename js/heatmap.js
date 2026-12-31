@@ -75,8 +75,8 @@
     if (n < (cell ? 10 : 100) && Math.round(n * 100) % 100) return sym + n.toFixed(2);
     n = Math.round(n);
     if (n < 1000) return sym + n;
-    var k = n / 1000;
-    var s = k >= 100 ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    var k = n / 1000; // a day square has room for ₹16k, not ₹15.8k
+    var s = k >= (cell ? 10 : 100) ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, '');
     return sym + s + 'k';
   }
 
