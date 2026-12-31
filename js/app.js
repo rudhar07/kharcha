@@ -2232,7 +2232,8 @@
     const n = S.entries.filter((e) => inside(e.date)).length, np = (range ? paysIn(range.from, range.to) : paysIn()).length;
     if (!n && !np) { toast('Nothing to export yet'); return; }
     download(name || csvName(ymd(today0())), toCsv(S, range), 'text/csv;charset=utf-8');
-    toast(`Exported ${n === 1 ? '1 entry' : `${n} entries`}${np ? ` and ${np === 1 ? '1 payment' : `${np} payments`}` : ''} as CSV`);
+    const pays = np === 1 ? '1 payment' : `${np} payments`;
+    toast(`Exported ${!n ? pays : `${n === 1 ? '1 entry' : `${n} entries`}${np ? ` and ${pays}` : ''}`} as CSV`);
   }
 
   /* ================= theme ================= */
