@@ -387,14 +387,16 @@
       const rank = (p) => (e.tripId && p.trip === e.tripId ? 0 : !p.trip ? 1 : 2);
       const ps = b.pays.filter((p) => Math.sign(p.amt) === Math.sign(s)).sort((x, y) => rank(x) - rank(y) || (x.ts || 0) - (y.ts || 0));
       let need = absorbed;
-      const gone = new Set();
+      const gone = new Set(), used = [];
       ps.forEach((p) => {
         if (!(need > 0)) return;
         const take = Math.min(need, Math.abs(p.amt));
         need = r2(need - take);
-        if (take === Math.abs(p.amt)) gone.add(p); else p.amt = r2(p.amt - Math.sign(s) * take);
+        if (take === Math.abs(p.amt)) gone.add(p);
+        else { used.push({ ...p, id: uid(), amt: r2(Math.sign(s) * take) }); p.amt = r2(p.amt - Math.sign(s) * take); }
       });
-      if (gone.size) S.payments = S.payments.filter((p) => !gone.has(p));
+      if (gone.size) retire(S, (p) => !gone.has(p));
+      if (used.length) S.settledPayments = (S.settledPayments || []).concat(used);
       absorbed = r2(Math.sign(s) * absorbed);
     }
     const after = balances(S.entries, S.payments).get(k);
