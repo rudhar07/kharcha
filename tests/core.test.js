@@ -1024,3 +1024,49 @@ test('reconcile: a new debt the other way after a part payment is netted, not sq
   assert.deepEqual(reconcile(E), ['rahul']);
   assert.deepEqual(E.payments, []);
 });
+
+test('reconcile: an entry renamed away keeps its payments, even with older settled entries under the old name', () => {
+  const pay = { id: 'p', who: 'Rahul', amt: 200, date: '2026-12-02', ts: 1 };
+  const before = [owed('a', 'Rahul', 400, { settled: true }), owed('b', 'Rahul', 500)];
+  const S = state([owed('a', 'Rahul', 400, { settled: true }), owed('b', 'Rahul S', 500)], [{ ...pay }]);
+  assert.deepEqual(reconcile(S, before), []);
+  assert.deepEqual(S.payments, [pay]);
+  const b = balances(S.entries, S.payments);
+  assert.equal(b.get('rahul').net, -200); // he paid ₹200 against nothing open now
+  assert.equal(b.get('rahul s').net, 500);
+  // and the next unrelated save doesn't drop them either
+  assert.deepEqual(reconcile(S, S.entries.map((e) => ({ ...e }))), []);
+  assert.equal(S.payments.length, 1);
+});
+
+test('reconcile: deleting a friend\'s last entry keeps what they paid; a loaded backup keeps it too', () => {
+  const S = state([], [{ id: 'p', who: 'Rahul', amt: 200, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(S, [owed('b', 'Rahul', 500)]), []);
+  assert.equal(S.payments.length, 1);
+  assert.deepEqual(reconcile(S), []);
+  assert.equal(balances(S.entries, S.payments).get('rahul').net, -200);
+  // a settled entry and payments, loaded with no before: nothing was just settled, so they stay
+  const L = state([owed('a', 'Riya', 300, { settled: true })], [{ id: 'q', who: 'Riya', amt: -50, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(L), []);
+  assert.equal(L.payments.length, 1);
+});
+
+test('reconcile: payments with nothing open that even out are dropped; an unnamed friend\'s go with their entry', () => {
+  const S = state([], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }, { id: 'q', who: 'rahul ', amt: -100, date: '2026-12-03', ts: 2 }]);
+  assert.deepEqual(reconcile(S, []), []);
+  assert.deepEqual(S.payments, []);
+  const U = state([owed('x', 'Sam', 10)], [{ id: 'p', who: '', eid: 'u', amt: 100, date: '2026-12-02', ts: 1 }]);
+  assert.deepEqual(reconcile(U, [owed('u', '', 300)]), ['?u']);
+  assert.deepEqual(U.payments, []);
+  assert.equal(balances(U.entries, U.payments).has('?u'), false);
+});
+
+test('recordPayment: a friend with payments and nothing open can be paid back, which evens them out', () => {
+  const S = state([owed('a', 'Riya', 100)], [{ id: 'p', who: 'Rahul', amt: 200, date: '2026-12-02', ts: 1 }]);
+  const r = recordPayment(S, 'rahul', 50, '2026-12-31', 9);
+  assert.equal(r.amt, -50); assert.equal(r.left, -150);
+  assert.equal(S.payments[1].who, 'Rahul');
+  assert.equal(recordPayment(S, 'rahul', 150, '2026-12-31').settled, true);
+  assert.deepEqual(S.payments, []);
+  assert.equal(S.entries[0].settled, false); // Riya's untouched
+});
