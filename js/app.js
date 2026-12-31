@@ -4,7 +4,7 @@
   const KEY = 'kharcha.v1';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName } = window.KharchaCore;
+  const { uid, r2, pad, ymd, parseYmd, addDays, today0, weekStart, monthStart, dayDiff, firstGrapheme, MODES, DEFAULT_CATS, fresh, clean, logBudget, nextMonthly, repeatNext, repeatAfter, repeatsDueBy, amountValue, isExpr, parseSms, shareOf, usualMode, CURRENCIES, personKey, payKey, balances, recordPayment, settleUp, reconcile, toCsv, csvName, tripBalances, tripRoom, recordTripPayment } = window.KharchaCore;
   let CUR = CURRENCIES.INR; // set from your settings in applyTheme
   // one number formatter per locale and style, made once: toLocaleString builds a new one on every call
   const NF = {};
@@ -1331,14 +1331,20 @@
   }
 
   /* ----- part payment: "Rahul paid me ₹500" or "I paid Rahul ₹200", at most what's left ----- */
-  const payLeft = () => { const b = balances(S.entries, S.payments).get(sheet.k); return b ? b.net : 0; };
-  function payHint(v, left) {
-    if (v > left) return `<span class="neg">That's more than the ${money(left)} left</span>`;
-    if (v === left) return 'That settles it all';
-    return v > 0 ? `${money(r2(left - v))} will be left` : `How much? ${money(left)} is left`;
+  // from a trip page it's that trip's part, at most what's left with the person overall: net is signed, max what can be paid
+  const payRoom = () => {
+    if (sheet.trip) return tripOf(sheet.trip) ? tripRoom(S, sheet.trip, sheet.k) : { net: 0, max: 0 };
+    const b = balances(S.entries, S.payments).get(sheet.k);
+    return b ? { net: b.net, max: Math.abs(b.net) } : { net: 0, max: 0 };
+  };
+  function payHint(v, room) {
+    const left = Math.abs(room.net), trip = sheet.trip ? ' on this trip' : '';
+    if (v > room.max) return `<span class="neg">${room.max < left ? `Only ${money(room.max)} is left with them overall` : `That's more than the ${money(left)} left${trip}`}</span>`;
+    if (v === room.max) return room.max < left ? 'That settles everything with them' : trip ? 'That settles this trip with them' : 'That settles it all';
+    return v > 0 ? `${money(r2(left - v))} will be left${trip}` : `How much? ${money(left)} is left${trip}`;
   }
   function sheetPay() {
-    const k = sheet.k, net = payLeft(), left = Math.abs(net), v = amountValue(sheet.d.amountStr);
+    const k = sheet.k, room = payRoom(), net = room.max ? room.net : 0, v = amountValue(sheet.d.amountStr);
     const name = k.startsWith('?') ? '' : displayName(k, '');
     const title = !net ? 'Part payment' : net > 0 ? `${esc(name || 'They')} paid you` : `You paid ${esc(name || 'them')}`;
     const top = `<div class="sh-top"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button><h2>${title}</h2><span style="width:44px"></span></div>`;
@@ -1348,25 +1354,27 @@
     const keyAria = { del: 'Delete', '+': 'Plus', '-': 'Minus', C: 'Clear', '=': 'Equals' };
     return top + `
       <div class="sh-body" style="display:flex;flex-direction:column">
-        <div class="amount-wrap"><div id="amt">${amountHtml(sheet.d.amountStr)}</div><p class="sub" id="pay-sub">${payHint(v, left)}</p></div>
+        <div class="amount-wrap"><div id="amt">${amountHtml(sheet.d.amountStr)}</div><p class="sub" id="pay-sub">${payHint(v, room)}</p>${sheet.trip ? `<p class="sub">🧳 ${esc(tripOf(sheet.trip).name)}</p>` : ''}</div>
       </div>
       <div class="sh-foot">
         <div class="keypad">${keys.map((x) => `<button class="${/^[0-9.]$/.test(x) ? '' : 'op'}" data-act="key" data-k="${x}" aria-label="${keyAria[x] || x}">${keyLabel[x] || x}</button>`).join('')}</div>
-        <button class="btn full dark" id="next" data-act="pay-save" style="margin-top:10px" ${v > 0 && v <= left ? '' : 'disabled'}>Record payment</button>
+        <button class="btn full dark" id="next" data-act="pay-save" style="margin-top:10px" ${v > 0 && v <= room.max ? '' : 'disabled'}>Record payment</button>
       </div>`;
   }
   function savePay() {
     const k = sheet.k, v = amountValue(sheet.d.amountStr);
     const name = k.startsWith('?') ? '' : displayName(k, '');
     const snap = JSON.stringify(S);
-    const r = recordPayment(S, k, v, ymd(today0()), Date.now());
+    const trip = sheet.trip && tripOf(sheet.trip);
+    const r = trip ? recordTripPayment(S, trip.id, k, v, ymd(today0()), Date.now()) : recordPayment(S, k, v, ymd(today0()), Date.now());
     if (r.error === 'over') { toast(`That's more than the ${money(r.max)} left`); return; }
     if (!r.ok) return;
-    closeSheet(); // back to Balances
+    closeSheet(); // back to Balances, or the trip page
     sheetMovedAt = performance.now();
     buzz();
     let msg = r.amt > 0 ? `${name || 'They'} paid ${money(r.amt)}` : `Paid ${name || 'them'} ${money(-r.amt)}`;
-    msg += r.settled ? ' · all settled up' : r.amt > 0 ? ` · ${money(r.left)} left` : ` · you still owe ${money(-r.left)}`;
+    const on = trip && !r.all ? ` on ${trip.name}` : '';
+    msg += r.settled ? (on ? ` · ${trip.name} settled` : ' · all settled up') : r.amt > 0 ? ` · ${money(r.left)} left${on}` : ` · you still owe ${money(-r.left)}${on}`;
     commit(snap, msg);
   }
 
@@ -1714,9 +1722,9 @@
     $('#amt').innerHTML = amountHtml(s);
     $('#next').disabled = !(amountValue(s) > 0);
     if (sheet.type === 'pay') {
-      const v = amountValue(s), left = Math.abs(payLeft());
-      $('#next').disabled = !(v > 0 && v <= left);
-      $('#pay-sub').innerHTML = payHint(v, left);
+      const v = amountValue(s), room = payRoom();
+      $('#next').disabled = !(v > 0 && v <= room.max);
+      $('#pay-sub').innerHTML = payHint(v, room);
     }
   }
 
@@ -2371,10 +2379,10 @@
         commit(snap, (amt ? `Settled ${money(Math.abs(amt))}` : 'Settled up · it evened out') + (even && !k.startsWith('?') ? ` · even with ${displayName(k, k)} now` : '')); break;
       }
       case 'pay': {
-        const x = balances(S.entries, S.payments).get(b.dataset.k);
-        if (!x || !x.net) break;
+        const trip = b.dataset.trip || null;
+        if (trip ? !tripRoom(S, trip, b.dataset.k).max : !(balances(S.entries, S.payments).get(b.dataset.k) || {}).net) break;
         const backTo = sheet && sheet.type === 'collect' ? { ...sheet, scroll: ($('#sheet .sh-body') || {}).scrollTop || 0 } : null;
-        sheet = { type: 'pay', k: b.dataset.k, d: { amountStr: '', step: 1 }, backTo };
+        sheet = { type: 'pay', k: b.dataset.k, trip, d: { amountStr: '', step: 1 }, backTo };
         showSheet();
         sheetMovedAt = performance.now();
         break;
