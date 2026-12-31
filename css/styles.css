@@ -375,6 +375,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .settle { height: 34px; padding: 0 12px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700; flex: none; }
 .settle.soft { background: var(--press); color: var(--ink); }
 .person .paste-btn { margin: 4px 0 0; }
+.person .paste-btn.rn { color: var(--muted); }
 
 /* ---------- toast ---------- */
 #toast {
