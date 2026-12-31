@@ -192,6 +192,10 @@ h3 { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
 .ins { display: flex; gap: 12px; align-items: center; padding: 10px 0; font-size: 15px; font-weight: 500; }
 .ins + .ins { border-top: 1px solid var(--line); }
 .ins-i { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--bg); display: grid; place-items: center; font-size: 17px; }
+.ins .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.trip-paid { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.trip-paid b { color: var(--ink); font-weight: 600; }
+.ins .paste-btn { margin: 4px 0 0 -12px; }
 
 .rec-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .rec-row + .rec-row { border-top: 1px solid var(--line); }
