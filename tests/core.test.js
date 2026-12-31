@@ -729,7 +729,8 @@ test('balances: nets entries per person, names any case and trimmed, unnamed fri
   const S = state([owed('a', 'Rahul', 600), iOwed('b', ' rahul ', 100.1), owed('c', '', 50), owed('d', '', 70), owed('e', 'Riya', 40, { settled: true })],
     [{ id: 'p', who: 'RAHUL', amt: 200.2, date: '2026-12-02', ts: 2 }, { id: 'q', who: '', eid: 'c', amt: 20, date: '2026-12-02', ts: 3 }, { id: 'z', who: 'Nobody', amt: 5, date: '2026-12-02', ts: 4 }]);
   const b = balances(S.entries, S.payments);
-  assert.deepEqual([...b.keys()].sort(), ['?c', '?d', 'rahul']);
+  assert.deepEqual([...b.keys()].sort(), ['?c', '?d', 'nobody', 'rahul']);
+  assert.equal(b.get('nobody').net, -5); // paid with nothing open: that money is still between you
   assert.equal(b.get('rahul').owed, 499.9);
   assert.equal(b.get('rahul').paid, 200.2);
   assert.equal(b.get('rahul').net, 299.7);
@@ -802,9 +803,9 @@ test('reconcile: an edit or delete that leaves payments covering it all settles 
   assert.equal(E.entries[0].settled, true);
 });
 
-test('reconcile: payments for someone with nothing open are dropped, and a balance that flips keeps them', () => {
+test('reconcile: settling the last open entry drops the payments, and a balance that flips keeps them', () => {
   const S = state([owed('a', 'Rahul', 400, { settled: true })], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);
-  assert.deepEqual(reconcile(S), ['rahul']);
+  assert.deepEqual(reconcile(S, [owed('a', 'Rahul', 400)]), ['rahul']);
   assert.deepEqual(S.payments, []);
   // Rahul paid you ₹100, then you note that you owe him ₹300: you now owe him ₹400
   const F = state([iOwed('b', 'Rahul', 300)], [{ id: 'p', who: 'Rahul', amt: 100, date: '2026-12-02', ts: 1 }]);

@@ -318,12 +318,13 @@
   const payKey = (p) => (p.who || '').trim().toLowerCase() || `?${p.eid}`;
   const isOpen = (e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0;
   // per person: items (open entries), pays, owed (+ they owe you, − you owe them, from entries), paid (+ they paid you,
-  // − you paid them) and net = owed − paid, what is still left
+  // − you paid them) and net = owed − paid, what is still left. a named friend with payments but nothing open (their
+  // entries were renamed or deleted) is still here, with what they paid as the balance; an unnamed one needs their entry
   function balances(entries, payments) {
     const m = new Map();
     const at = (k) => { if (!m.has(k)) m.set(k, { k, items: [], pays: [], owed: 0, paid: 0, net: 0 }); return m.get(k); };
     entries.forEach((e) => { if (isOpen(e)) { const b = at(personKey(e)); b.items.push(e); b.owed += e.paidAll ? e.owedAmt : -e.owedAmt; } });
-    (payments || []).forEach((p) => { const b = m.get(payKey(p)); if (b) { b.pays.push(p); b.paid += p.amt; } });
+    (payments || []).forEach((p) => { const k = payKey(p), b = m.get(k) || (k.startsWith('?') ? null : at(k)); if (b) { b.pays.push(p); b.paid += p.amt; } });
     m.forEach((b) => { b.owed = r2(b.owed); b.paid = r2(b.paid); b.net = r2(b.owed - b.paid); });
     return m;
   }
@@ -343,7 +344,7 @@
     if (amt > Math.abs(b.net)) return { error: 'over', max: Math.abs(b.net) };
     const signed = b.net > 0 ? amt : -amt;
     if (signed === b.net) { settleUp(S, k); return { ok: true, amt: signed, left: 0, settled: true }; }
-    const e = b.items[0], named = (e.owedBy || '').trim();
+    const e = b.items[0], named = e ? (e.owedBy || '').trim() : b.pays[0].who;
     const p = { id: uid(), who: named, amt: signed, date, ts: ts || Date.now() };
     if (!named) p.eid = e.id;
     S.payments = (S.payments || []).concat(p);
@@ -388,9 +389,12 @@
   }
 
   // after entries change (edited, deleted, settled one by one), part payments must never pay past zero: a person whose
-  // payments now cover all that's left (or more) is settled up, and payments for someone with nothing open are dropped.
+  // payments now cover all that's left (or more) is settled up, and so is one whose last open entry was just settled.
+  // before is the entries as they were before the change; without it (a backup being loaded) nothing counts as just settled.
+  // a named friend left with payments and nothing open because their entries were renamed or deleted keeps them while
+  // they don't even out: that money did change hands, and Balances shows it (rename them back, or merge, to net it off).
   // returns the keys that were squared off this way
-  function reconcile(S) {
+  function reconcile(S, before) {
     if (!S.payments || !S.payments.length) return [];
     // an unnamed friend's entry that has since been given a name takes its part payments along
     S.payments.forEach((p) => {
@@ -411,12 +415,22 @@
       S.payments.forEach((p) => { if (p.trip === trip && payKey(p) === k) delete p.trip; });
     });
     if (!S.payments.length) return [];
+    const now = before ? new Map(S.entries.map((e) => [e.id, e])) : null;
+    // an entry that was open with this person before and is now settled, still theirs
+    const justSettled = (k) => !!before && before.some((e) => {
+      const x = isOpen(e) && personKey(e) === k && now.get(e.id);
+      return x && x.settled && personKey(x) === k;
+    });
     const bs = balances(S.entries, S.payments), out = [];
     new Set(S.payments.map(payKey)).forEach((k) => {
       const b = bs.get(k);
+      if (b && !b.items.length && !justSettled(k)) {
+        if (!b.net) S.payments = S.payments.filter((p) => payKey(p) !== k); // even anyway: nothing left to show
+        return;
+      }
       // an entry running the other way (they paid you part, then a dinner they paid for) is a real new debt, not an overpayment
       const against = b && b.items.some((e) => (e.paidAll ? 1 : -1) * Math.sign(b.paid) < 0);
-      if (!b || !b.net || (!against && (b.owed > 0 ? b.paid >= b.owed : b.paid <= b.owed))) { settleUp(S, k); out.push(k); }
+      if (!b || !b.items.length || !b.net || (!against && (b.owed > 0 ? b.paid >= b.owed : b.paid <= b.owed))) { settleUp(S, k); out.push(k); }
     });
     return out;
   }
