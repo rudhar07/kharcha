@@ -20,9 +20,9 @@
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function daysBetween(a, b) { return Math.round((b - a) / 86400000); } // b - a in days
   function currency() { return root.KharchaCur || { sym: '₹', loc: 'en-IN', scale: 1 }; }
-  // whole units from 100 up; below that the paise or cents show, like money() in the app
+  // whole units from 100 up; below that the paise or cents show, like money() in the app (never for yen or won)
   function money(n) {
-    var c = currency(), frac = Math.abs(n) < 100 && Math.round(Math.abs(n) * 100) % 100 !== 0;
+    var c = currency(), frac = c.dp !== 0 && Math.abs(n) < 100 && Math.round(Math.abs(n) * 100) % 100 !== 0;
     return c.sym + (frac ? Math.round(n * 100) / 100 : Math.round(n)).toLocaleString(c.loc, { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: frac ? 2 : 0 });
   }
   function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
