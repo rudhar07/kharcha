@@ -61,7 +61,7 @@
       const j = JSON.parse(raw), d = clean(j);
       if (d) {
         // readable, but some items in it couldn't be kept: a copy of it as it was is set aside before the first save
-        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs', 'payments'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
+        const fewer = ['entries', 'categories', 'recurring', 'trips', 'goals', 'favs', 'payments', 'settledPayments'].some((k) => Array.isArray(j[k]) && j[k].length > d[k].length);
         if (fewer) {
           try { if (!Object.keys(localStorage).some((k) => k.startsWith(`${KEY}.unreadable-`) && localStorage.getItem(k) === raw)) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, raw); } catch (e) { /* no room */ }
         }
@@ -103,6 +103,8 @@
   const catOf = (id) => S.categories.find((c) => c.id === id) || { emoji: '📦', name: 'Other' };
   const sumRange = (from, to) => r2(S.entries.reduce((a, e) => (e.date >= from && e.date < to ? a + e.share : a), 0));
   const inRange = (from, to) => S.entries.filter((e) => e.date >= from && e.date < to);
+  // part payments dated in a range (all of them with no range), settled ones too: what the CSV exports
+  const paysIn = (from, to) => (S.payments || []).concat(S.settledPayments || []).filter((x) => x.amt && (!from || (x.date >= from && x.date < to)));
   const sorted = (list) => list.slice().sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
   const firstDay = () => S.entries.reduce((m, e) => (e.date < m ? e.date : m), '9999'); // the day you started logging
   const pending = () => S.entries.filter((e) => (e.paidAll || e.iOwe) && !e.settled && e.owedAmt > 0);
@@ -2224,7 +2226,7 @@
   // entries and part payments in the range (all of them with no range) as a CSV file; says what went in
   function exportCsv(range, name) {
     const inside = (d) => !range || (d >= range.from && d < range.to);
-    const n = S.entries.filter((e) => inside(e.date)).length, np = (S.payments || []).filter((x) => x.amt && inside(x.date)).length;
+    const n = S.entries.filter((e) => inside(e.date)).length, np = (range ? paysIn(range.from, range.to) : paysIn()).length;
     if (!n && !np) { toast('Nothing to export yet'); return; }
     download(name || csvName(ymd(today0())), toCsv(S, range), 'text/csv;charset=utf-8');
     toast(`Exported ${n === 1 ? '1 entry' : `${n} entries`}${np ? ` and ${np === 1 ? '1 payment' : `${np} payments`}` : ''} as CSV`);
