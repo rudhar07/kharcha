@@ -530,7 +530,7 @@
         weekly = `<button class="card weekly" data-act="jump-lastweek">
           <span class="label">Last week</span>
           <span class="mid num" style="display:block">${moneyR(last)}</span>
-          <span class="sub" style="display:block;margin:0">${pct === null ? (S.entries.some((e) => e.date < ymd(lw)) ? 'Nothing the week before' : 'Your first full week') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${moneyR(topV)}</span>
+          <span class="sub" style="display:block;margin:0">${pct === null ? (S.entries.some((e) => e.date < ymd(lw)) ? 'Nothing the week before' : S.entries.some((e) => e.date === ymd(lw)) ? 'Your first full week' : 'Your first week') : pct === 0 ? 'Same as the week before' : `<span class="${pct > 0 ? 'neg' : 'pos'}">${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%</span> vs the week before`} · top ${esc(catOf(topId).emoji)} ${esc(catOf(topId).name)} ${moneyR(topV)}</span>
         </button>`;
       }
     }
